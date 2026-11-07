@@ -57,6 +57,17 @@ namespace GeoWar.Simulation
         public readonly long[] DailyShortage;
         public readonly long[] CountryPopulation;
         public readonly int[] EnergyRatioPermille;
+
+        // Son biten günün enerji hesabı: enerji ekranı ve üretim buradan okur.
+        public readonly int[] EnergyPeoplePermille;
+        public readonly int[] EnergyFactoryPermille;
+        public readonly long[] EnergyProducedMilli;
+        public readonly long[] EnergyDeliveredMilli;
+        public readonly long[] EnergyPeopleDemandMilli;
+        public readonly long[] EnergyFactoryDemandMilli;
+        public readonly EnergyPriority[] CountryEnergyPriority;
+
+        public readonly int[] GridLevel;
         public readonly long[] GridCapacityMilli;
         public readonly int[] GridLossPermille;
 
@@ -205,6 +216,14 @@ namespace GeoWar.Simulation
             DailyShortage = new long[countryCount * resourceCount];
             CountryPopulation = new long[countryCount];
             EnergyRatioPermille = new int[countryCount];
+            EnergyPeoplePermille = new int[countryCount];
+            EnergyFactoryPermille = new int[countryCount];
+            EnergyProducedMilli = new long[countryCount];
+            EnergyDeliveredMilli = new long[countryCount];
+            EnergyPeopleDemandMilli = new long[countryCount];
+            EnergyFactoryDemandMilli = new long[countryCount];
+            CountryEnergyPriority = new EnergyPriority[countryCount];
+            GridLevel = new int[countryCount];
             GridCapacityMilli = new long[countryCount];
             GridLossPermille = new int[countryCount];
             CountryDistanceKm = new int[countryCount * countryCount];
@@ -305,6 +324,11 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CityOwner);
             hash = Mix(hash, CityTaxPercent);
             hash = Mix(hash, CityNextTaxPercent);
+            hash = Mix(hash, GridLevel);
+            for (int country = 0; country < CountryEnergyPriority.Length; country++)
+            {
+                hash = (hash ^ (byte)CountryEnergyPriority[country]) * FnvPrime;
+            }
             hash = Mix(hash, CountryCapital);
             hash = Mix(hash, CityRebellionDays);
             hash = Mix(hash, CityConcessionDays);

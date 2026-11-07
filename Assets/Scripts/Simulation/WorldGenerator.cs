@@ -25,8 +25,6 @@ namespace GeoWar.Simulation
         public int MaxStartingLevel = 3;
         public int MinDeposits = 1;
         public int MaxDeposits = 3;
-        public int GridCapacityFactorPercent = 150;
-        public int GridLossPermille = 100;
         public int TaxPercent = 20;
         public int StartingSatisfactionPermille = 700;
     }
@@ -81,7 +79,9 @@ namespace GeoWar.Simulation
                 world.CountryFacilityStart[country] = nextSlot;
                 world.RandomState[country] = DeterministicRandom.Next(ref random);
                 world.Money[country] = settings.StartingMoney;
-                world.GridLossPermille[country] = settings.GridLossPermille;
+                EnergyCommands.SetGridLevel(definition, world, country, EnergyCommands.FirstGridLevel);
+                world.EnergyPeoplePermille[country] = EconomyDefinition.Permille;
+                world.EnergyFactoryPermille[country] = EconomyDefinition.Permille;
 
                 // Örnek başkent konumu. Gerçek haritada oyun bunu il merkeziyle değiştirir.
                 ulong place = DeterministicRandom.Next(ref random);
@@ -100,7 +100,6 @@ namespace GeoWar.Simulation
                     ? nextCity + settings.CitiesPerCountry[country]
                     : (int)((long)settings.CityCount * (country + 1) / settings.CountryCount);
                 long population = 0;
-                long energyDemand = 0;
                 for (; nextCity < cityEnd; nextCity++)
                 {
                     world.Population[nextCity] = populations[nextCity];
@@ -121,10 +120,6 @@ namespace GeoWar.Simulation
                     {
                         int building = PickBuilding(definition, world, settings, ref random, nextCity, nextSlot, i, extraction, factories, energy);
                         PlaceFacility(definition, world, settings, ref random, nextSlot + i, building);
-                        if (definition.IsFactory(building))
-                        {
-                            energyDemand += definition.Balance.FactoryEnergyNeedMilli;
-                        }
                     }
 
                     nextSlot += slots[nextCity];
@@ -133,8 +128,6 @@ namespace GeoWar.Simulation
                 }
 
                 world.CountryPopulation[country] = population;
-                energyDemand += population * definition.Balance.PopulationEnergyMilliPerMillion / EconomyDefinition.Million;
-                world.GridCapacityMilli[country] = energyDemand * settings.GridCapacityFactorPercent / Percent;
             }
 
             // Boş isyancı devlet yerlerinin şehri ve parası yoktur; zar dizileri yine de seed'den gelir.

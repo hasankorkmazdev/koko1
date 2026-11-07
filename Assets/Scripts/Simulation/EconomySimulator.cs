@@ -54,7 +54,8 @@ namespace GeoWar.Simulation
         {
             BalanceData balance = definition.Balance;
             long produced = 0;
-            long demand = world.CountryPopulation[country] * balance.PopulationEnergyMilliPerMillion / Million;
+            long peopleDemand = world.CountryPopulation[country] * balance.PopulationEnergyMilliPerMillion / Million;
+            long factoryDemand = 0;
 
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
@@ -81,7 +82,7 @@ namespace GeoWar.Simulation
 
                 if (kind == RecipeKind.Factory)
                 {
-                    demand += balance.FactoryEnergyNeedMilli;
+                    factoryDemand += balance.FactoryEnergyNeedMilli;
                     continue;
                 }
 
@@ -108,15 +109,18 @@ namespace GeoWar.Simulation
             long delivered = Math.Min(produced, world.GridCapacityMilli[country]);
             delivered -= delivered * world.GridLossPermille[country] / Permille;
 
-            world.EnergyRatioPermille[country] = demand == 0
-                ? Permille
-                : (int)Math.Min(Permille, delivered * Permille / demand);
+            world.EnergyProducedMilli[country] = produced;
+            world.EnergyDeliveredMilli[country] = delivered;
+            world.EnergyPeopleDemandMilli[country] = peopleDemand;
+            world.EnergyFactoryDemandMilli[country] = factoryDemand;
+            world.EnergyRatioPermille[country] = EnergyCommands.Ratio(delivered, peopleDemand + factoryDemand);
+            EnergyCommands.ApplyShares(world, country);
         }
 
         private static void RunFacilities(EconomyDefinition definition, WorldState world, int country, int stockBase)
         {
             BalanceData balance = definition.Balance;
-            int energyRatio = world.EnergyRatioPermille[country];
+            int energyRatio = world.EnergyFactoryPermille[country];
 
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
@@ -402,7 +406,7 @@ namespace GeoWar.Simulation
             int countryTarget = balance.BaseSatisfactionPermille
                 - (Permille - foodRatio) / 2
                 - (Permille - goodsRatio) / 4
-                - (Permille - world.EnergyRatioPermille[country]) / 4;
+                - (Permille - world.EnergyPeoplePermille[country]) / 4;
 
             long income = 0;
             for (int i = cityStart; i < cityEnd; i++)

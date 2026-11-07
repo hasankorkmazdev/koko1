@@ -40,6 +40,14 @@ namespace GeoWar.Simulation
         public long[] OutputMilliPerDay;
         public long[] EnergyMilliPerDay;
 
+        // Şebeke seviyeleri: dizin seviyenin bir eksiğidir. Malzeme dizileri o seviyeye çıkmanın bedelidir.
+        public int GridLevelCount;
+        public long[] GridCapacityMilli;
+        public int[] GridLossPermille;
+        public int[] GridMaterialStart;
+        public int[] GridMaterialResource;
+        public long[] GridMaterialMilli;
+
         // Reçetede yazan miktar: 3 günde 1 makine için 1000. Günlük miktar yuvarlandığı için ekran bunu kullanır.
         public long[] InputMilliPerCycle;
         public long[] OutputMilliPerCycle;
@@ -198,7 +206,39 @@ namespace GeoWar.Simulation
             BuildBuildingLinks(definition);
             BuildExperienceTable(definition);
             BuildTransports(definition, data);
+            BuildGridLevels(definition, data);
             return definition;
+        }
+
+        private static void BuildGridLevels(EconomyDefinition definition, EconomyData data)
+        {
+            int count = data.GridLevels.Count;
+            definition.GridLevelCount = count;
+            definition.GridCapacityMilli = new long[count];
+            definition.GridLossPermille = new int[count];
+            definition.GridMaterialStart = new int[count + 1];
+
+            var resources = new List<int>();
+            var amounts = new List<long>();
+            for (int i = 0; i < count; i++)
+            {
+                GridLevelData level = data.GridLevels[i];
+                definition.GridCapacityMilli[i] = level.CapacityUnits * MilliPerUnit;
+                definition.GridLossPermille[i] = level.LossPermille;
+                definition.GridMaterialStart[i] = resources.Count;
+                if (level.Materials != null)
+                {
+                    foreach (RecipeAmount material in level.Materials)
+                    {
+                        resources.Add(definition.ResourceIndex(material.Key));
+                        amounts.Add(material.Amount * (long)MilliPerUnit);
+                    }
+                }
+            }
+
+            definition.GridMaterialStart[count] = resources.Count;
+            definition.GridMaterialResource = resources.ToArray();
+            definition.GridMaterialMilli = amounts.ToArray();
         }
 
         private static void BuildTransports(EconomyDefinition definition, EconomyData data)

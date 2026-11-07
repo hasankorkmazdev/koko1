@@ -40,6 +40,7 @@ namespace GeoWar.Tests
             PopulationTests.Run((name, passed) => Check(name, passed, true), _definition);
             RebellionTests.Run((name, passed) => Check(name, passed, true), _definition);
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
+            EnergyTests.Run((name, passed) => Check(name, passed, true), _definition);
 
             Console.WriteLine(_checks + " kontrol, " + _failures + " hata");
             return _failures == 0 ? 0 : 1;
@@ -146,7 +147,7 @@ namespace GeoWar.Tests
             }
 
             Check("altın: 5 günde 1", Stock(world, "gold"), Unit);
-            Check("tarla: günde 5 gıda", Stock(world, "food"), 25 * Unit);
+            Check("tarla: günde 20 gıda", Stock(world, "food"), 100 * Unit);
         }
 
         private static void LowSatisfactionSlowsProduction()

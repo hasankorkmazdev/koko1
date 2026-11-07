@@ -34,6 +34,7 @@ namespace GeoWar.Game
         private readonly ResourceDetailView _resourceDetail;
         private readonly StockView _stock;
         private readonly MarketView _market;
+        private readonly EnergyView _energy;
         private readonly RebellionView _rebellions;
         private readonly TaxView _tax;
         private readonly PanelSettings _panelSettings;
@@ -93,7 +94,8 @@ namespace GeoWar.Game
                 ToggleRebellions,
                 ToggleResource,
                 ToggleStock,
-                ToggleMarket);
+                ToggleMarket,
+                ToggleEnergy);
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OnStateChanged);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
@@ -103,6 +105,7 @@ namespace GeoWar.Game
             _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar());
             _stock = new StockView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock));
             _market = new MarketView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
+            _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
 
@@ -279,6 +282,7 @@ namespace GeoWar.Game
             _resourceDetail.Refresh();
             _stock.Refresh();
             _market.Refresh();
+            _energy.Refresh();
             _rebellions.Refresh();
             _tax.Refresh();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
@@ -380,12 +384,24 @@ namespace GeoWar.Game
             }
         }
 
+        public void ToggleEnergy()
+        {
+            bool wasOpen = _energy.IsOpen;
+            CloseScreens();
+            if (!wasOpen)
+            {
+                _energy.Open();
+                _hud.SetActiveDock(HudView.DockEnergy);
+            }
+        }
+
         private void CloseScreens()
         {
             _builder.Close();
             _resourceWindow.Close();
             _stock.Close();
             _market.Close();
+            _energy.Close();
             _rebellions.Close();
             _tax.Close();
         }
@@ -401,6 +417,7 @@ namespace GeoWar.Game
 
             _stock.Close();
             _market.Close();
+            _energy.Close();
             _rebellions.Close();
             _tax.Close();
             _resourceWindow.Open(cell);

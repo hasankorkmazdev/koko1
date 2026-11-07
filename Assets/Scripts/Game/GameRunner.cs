@@ -22,6 +22,7 @@ namespace GeoWar.Game
         private const string TestViewResourceDetail = "resource-detail";
         private const string TestViewStock = "stock";
         private const string TestViewMarket = "market";
+        private const string TestViewEnergy = "energy";
         private const string TestViewRebellion = "rebellion";
         private const string TestViewRebelState = "rebel-state";
         private const string TestViewRebelMap = "rebel-map";
@@ -297,6 +298,10 @@ namespace GeoWar.Game
                 else if (_testView == TestViewMarket)
                 {
                     _ui.ToggleMarket();
+                }
+                else if (_testView == TestViewEnergy)
+                {
+                    _ui.ToggleEnergy();
                 }
                 else if (_testView == TestViewTax)
                 {

@@ -105,3 +105,4 @@
     2. Her ülkenin hangi idari seviyeyi şehir sayacağı veri dosyasında tanımlanır.
     3. Birimleri çok küçük olan ülkelerde küçük birimler birleştirilir (ör. Azerbaycan'ın rayonları).
     4. Birimleri çok büyük olan ülkelerde birimler daha ayrıntılı bir veri kaynağıyla bölünür.
+20. Denge: [BALANCE.md](BALANCE.md)

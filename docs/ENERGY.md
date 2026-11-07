@@ -13,7 +13,7 @@
 6. Elektrik şebekesi:
    1. Şebeke hatları oyun başında hazırdır.
    2. Şebekenin ülke genelinde tek bir seviyesi vardır; seviye yükselince tüm hatlar birlikte gelişir.
-   3. Geliştirme için trafo ve kablo kullanılır.
+   3. Geliştirme için trafo ve kablo kullanılır; malzeme genel stoktan düşer ve şebeke hemen gelişir. Miktarlar veri dosyasındadır.
    4. Şebeke seviyeleri (sayılar denge aşamasında ayarlanır):
       1. Seviye 1: kapasite 1.000, kayıp %20
       2. Seviye 2: kapasite 2.000, kayıp %15
@@ -25,4 +25,8 @@
 7. Enerji dağıtımı:
    1. Oyuncu fabrikalara ve halka verilecek enerji oranını ülke genelinde tek bir ayarla belirler.
    2. Normal şartlarda ikisi de %100 alır.
-   3. Enerji yetmediğinde oyuncu önceliği belirleyebilir (ör. önce fabrikalara %100, kalanı halka).
+   3. Enerji yetmediğinde üç seçenek vardır:
+      1. Eşit: İkisi de aynı oranda alır.
+      2. Önce fabrika: Fabrikalar tam alır, kalanı halka gider.
+      3. Önce halk: Halk tam alır, kalanı fabrikalara gider.
+   4. Oyun eşit ayarla başlar.

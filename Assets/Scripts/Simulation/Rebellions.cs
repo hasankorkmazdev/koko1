@@ -272,10 +272,6 @@ namespace GeoWar.Simulation
                 world.Stock[rebelBase + resource] += moved;
             }
 
-            long grid = world.GridCapacityMilli[parent] * share / Permille;
-            world.GridCapacityMilli[parent] -= grid;
-            world.GridCapacityMilli[rebel] += grid;
-
             world.CountryPopulation[parent] -= people;
             world.CountryPopulation[rebel] += people;
         }
@@ -292,6 +288,8 @@ namespace GeoWar.Simulation
                 world.RebelParent[slot] = parent;
                 world.RebelStateOf[parent] = slot;
                 world.CountryCapital[slot] = city;
+                world.GridLevel[slot] = world.GridLevel[parent];
+                world.GridCapacityMilli[slot] = world.GridCapacityMilli[parent];
                 world.GridLossPermille[slot] = world.GridLossPermille[parent];
                 CountryDistances.CopyForRebelState(world, parent, slot);
                 CountryRoutes.CopyAirPaths(world, parent, slot);

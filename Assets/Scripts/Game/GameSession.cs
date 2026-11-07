@@ -294,6 +294,16 @@ namespace GeoWar.Game
             return IsOwnProvince(city) && TaxCommands.TrySetCity(Definition, World, Player, city, percent);
         }
 
+        public bool UpgradeGrid()
+        {
+            return EnergyCommands.TryUpgradeGrid(Definition, World, Player);
+        }
+
+        public void SetEnergyPriority(EnergyPriority priority)
+        {
+            EnergyCommands.SetPriority(World, Player, priority);
+        }
+
         // Oranı değişen şehir sayısını döndürür.
         public int SetAllTaxes(int percent)
         {

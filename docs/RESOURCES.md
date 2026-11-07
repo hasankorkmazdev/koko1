@@ -12,7 +12,7 @@
    11. Kireçtaşı
    12. Tarım arazisi
    13. Altın
-2. Bir şehirde en az 1, en fazla 3 doğal kaynak bulunur.
+2. Bir şehirde en fazla 3 doğal kaynak bulunur; hiç bulunmayabilir.
 3. Doğal kaynaklar tükenmez.
 4. Doğal kaynakların tamamı oyun başında keşfedilmiş değildir; keşfedilmemiş kaynaklar haritada görünmez.
 5. Kaynak arama:
@@ -53,13 +53,13 @@
    10. Alüminyum: pazardan satın alınır
 8. Gübre varsa gıda üretimi belli bir oranda artar; oran denge aşamasında belirlenir.
 9. Çıkarma tesisleri:
-   1. Çıkarma tesisi makine, sarf malzemesi veya enerji kullanmaz; sabit hızla üretir.
+   1. Çıkarma tesisi makine, sarf malzemesi veya enerji kullanmaz; üretimi taban hıza, yoğunluğa ve seviyeye bağlıdır: [BALANCE.md](BALANCE.md)
    2. Bir şehirde her kaynak için tek çıkarma tesisi kurulur.
-   3. Üretim hızı (sayılar denge aşamasında ayarlanır):
+   3. Taban üretim hızı (sayılar denge aşamasında ayarlanır):
       1. Demir, kömür, petrol, doğalgaz: günde 3
       2. Bakır, kireçtaşı, bor: günde 2
       3. Krom, lityum: günde 1
       4. Titanyum, uranyum: 2 günde 1
       5. Altın: 5 günde 1
-      6. Tarım arazisi: günde 5 gıda
+      6. Tarım arazisi: günde 20 gıda
    4. Bor hiçbir reçetede kullanılmaz, yalnızca pazarda satılır.

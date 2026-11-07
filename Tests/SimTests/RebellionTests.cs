@@ -326,7 +326,8 @@ namespace GeoWar.Tests
             long share = people * Permille / countryPopulation;
             long moved = stock * share / Permille;
             _check("devlet: nüfus payı kadar stok geçer", moved > 0 && world.Stock[rebel * world.ResourceCount + iron] == moved && world.Stock[Player * world.ResourceCount + iron] == stock - moved);
-            _check("devlet: şebeke payı geçer", world.GridCapacityMilli[rebel] == grid * share / Permille);
+            _check("devlet: şebeke ana ülkenin seviyesinde", world.GridLevel[rebel] == world.GridLevel[Player] && world.GridCapacityMilli[rebel] == grid);
+            _check("devlet: ana ülkenin şebekesi küçülmez", world.GridCapacityMilli[Player] == grid);
             _check("devlet: nüfusun tamamı geçer", world.Population[city] == people && world.CountryPopulation[rebel] == people && world.CountryPopulation[Player] == countryPopulation - people);
             _check("devlet: memnuniyet düşük başlar", world.Satisfaction[city] == _balance.HandoverSatisfactionPermille);
             _check("devlet: şehir korunur", world.CityCalmDays[city] == _balance.RebellionCalmDays);

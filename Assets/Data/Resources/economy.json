@@ -45,7 +45,7 @@
     { "Key": "titanium_mine", "Kind": "extraction", "Outputs": [{ "Key": "titanium", "Amount": 1 }], "Days": 2 },
     { "Key": "uranium_mine", "Kind": "extraction", "Outputs": [{ "Key": "uranium", "Amount": 1 }], "Days": 2 },
     { "Key": "gold_mine", "Kind": "extraction", "Outputs": [{ "Key": "gold", "Amount": 1 }], "Days": 5 },
-    { "Key": "farm", "Kind": "extraction", "Outputs": [{ "Key": "food", "Amount": 5 }], "Days": 1 },
+    { "Key": "farm", "Kind": "extraction", "Outputs": [{ "Key": "food", "Amount": 20 }], "Days": 1 },
     { "Key": "steel", "Kind": "factory", "Inputs": [{ "Key": "iron", "Amount": 3 }, { "Key": "coal", "Amount": 2 }, { "Key": "chrome", "Amount": 1 }], "Outputs": [{ "Key": "steel", "Amount": 3 }], "Days": 1 },
     { "Key": "fuel", "Kind": "factory", "Inputs": [{ "Key": "oil", "Amount": 2 }], "Outputs": [{ "Key": "fuel", "Amount": 2 }], "Days": 1 },
     { "Key": "rubber", "Kind": "factory", "Inputs": [{ "Key": "oil", "Amount": 2 }], "Outputs": [{ "Key": "rubber", "Amount": 1 }], "Days": 1 },
@@ -107,6 +107,13 @@
     { "Key": "road", "SpeedPermille": 1000, "CapacityPermille": 1000, "CostPermille": 1000 },
     { "Key": "sea", "SpeedPermille": 500, "CapacityPermille": 10000, "CostPermille": 250, "Building": "port" },
     { "Key": "air", "SpeedPermille": 5000, "CapacityPermille": 250, "CostPermille": 5000, "Building": "airport" }
+  ],
+  "GridLevels": [
+    { "CapacityUnits": 1000, "LossPermille": 200 },
+    { "CapacityUnits": 2000, "LossPermille": 150, "Materials": [{ "Key": "transformer", "Amount": 300 }, { "Key": "cable", "Amount": 600 }] },
+    { "CapacityUnits": 4000, "LossPermille": 100, "Materials": [{ "Key": "transformer", "Amount": 600 }, { "Key": "cable", "Amount": 1200 }] },
+    { "CapacityUnits": 8000, "LossPermille": 70, "Materials": [{ "Key": "transformer", "Amount": 1200 }, { "Key": "cable", "Amount": 2400 }] },
+    { "CapacityUnits": 16000, "LossPermille": 50, "Materials": [{ "Key": "transformer", "Amount": 2400 }, { "Key": "cable", "Amount": 4800 }] }
   ],
   "Balance": {
     "SecondsPerDay": 5,

@@ -12,7 +12,17 @@ namespace GeoWar.Simulation
         public List<RecipeData> Recipes;
         public List<BuildingData> Buildings;
         public List<TransportData> Transport;
+        public List<GridLevelData> GridLevels;
         public BalanceData Balance;
+    }
+
+    // Elektrik şebekesinin bir seviyesi: docs/ENERGY.md 6. Malzeme o seviyeye çıkmanın bedelidir, ilk seviyede yoktur.
+    [Serializable]
+    public sealed class GridLevelData
+    {
+        public long CapacityUnits;
+        public int LossPermille;
+        public List<RecipeAmount> Materials;
     }
 
     // Ulaşım türü: hız, kapasite ve maliyet karayoluna göre binde oranla yazılır. Tesis gerekiyorsa adı burada yazar.
