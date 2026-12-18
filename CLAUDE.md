@@ -64,6 +64,7 @@ GeoWar/
 - Her mantık değişikliğinde ilgili testi ekle/güncelle ve çalıştır.
 - Platforma özel kod (Android/iOS) ayrı tutulur ve `#if UNITY_ANDROID` / `#if UNITY_IOS` ile sınırlandırılır.
 - Gerçek ülke/sınır verisi kullanırken siyasi hassasiyetleri göz önünde bulundur (tartışmalı bölgeler için tek bir kaynak ve açık bir politika belirle).
+- Resim dosyalarını (simgeler, kaynak görselleri, png/jpg vb.) asla silme; içerik kaldırılsa bile resim kalır. Gerekirse taşınabilir; üzerine yazmak için önce kullanıcıdan izin al.
 - İstenen işin dışında fark ettiğin sorunları o an düzeltme; `docs/ISSUES.md` dosyasına yeni madde olarak yaz: sorun, nerede olduğu, nasıl görüldüğü. Kullanıcı listenin üstünden en sonda geçer, o istemeden maddeleri işleme. Düzelen veya geçersiz kalan maddeyi listeden sil. Dosya düz numaralı listedir, başlık ve bölüm içermez.
 
 ## Komutlar
