@@ -82,6 +82,11 @@ namespace GeoWar.Game
             _cities = UiBuilder.Passive(content, "gw-info-cities");
         }
 
+        public bool IsOpen
+        {
+            get { return _resource != NoResource; }
+        }
+
         public void Open(int resource)
         {
             _resource = resource;

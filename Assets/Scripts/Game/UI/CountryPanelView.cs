@@ -132,6 +132,11 @@ namespace GeoWar.Game
             }
         }
 
+        public bool IsOpen
+        {
+            get { return _country != NoCountry; }
+        }
+
         public void Open(int country)
         {
             _country = country;

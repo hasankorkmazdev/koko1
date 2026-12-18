@@ -146,6 +146,12 @@ namespace GeoWar.Game
             ApplySleepSetting();
             _cameraController.Tick();
 
+            // Android'in geri tuşu ve kenardan çekme hareketi oyuna Escape olarak gelir.
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                _ui.GoBack();
+            }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (GameDebugApi.Pump != null)
             {

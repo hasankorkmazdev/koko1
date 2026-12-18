@@ -95,6 +95,11 @@ namespace GeoWar.Game
             return UiBuilder.Text(row, "", "gw-f-700");
         }
 
+        public bool IsOpen
+        {
+            get { return _city != WorldState.NoCity; }
+        }
+
         public void Open(int city)
         {
             _city = city;

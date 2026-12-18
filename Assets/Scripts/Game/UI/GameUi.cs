@@ -406,6 +406,45 @@ namespace GeoWar.Game
             _tax.Close();
         }
 
+        // Telefonun geri hareketi: yalnızca en üstte açık olanı kapatır. Haritada açık bir şey yoksa oyundan çıkmaz.
+        public void GoBack()
+        {
+            if (_resourceDetail.IsOpen)
+            {
+                _resourceDetail.Close();
+            }
+            else if (_market.IsOfferOpen)
+            {
+                _market.CloseOffer();
+            }
+            else if (_resourceWindow.IsOpen)
+            {
+                _resourceWindow.Close();
+            }
+            else if (_tax.IsOpen)
+            {
+                _tax.Close();
+            }
+            else if (_builder.IsOpen)
+            {
+                _builder.Close();
+            }
+            else if (_stock.IsOpen || _market.IsOpen || _energy.IsOpen || _rebellions.IsOpen)
+            {
+                CloseScreens();
+            }
+            else if (_countryPanel.IsOpen)
+            {
+                CloseCountry();
+            }
+            else if (SelectedProvince != MapHitTest.NotFound)
+            {
+                ClearSelection();
+            }
+
+            Debug.Log("GeoWarUi back");
+        }
+
         // Aynı kutuya tekrar dokununca pencere kapanır, başka kutuya dokununca o kutuya geçer.
         public void ToggleResource(int cell)
         {

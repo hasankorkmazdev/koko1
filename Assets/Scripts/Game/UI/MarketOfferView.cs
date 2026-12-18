@@ -169,6 +169,11 @@ namespace GeoWar.Game
             return UiBuilder.Text(parent, "", "gw-market-price-text", "gw-f-courier-700");
         }
 
+        public bool IsOpen
+        {
+            get { return _resource != NoResource; }
+        }
+
         public void Open(int resource)
         {
             _resource = resource;

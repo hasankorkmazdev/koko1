@@ -60,6 +60,16 @@ namespace GeoWar.Game
             _warningPulse.Pause();
         }
 
+        public bool IsOfferOpen
+        {
+            get { return _offers.IsOpen; }
+        }
+
+        public void CloseOffer()
+        {
+            _offers.Close();
+        }
+
         public void Open()
         {
             IsOpen = true;
