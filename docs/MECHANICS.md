@@ -34,7 +34,7 @@
     3. Memnuniyet düşükse şehirde üretim yavaşlar.
     4. Memnuniyeti eşiğin altına düşen şehirde her gün isyan çıkma ihtimali vardır; memnuniyet düştükçe ihtimal artar.
     5. Şehir el değiştirince memnuniyeti düşük başlar.
-    6. Oyuncunun şehirlerinin rengi memnuniyet düştükçe yavaş yavaş kırmızıya döner.
+    6. Oyuncunun şehirlerinin rengi memnuniyet düştükçe yavaş yavaş kararır.
 11. İsyan:
     1. İsyan çıkınca şehirde üretim durur.
     2. Bir ülkede aynı anda çıkan isyan sayısı sınırlıdır.
@@ -56,6 +56,7 @@
        2. Askerlerin belli bir kısmı
        3. Şehrin nüfusunun tamamı
     14. Başkent isyancı devlete geçerse ülkenin kalan en kalabalık şehri yeni başkent olur.
+    15. İsyancı devlet haritada siyahtır.
 12. Nüfus ve gıda:
     1. Şehirler nüfuslarına göre gıda tüketir.
     2. Gıda yetmezse memnuniyet düşer.

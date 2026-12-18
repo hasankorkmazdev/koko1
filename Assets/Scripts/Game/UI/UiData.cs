@@ -42,6 +42,7 @@ namespace GeoWar.Game
         // İsyancı devletin adı ana ülkenin adıyla kurulur; bayrağı tektir.
         public string RebelStateTitle;
         public string RebelFlag;
+        public string RebelMapColor;
     }
 
     [Serializable]
@@ -107,6 +108,9 @@ namespace GeoWar.Game
         public float Lon;
         public float Lat;
         public string Relation;
+
+        // Ülkenin haritadaki rengi, bayrağının soluk tonudur. Komşu iki ülke aynı rengi almaz; testler denetler.
+        public string MapColor;
         public string Capital;
         public int Score;
     }

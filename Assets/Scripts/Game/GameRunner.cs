@@ -97,7 +97,7 @@ namespace GeoWar.Game
             long sessionLoaded = Stopwatch.GetTimestamp();
 
             _mapView = new GameObject("Map").AddComponent<MapView>();
-            _mapView.Build(_session.Map, _session.Relations, _session.ProvinceOwner, _session.ProvinceUnrest);
+            _mapView.Build(_session.Map, _session.Relations, _session.CountryColors, _session.ProvinceOwner, _session.ProvinceUnrest);
             long mapBuilt = Stopwatch.GetTimestamp();
 
             _mainCamera = CreateCamera();

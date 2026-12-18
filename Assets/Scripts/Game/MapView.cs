@@ -30,6 +30,7 @@ namespace GeoWar.Game
 
         private MapData _map;
         private CountryRelation[] _relations;
+        private CountryColors _countryColors;
         private int[] _provinceOwner;
         private int[] _provinceUnrest;
         private int[] _paintedUnrest;
@@ -46,15 +47,16 @@ namespace GeoWar.Game
         public int VertexCount { get; private set; }
         public int TriangleCount { get; private set; }
 
-        public void Build(MapData map, CountryRelation[] relations)
+        public void Build(MapData map, CountryRelation[] relations, CountryColors countryColors)
         {
-            Build(map, relations, GameSession.StartingOwners(map), new int[map.ProvinceCount]);
+            Build(map, relations, countryColors, GameSession.StartingOwners(map), new int[map.ProvinceCount]);
         }
 
-        public void Build(MapData map, CountryRelation[] relations, int[] provinceOwner, int[] provinceUnrest)
+        public void Build(MapData map, CountryRelation[] relations, CountryColors countryColors, int[] provinceOwner, int[] provinceUnrest)
         {
             _map = map;
             _relations = relations;
+            _countryColors = countryColors;
             _provinceOwner = provinceOwner;
             _provinceUnrest = provinceUnrest;
             _paintedUnrest = (int[])provinceUnrest.Clone();
@@ -63,10 +65,10 @@ namespace GeoWar.Game
             var fillMaterial = new Material(Resources.Load<Shader>(FillShaderName));
             _lineMaterial = new Material(Resources.Load<Shader>(LineShaderName));
 
-            BuildFill(fillMaterial, relations);
+            BuildFill(fillMaterial);
             AddLineLayer("Grid", BuildGrid(), GridOrder);
             AddLineLayer("CoastGlow", BuildLines(map.CoastLines, MapPalette.CoastGlow, MapPalette.CoastGlowWidth), CoastOrder);
-            _provinceLines = AddLineLayer(ProvinceLinesName, BuildProvinceLines(relations), ProvinceLineOrder);
+            _provinceLines = AddLineLayer(ProvinceLinesName, BuildProvinceLines(), ProvinceLineOrder);
             AddLineLayer("CountryLines", BuildLines(map.CountryBorderLines, MapPalette.CountryLine, MapPalette.CountryLineWidth), CountryLineOrder);
 
             _rebelBorderMesh = new Mesh { name = "RebelBorders", indexFormat = IndexFormat.UInt32 };
@@ -110,7 +112,7 @@ namespace GeoWar.Game
         // Şehir el değiştirince renkler, il çizgileri ve isyancı devletin sınırı yeniden çizilir. Yalnızca o anda çalışır.
         public void RefreshOwners()
         {
-            _baseColors = BuildProvinceColors(_relations, _baseColors.Length);
+            _baseColors = BuildProvinceColors(_baseColors.Length);
             System.Array.Copy(_baseColors, _colors, _colors.Length);
             System.Array.Copy(_provinceUnrest, _paintedUnrest, _paintedUnrest.Length);
             if (_selectedProvince != MapHitTest.NotFound)
@@ -123,7 +125,7 @@ namespace GeoWar.Game
 
             // Çizgi mesh'inin ana bellekteki kopyası bırakıldığı için üstüne yazılamaz; yenisi kurulur.
             Mesh oldLines = _provinceLines.sharedMesh;
-            _provinceLines.sharedMesh = BuildProvinceLines(_relations).Build(ProvinceLinesName);
+            _provinceLines.sharedMesh = BuildProvinceLines().Build(ProvinceLinesName);
             Destroy(oldLines);
         }
 
@@ -139,7 +141,7 @@ namespace GeoWar.Game
                 }
 
                 _paintedUnrest[province] = _provinceUnrest[province];
-                PaintBase(province, ProvinceColor(_relations, province));
+                PaintBase(province, ProvinceColor(province));
                 isChanged = true;
             }
 
@@ -248,7 +250,7 @@ namespace GeoWar.Game
             }
         }
 
-        private void BuildFill(Material material, CountryRelation[] relations)
+        private void BuildFill(Material material)
         {
             int vertexCount = _map.VertexX.Length;
             var vertices = new Vector3[vertexCount];
@@ -257,7 +259,7 @@ namespace GeoWar.Game
                 vertices[i] = new Vector3(_map.VertexX[i], _map.VertexY[i], 0f);
             }
 
-            _baseColors = BuildProvinceColors(relations, vertexCount);
+            _baseColors = BuildProvinceColors(vertexCount);
             _colors = (Color32[])_baseColors.Clone();
 
             _fillMesh = new Mesh { name = "MapFill", indexFormat = IndexFormat.UInt32 };
@@ -272,12 +274,12 @@ namespace GeoWar.Game
             TriangleCount += _map.Triangles.Length / 3;
         }
 
-        private Color32[] BuildProvinceColors(CountryRelation[] relations, int vertexCount)
+        private Color32[] BuildProvinceColors(int vertexCount)
         {
             var colors = new Color32[vertexCount];
             for (int province = 0; province < _map.ProvinceCount; province++)
             {
-                Color32 color = ProvinceColor(relations, province);
+                Color32 color = ProvinceColor(province);
 
                 int end = _map.VertexStart[province + 1];
                 for (int vertex = _map.VertexStart[province]; vertex < end; vertex++)
@@ -289,7 +291,7 @@ namespace GeoWar.Game
             return colors;
         }
 
-        private Color32 ProvinceColor(CountryRelation[] relations, int province)
+        private Color32 ProvinceColor(int province)
         {
             int country = _provinceOwner[province];
             if (country == MapData.NoCountry)
@@ -297,10 +299,11 @@ namespace GeoWar.Game
                 return MapPalette.Land;
             }
 
-            int tone = _map.ProvinceTone[province];
-            return relations[country] == CountryRelation.Own
-                ? MapPalette.OwnFill(tone, _provinceUnrest[province], UnrestLevel.Max)
-                : MapPalette.Fill(relations[country], tone);
+            CountryRelation relation = _relations[country];
+            Color32 fill = MapPalette.Fill(_countryColors.Of(country), relation, _map.ProvinceTone[province]);
+            return relation == CountryRelation.Own
+                ? MapPalette.Unrest(fill, _countryColors.Rebel, _provinceUnrest[province], UnrestLevel.Max)
+                : fill;
         }
 
         private LineMeshBuilder BuildGrid()
@@ -339,8 +342,8 @@ namespace GeoWar.Game
             return lines;
         }
 
-        // İl sınırı, ilin ülkesiyle ilişkiye göre renk alır.
-        private LineMeshBuilder BuildProvinceLines(CountryRelation[] relations)
+        // İl sınırı, ilin ülkesinin renginin koyusudur.
+        private LineMeshBuilder BuildProvinceLines()
         {
             var vertexProvince = new int[_map.VertexX.Length];
             for (int province = 0; province < _map.ProvinceCount; province++)
@@ -358,13 +361,17 @@ namespace GeoWar.Game
             {
                 int a = edges[i];
                 int b = edges[i + 1];
-                CountryRelation relation = relations[_provinceOwner[vertexProvince[a]]];
+                int country = _provinceOwner[vertexProvince[a]];
+                CountryRelation relation = _relations[country];
+                Color32 color = _countryColors.IsRebel(country)
+                    ? MapPalette.RebelProvinceLine
+                    : MapPalette.ProvinceLine(_countryColors.Of(country), relation);
                 lines.Add(
                     _map.VertexX[a],
                     _map.VertexY[a],
                     _map.VertexX[b],
                     _map.VertexY[b],
-                    MapPalette.ProvinceLine(relation),
+                    color,
                     MapPalette.ProvinceLineWidth(relation));
             }
 

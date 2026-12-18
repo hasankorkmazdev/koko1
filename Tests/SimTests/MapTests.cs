@@ -14,6 +14,7 @@ namespace GeoWar.Tests
         private const float LonScale = 30f;
         private const float LatScale = 38.6f;
         private const int AzerbaijanRegions = 14;
+        private const double MinNeighborColorDistance = 12;
         private const int RussianRegions = 84;
 
         public static void Run(Action<string, bool> check)
@@ -182,6 +183,7 @@ namespace GeoWar.Tests
             NewCountriesArePlacedRight(check, map);
             CountryBordersComeFromTheMap(check, map);
             CityNeighborsComeFromTheMap(check, map);
+            NeighborCountriesHaveDifferentColors(check, map);
             check("harita: kıyı kenarları var", map.CoastLines.Length > 0 && map.CoastLines.Length % 2 == 0);
             check("harita: kıyı il sınırlarından az", map.CoastLines.Length < (map.ProvinceBorderLines.Length + map.CountryBorderLines.Length) * 4);
             SlicesJoinTheirNeighbors(check, map);
@@ -541,6 +543,68 @@ namespace GeoWar.Tests
             check("komşuluk: Ankara ile Kırıkkale komşu", IsAnkaraNeighbor("TR-71"));
             check("komşuluk: Ankara ile Konya komşu", IsAnkaraNeighbor("TR-42"));
             check("komşuluk: Ankara ile İstanbul komşu değil", !IsAnkaraNeighbor("TR-34"));
+        }
+
+        // Komşu iki ülke aynı rengi almaz. Fark, gözün algısına yakın olan Lab renk uzayında ölçülür.
+        private static void NeighborCountriesHaveDifferentColors(Action<string, bool> check, MapData map)
+        {
+            UiData ui = LoadUi();
+            var colors = new double[map.Countries.Length][];
+            double[] rebel = Lab(ui.RebelMapColor);
+            for (int country = 0; country < colors.Length; country++)
+            {
+                string key = map.Countries[country];
+                colors[country] = Lab(ui.Countries.Find(item => item.Key == key).MapColor);
+                check("ülke rengi: " + key + " isyancı devletten ayrılır", ColorDistance(colors[country], rebel) >= MinNeighborColorDistance);
+            }
+
+            int cityCount = CityCount(map);
+            MapRoutes.CityNeighbors(map, cityCount, out int[] start, out int[] cities);
+            var checkedPairs = new HashSet<(int, int)>();
+            for (int city = 0; city < cityCount; city++)
+            {
+                for (int i = start[city]; i < start[city + 1]; i++)
+                {
+                    int a = map.ProvinceCountry[city];
+                    int b = map.ProvinceCountry[cities[i]];
+                    if (a < b && checkedPairs.Add((a, b)))
+                    {
+                        check(
+                            "ülke rengi: " + map.Countries[a] + " ile " + map.Countries[b] + " farklı",
+                            ColorDistance(colors[a], colors[b]) >= MinNeighborColorDistance);
+                    }
+                }
+            }
+
+            check("ülke rengi: komşu çiftleri bulundu", checkedPairs.Count > 0);
+        }
+
+        private static double ColorDistance(double[] a, double[] b)
+        {
+            return Math.Sqrt(Math.Pow(a[0] - b[0], 2) + Math.Pow(a[1] - b[1], 2) + Math.Pow(a[2] - b[2], 2));
+        }
+
+        // sRGB rengi D65 beyazına göre CIE Lab'a çevirir.
+        private static double[] Lab(string hex)
+        {
+            double r = Linear(hex, 1);
+            double g = Linear(hex, 3);
+            double b = Linear(hex, 5);
+            double x = LabCurve((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505);
+            double y = LabCurve(0.2126 * r + 0.7152 * g + 0.0722 * b);
+            double z = LabCurve((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+            return new[] { 116 * y - 16, 500 * (x - y), 200 * (y - z) };
+        }
+
+        private static double Linear(string hex, int index)
+        {
+            double value = Convert.ToInt32(hex.Substring(index, 2), 16) / 255.0;
+            return value > 0.04045 ? Math.Pow((value + 0.055) / 1.055, 2.4) : value / 12.92;
+        }
+
+        private static double LabCurve(double value)
+        {
+            return value > 0.008856 ? Math.Cbrt(value) : 7.787 * value + 16.0 / 116.0;
         }
 
         // Haritadaki her ülkenin başkenti verilmiş olmalı ve o ülkenin bir ili olmalı.

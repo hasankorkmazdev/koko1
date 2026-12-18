@@ -30,6 +30,7 @@
    8. 18 ülke ve 376 şehirle dolgu 99.571 köşe, 90.838 üçgen; çizgilerle toplam 411.755 köşe, 246.930 üçgen. Rusya 133.158 ham köşeden 0,02 derecelik sadeleştirmeyle yaklaşık 21.600 köşeye indi; komşu iller ortak sınırda aynı köşeleri kullanır (`Tools/Shared/RingSimplifier.cs`). Bu harita telefonda henüz ölçülmedi.
    9. Sınır politikası: tek kaynak Natural Earth, fiili kontrol geçerlidir. Kırım Rusya'da, Golan'ın çoğu ve Kudüs'ün tamamı İsrail'de, Kuzey Kıbrıs ayrı ülkedir (KKTC). Akrotiri ve Dhekelia Kıbrıs'ın illerine katılır. İsrail'in başkenti Tel Aviv'dir.
    10. Toprağı tartışmalı ülke çiftleri savaşta başlar (`ui.json`, `StartingWars`): İsrail-Filistin, İsrail-Suriye, İsrail-Lübnan. Ukrayna oyunda olmadığı için Kırım'ın savaşı yoktur.
+   11. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Komşu iki ülke aynı rengi almaz, testler denetler. Savaş ve ittifak renkleri henüz belirlenmedi.
 5. Arayüz sırası (UI Toolkit, ölçüler onaylanan ekran tasarımından):
    1. Üst bar, hız kutusu, uyarı şeridi, alt şerit, renk açıklaması ve harita görünümü: hazır; düğmelerin açacağı pencereler sonraki adımlarda.
    2. İl paneli, ülke paneli ve Tesis Kur: hazır; Kaynak ara ve diplomasi düğmeleri henüz bir şey yapmaz.
@@ -56,7 +57,7 @@
       3. Onay bekleyen varsayımlar: isyancı devlete şehrin nüfus payı kadar stok ve şebeke kapasitesi geçer, para geçmez; isyancı devlet ana ülkeyle savaşta başlar ve mesafeleri ana ülkeden kopyalanır; hazine vergilerden dolar.
       4. Ordu olmadığı için askerlerin geçmesi ve şehri geri alma yoktur. AI yalnızca pazarda alım satım yapar ve isyana cevap verir.
       5. Onay bekleyen varsayım: isyan penceresi kendiliğinden açıldıktan sonra 30 gün yeniden açılmaz (economy.json, RebellionAlertGapDays). Bu süre olmazsa kıtlıkta cevap verilen isyanın yerine hemen yenisi çıkar ve pencere arka arkaya açılır.
-      6. Kırmızı ton 16 kademelidir ve memnuniyet %40'ın altına inince başlar; renkler yalnızca kademe değişince gönderilir.
+      6. Kararma 16 kademelidir ve memnuniyet %40'ın altına inince başlar; renkler yalnızca kademe değişince gönderilir.
    4. Diplomasi.
    5. AI kararları.
    6. Ordu ve savaş, tasarımı bitince.

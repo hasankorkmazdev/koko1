@@ -30,6 +30,7 @@ namespace GeoWar.Game
         public readonly IconLibrary Icons;
         public readonly int Player;
         public readonly CountryRelation[] Relations;
+        public readonly CountryColors CountryColors;
 
         // İlin bugünkü sahibi. Haritadaki ülke oyun başındaki sahiptir; isyanla değişebilir.
         public readonly int[] ProvinceOwner;
@@ -37,7 +38,7 @@ namespace GeoWar.Game
         public readonly bool[] ProvinceReady;
         public readonly bool[] ProvinceRebellion;
 
-        // Oyuncunun şehirlerinin huzursuzluk düzeyi; harita bu düzeye göre kırmızıya boyar. Başka ülkelerin ilinde sıfırdır.
+        // Oyuncunun şehirlerinin huzursuzluk düzeyi; harita bu düzeye göre karartır. Başka ülkelerin ilinde sıfırdır.
         public readonly int[] ProvinceUnrest;
 
         // Oyuncunun isyan eden şehirleri, süresi en az kalandan başlayarak.
@@ -83,6 +84,7 @@ namespace GeoWar.Game
             Ui = ui;
             Icons = new IconLibrary(ui);
             Relations = BuildRelations(map, ui, definition.Balance.RebelStateSlots);
+            CountryColors = new CountryColors(map, ui);
             Player = Array.IndexOf(map.Countries, ui.PlayerCountry);
             ProvinceOwner = StartingOwners(map);
             ProvinceAlarm = new bool[map.ProvinceCount];

@@ -84,7 +84,8 @@ namespace GeoWar.Game
             long worldCreated = Stopwatch.GetTimestamp();
             var mapObject = new GameObject("Map");
             _mapView = mapObject.AddComponent<MapView>();
-            _mapView.Build(_map, GameSession.BuildRelations(_map, GameSession.LoadUi()));
+            UiData ui = GameSession.LoadUi();
+            _mapView.Build(_map, GameSession.BuildRelations(_map, ui), new CountryColors(_map, ui));
             long meshBuilt = Stopwatch.GetTimestamp();
 
             _mainCamera = CreateCamera();

@@ -142,7 +142,8 @@ namespace GeoWar.Tests
             check("arayüz: bayrak iki kez tanımlanmaz", data.Flags.Select(flag => flag.Key).Distinct().Count() == data.Flags.Count);
             check("arayüz: bayrak ölçüleri aynı", data.Flags.All(flag => flag.Width == 30 && flag.Height == 20));
             check("arayüz: bayrak yolları okunur", data.Flags.All(flag => flag.Layers.All(layer => SvgPathParser.Parse(layer.Path).Count > 0)));
-            check("arayüz: bayrak renkleri geçerli", data.Flags.All(flag => flag.Layers.All(layer => layer.Fill.Length == HexColorLength && layer.Fill[0] == '#')));
+            check("arayüz: bayrak renkleri geçerli", data.Flags.All(flag => flag.Layers.All(layer => IsHexColor(layer.Fill))));
+            check("arayüz: her ülkenin harita rengi var", data.Countries.All(country => IsHexColor(country.MapColor)) && IsHexColor(data.RebelMapColor));
             check("arayüz: bayrak katmanları sınır içinde", data.Flags.All(flag => flag.Layers.All(layer => FitsFlag(layer.Path, flag))));
             check("arayüz: her ülkenin başkenti var", data.Countries.All(country => !string.IsNullOrEmpty(country.Capital)));
             check("arayüz: oyuncunun başkenti var", data.Countries.Any(country => country.Key == data.PlayerCountry && !string.IsNullOrEmpty(country.Capital)));
@@ -194,6 +195,11 @@ namespace GeoWar.Tests
             check("dünya: ülkelerin şehirleri listeye uyar", world.CountryCityStart[1] == 3 && world.CountryCityStart[2] == 84 && world.CountryCityStart[3] == 89);
             check("dünya: slotlar şehirlerle gelir", world.CountryFacilityStart[1] == world.CitySlotStart[3] && world.CountryFacilityStart[3] == world.FacilityCount);
             check("dünya: her şehre iki tesis", world.CountBuiltFacilities() == 178);
+        }
+
+        private static bool IsHexColor(string value)
+        {
+            return value != null && value.Length == HexColorLength && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit);
         }
 
         private static bool FitsFlag(string path, FlagData flag)

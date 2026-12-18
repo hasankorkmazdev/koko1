@@ -131,7 +131,7 @@ namespace GeoWar.Game
                     _map.ProvinceNames[province],
                     "gw-province-label",
                     "gw-f-600",
-                    LabelClass(_session.Relations[country]));
+                    LabelClass(country));
             }
         }
 
@@ -145,12 +145,13 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                AddCountryLabel(country.Name, MapLayout.ToWorld(country.Lon, country.Lat), _session.Relations[index]);
+                AddCountryLabel(country.Name, MapLayout.ToWorld(country.Lon, country.Lat), index);
             }
         }
 
-        private void AddCountryLabel(string name, Vector2 world, CountryRelation relation)
+        private void AddCountryLabel(string name, Vector2 world, int country)
         {
+            CountryRelation relation = _session.Relations[country];
             VisualElement anchor = MakeAnchor();
             VisualElement row = UiBuilder.Box(anchor, "gw-country-row");
             row.pickingMode = PickingMode.Ignore;
@@ -164,7 +165,7 @@ namespace GeoWar.Game
                 row.Add(icon);
             }
 
-            UiBuilder.Text(row, name, "gw-country-label", "gw-f-oswald-700", LabelClass(relation));
+            UiBuilder.Text(row, name, "gw-country-label", "gw-f-oswald-700", LabelClass(country));
 
             _countries.Add(new CountryLabel
             {
@@ -185,8 +186,8 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                _provinceTexts[province].RemoveFromClassList(LabelClass(_session.Relations[_labelOwners[province]]));
-                _provinceTexts[province].AddToClassList(LabelClass(_session.Relations[owner]));
+                _provinceTexts[province].RemoveFromClassList(LabelClass(_labelOwners[province]));
+                _provinceTexts[province].AddToClassList(LabelClass(owner));
                 _labelOwners[province] = owner;
             }
 
@@ -197,7 +198,7 @@ namespace GeoWar.Game
                 if (capital != WorldState.NoCity && !_rebelLabeled[country])
                 {
                     _rebelLabeled[country] = true;
-                    AddCountryLabel(NumberFormat.Upper(_session.CountryTitle(country)), new Vector2(_map.CenterX[capital], _map.CenterY[capital]), _session.Relations[country]);
+                    AddCountryLabel(NumberFormat.Upper(_session.CountryTitle(country)), new Vector2(_map.CenterX[capital], _map.CenterY[capital]), country);
                 }
             }
 
@@ -225,9 +226,15 @@ namespace GeoWar.Game
             return anchor;
         }
 
-        private static string LabelClass(CountryRelation relation)
+        // İsyancı devlet siyahtır; hangi ülkeden ayrılırsa ayrılsın adı açık renkle yazılır.
+        private string LabelClass(int country)
         {
-            switch (relation)
+            if (_session.CountryColors.IsRebel(country))
+            {
+                return "gw-label-dark";
+            }
+
+            switch (_session.Relations[country])
             {
                 case CountryRelation.Ally: return "gw-label-light-ally";
                 case CountryRelation.Peace: return "gw-label-light-peace";
