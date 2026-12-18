@@ -35,10 +35,10 @@ namespace GeoWar.Tests
 
         private static void SlotsFollowPopulation()
         {
-            int microchip = _definition.RecipeIndex("microchip");
-            _check("reçete: 3 günde 1 yuvarlanmadan saklanır", _definition.OutputMilliPerCycle[_definition.OutputStart[microchip]] == Unit);
-            _check("reçete: günlük miktar kesilir", _definition.OutputMilliPerDay[_definition.OutputStart[microchip]] == 333);
-            _check("reçete: enerji miktarı saklanır", _definition.EnergyMilliPerCycle[_definition.RecipeIndex("nuclear_plant")] == 20 * Unit);
+            int machineRecipe = _definition.RecipeIndex("machine");
+            _check("reçete: 3 günde 1 yuvarlanmadan saklanır", _definition.OutputMilliPerCycle[_definition.OutputStart[machineRecipe]] == Unit);
+            _check("reçete: günlük miktar kesilir", _definition.OutputMilliPerDay[_definition.OutputStart[machineRecipe]] == 333);
+            _check("reçete: enerji miktarı saklanır", _definition.EnergyMilliPerCycle[_definition.RecipeIndex("coal_plant")] == 2 * Unit);
 
             BalanceData balance = _definition.Balance;
             _check("slot: küçük şehir en az sınırında", FacilityCommands.CitySlots(balance, 100000) == balance.MinCitySlots);
@@ -48,14 +48,15 @@ namespace GeoWar.Tests
 
         private static void RecipeResourcesAreListedOnce()
         {
-            int oil = _definition.ResourceIndex("oil");
-            int refinery = _definition.BuildingIndex("refinery");
-            var refineryInputs = _definition.BuildingInputResources(refinery);
-            var refineryOutputs = _definition.BuildingOutputResources(refinery);
-            _check("tesis kaynağı: iki reçetenin ortak girdisi bir kez yazılır", refineryInputs.Count == 1 && refineryInputs[0] == oil);
-            _check("tesis kaynağı: her reçetenin ürünü yazılır", refineryOutputs.Count == 2
-                && refineryOutputs[0] == _definition.ResourceIndex("fuel")
-                && refineryOutputs[1] == _definition.ResourceIndex("rubber"));
+            int gas = _definition.ResourceIndex("gas");
+            int chemicalPlant = _definition.BuildingIndex("chemical_plant");
+            var chemicalInputs = _definition.BuildingInputResources(chemicalPlant);
+            var chemicalOutputs = _definition.BuildingOutputResources(chemicalPlant);
+            _check("tesis kaynağı: iki reçetenin ortak girdisi bir kez yazılır", chemicalInputs.Count == 2
+                && chemicalInputs.FindAll(resource => resource == gas).Count == 1);
+            _check("tesis kaynağı: her reçetenin ürünü yazılır", chemicalOutputs.Count == 2
+                && chemicalOutputs[0] == _definition.ResourceIndex("chemical")
+                && chemicalOutputs[1] == _definition.ResourceIndex("fertilizer"));
 
             var steelInputs = _definition.BuildingInputResources(_definition.BuildingIndex("steel_factory"));
             _check("tesis kaynağı: girdiler reçete sırasında kalır", steelInputs.Count == 3

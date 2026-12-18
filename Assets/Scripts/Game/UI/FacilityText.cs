@@ -145,7 +145,7 @@ namespace GeoWar.Game
                 }
             }
 
-            int upkeep = world.FacilityMachineDays[slot] <= 0 ? definition.Machine : definition.Consumable;
+            int upkeep = world.FacilityMachineDays[slot] <= 0 ? definition.Machine : definition.Spare;
             return NumberFormat.Lower(_session.ResourceViews[upkeep].Name);
         }
     }

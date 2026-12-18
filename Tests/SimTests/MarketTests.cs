@@ -268,15 +268,15 @@ namespace GeoWar.Tests
         private static void AiListsSurplusAsOffer()
         {
             WorldState world = MakeWorld(2);
-            int boron = _definition.ResourceIndex("boron");
-            SetStock(world, 0, boron, 400);
+            int gold = _definition.ResourceIndex("gold");
+            SetStock(world, 0, gold, 400);
 
             EconomySimulator.AdvanceDay(_definition, world);
 
-            // Hiç tüketilmeyen kaynağın fazlası da satılır: bor gibi.
+            // Hiç tüketilmeyen kaynağın fazlası da satılır: altın gibi.
             long listed = 400 * Unit / _definition.Balance.MarketSellDivisor;
-            _check("AI: fazlasını pazara koyar", MarketCommands.OfferMilli(world, 0, boron) == listed);
-            _check("AI: stoğundan düşer", Stock(world, 0, boron) == 400 * Unit - listed);
+            _check("AI: fazlasını pazara koyar", MarketCommands.OfferMilli(world, 0, gold) == listed);
+            _check("AI: stoğundan düşer", Stock(world, 0, gold) == 400 * Unit - listed);
             _check("AI: para hemen gelmez", world.Money[0] == StartMoney);
         }
 

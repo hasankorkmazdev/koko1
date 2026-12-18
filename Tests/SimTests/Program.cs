@@ -52,7 +52,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
             SetStock(world, "chrome", 10);
-            SetStock(world, "consumable", 10);
+            SetStock(world, "spare", 10);
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
@@ -60,7 +60,7 @@ namespace GeoWar.Tests
             Check("çelik: kömür düşer", Stock(world, "coal"), 8 * Unit);
             Check("çelik: krom düşer", Stock(world, "chrome"), 9 * Unit);
             Check("çelik: ürün gelir", Stock(world, "steel"), 3 * Unit);
-            Check("çelik: sarf harcanır", Stock(world, "consumable"), 10 * Unit - _definition.Balance.FactoryConsumableMilli);
+            Check("çelik: yedek parça harcanır", Stock(world, "spare"), 10 * Unit - _definition.Balance.FactorySpareMilli);
         }
 
         private static void MissingInputRaisesAlarmAndSpendsNothing()
@@ -68,7 +68,7 @@ namespace GeoWar.Tests
             WorldState world = OneCity("solar_plant", "steel");
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
-            SetStock(world, "consumable", 10);
+            SetStock(world, "spare", 10);
             int machineDays = world.FacilityMachineDays[1];
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
@@ -76,7 +76,7 @@ namespace GeoWar.Tests
             Check("eksik girdi: alarm", world.FacilityAlarm[1], WorldState.AlarmActive);
             Check("eksik girdi: ürün yok", Stock(world, "steel"), 0);
             Check("eksik girdi: demir harcanmaz", Stock(world, "iron"), 10 * Unit);
-            Check("eksik girdi: sarf harcanmaz", Stock(world, "consumable"), 10 * Unit);
+            Check("eksik girdi: yedek parça harcanmaz", Stock(world, "spare"), 10 * Unit);
             Check("eksik girdi: makine ömrü azalmaz", world.FacilityMachineDays[1], machineDays);
         }
 
@@ -87,7 +87,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
             SetStock(world, "chrome", 10);
-            SetStock(world, "consumable", 10);
+            SetStock(world, "spare", 10);
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
@@ -102,7 +102,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
             SetStock(world, "chrome", 10);
-            SetStock(world, "consumable", 10);
+            SetStock(world, "spare", 10);
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
@@ -119,7 +119,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 100);
             SetStock(world, "coal", 100);
             SetStock(world, "chrome", 100);
-            SetStock(world, "consumable", 100);
+            SetStock(world, "spare", 100);
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
@@ -181,7 +181,7 @@ namespace GeoWar.Tests
             WorldState world = OneCity("solar_plant", "cement");
             world.FacilityMachineDays[1] = 0;
             SetStock(world, "limestone", 10);
-            SetStock(world, "consumable", 10);
+            SetStock(world, "spare", 10);
 
             EconomySimulator.AdvanceCountry(_definition, world, 0);
             Check("makine yok: alarm", world.FacilityAlarm[1], WorldState.AlarmActive);

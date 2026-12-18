@@ -155,7 +155,7 @@ namespace GeoWar.Simulation
                 int speed = (int)((long)LevelSpeedPermille(balance, world.FacilityLevel[facility]) * work / Permille);
                 bool isPrivate = world.FacilityPrivate[facility];
 
-                // Girdisi eksik tesis çalışmaz; makine ömrü ve sarf malzemesi de harcamaz.
+                // Girdisi eksik tesis çalışmaz; makine ömrü ve yedek parça da harcamaz.
                 if (!isPrivate && !HasInputs(definition, world, stockBase, recipe, speed))
                 {
                     world.FacilityAlarm[facility] = WorldState.AlarmActive;
@@ -258,7 +258,7 @@ namespace GeoWar.Simulation
             return (int)work;
         }
 
-        // Fabrikalar makine ve sarf malzemesi ister; ikisi yoksa üretim yapmaz.
+        // Fabrikalar makine ve yedek parça ister; ikisi yoksa üretim yapmaz.
         private static bool TryRunFactoryUpkeep(EconomyDefinition definition, WorldState world, int facility, int stockBase, bool isPrivate)
         {
             BalanceData balance = definition.Balance;
@@ -279,9 +279,9 @@ namespace GeoWar.Simulation
 
             if (isPrivate)
             {
-                world.MarketDemand[definition.Consumable] += balance.FactoryConsumableMilli;
+                world.MarketDemand[definition.Spare] += balance.FactorySpareMilli;
             }
-            else if (!TryTake(world, stockBase, definition.Consumable, balance.FactoryConsumableMilli))
+            else if (!TryTake(world, stockBase, definition.Spare, balance.FactorySpareMilli))
             {
                 return false;
             }
@@ -400,8 +400,7 @@ namespace GeoWar.Simulation
             int foodRatio = FeedPeople(world, stockBase, definition.Food, population * balance.FoodMilliPerMillion / Million);
             long goodsNeed = population * balance.GoodsMilliPerMillion / Million;
             int goodsRatio = (FeedPeople(world, stockBase, definition.Medicine, goodsNeed)
-                + FeedPeople(world, stockBase, definition.Fuel, goodsNeed)
-                + FeedPeople(world, stockBase, definition.Electronics, goodsNeed)) / 3;
+                + FeedPeople(world, stockBase, definition.Fuel, goodsNeed)) / 2;
 
             int countryTarget = balance.BaseSatisfactionPermille
                 - (Permille - foodRatio) / 2

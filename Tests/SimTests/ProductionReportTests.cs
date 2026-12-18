@@ -100,7 +100,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 100);
             SetStock(world, "coal", 100);
             SetStock(world, "chrome", 100);
-            SetStock(world, "consumable", 100);
+            SetStock(world, "spare", 100);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
             rows = Cities(world, "steel");
 
@@ -118,7 +118,7 @@ namespace GeoWar.Tests
             SetStock(world, "iron", 100);
             SetStock(world, "coal", 100);
             SetStock(world, "chrome", 100);
-            SetStock(world, "consumable", 100);
+            SetStock(world, "spare", 100);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
             List<CityProduction> rows = Cities(world, "steel");
@@ -209,15 +209,12 @@ namespace GeoWar.Tests
             ProductionReport.CollectMakers(_definition, _definition.ResourceIndex("iron"), recipes);
             _check("kaynak bilgisi: demiri maden çıkarır", recipes.Count == 1 && recipes[0] == _definition.RecipeIndex("iron_mine"));
 
-            ProductionReport.CollectMakers(_definition, _definition.ResourceIndex("aluminum"), recipes);
-            _check("kaynak bilgisi: alüminyumu kimse üretmez", recipes.Count == 0);
-
             ProductionReport.CollectUsers(_definition, _definition.ResourceIndex("coal"), recipes);
             _check("kaynak bilgisi: kömür çelik ve santralde kullanılır",
                 recipes.Count == 2 && recipes.Contains(_definition.RecipeIndex("steel")) && recipes.Contains(_definition.RecipeIndex("coal_plant")));
 
-            ProductionReport.CollectUsers(_definition, _definition.ResourceIndex("microchip"), recipes);
-            _check("kaynak bilgisi: mikroçip reçetelerde yok", recipes.Count == 0);
+            ProductionReport.CollectUsers(_definition, _definition.ResourceIndex("gold"), recipes);
+            _check("kaynak bilgisi: altın reçetelerde yok", recipes.Count == 0);
         }
 
         private static void SpecialUsesAreKnown()
@@ -225,23 +222,23 @@ namespace GeoWar.Tests
             int food = _definition.ResourceIndex("food");
             int machine = _definition.ResourceIndex("machine");
             int cement = _definition.ResourceIndex("cement");
-            int boron = _definition.ResourceIndex("boron");
+            int gold = _definition.ResourceIndex("gold");
 
             _check("kaynak bilgisi: gıda halk tüketir", ProductionReport.IsPeopleNeed(_definition, food));
             _check("kaynak bilgisi: makine fabrika bakımı", ProductionReport.IsFactoryUpkeep(_definition, machine));
             _check("kaynak bilgisi: çimento inşaat malzemesi", ProductionReport.IsBuildMaterial(_definition, cement));
-            _check("kaynak bilgisi: bor özel kullanım yok",
-                !ProductionReport.IsPeopleNeed(_definition, boron)
-                && !ProductionReport.IsFactoryUpkeep(_definition, boron)
-                && !ProductionReport.IsBuildMaterial(_definition, boron));
+            _check("kaynak bilgisi: altın özel kullanım yok",
+                !ProductionReport.IsPeopleNeed(_definition, gold)
+                && !ProductionReport.IsFactoryUpkeep(_definition, gold)
+                && !ProductionReport.IsBuildMaterial(_definition, gold));
         }
 
         private static void CycleAmountsAreNotRounded()
         {
-            int microchip = _definition.RecipeIndex("microchip");
-            int input = _definition.InputStart[microchip];
+            int machineRecipe = _definition.RecipeIndex("machine");
+            int input = _definition.InputStart[machineRecipe];
 
-            _check("reçete: girdi miktarı yuvarlanmadan saklanır", _definition.InputMilliPerCycle[input] == 2 * Unit);
+            _check("reçete: girdi miktarı yuvarlanmadan saklanır", _definition.InputMilliPerCycle[input] == 3 * Unit);
             _check("reçete: girdi dizileri aynı uzunlukta", _definition.InputMilliPerCycle.Length == _definition.InputMilliPerDay.Length);
         }
 

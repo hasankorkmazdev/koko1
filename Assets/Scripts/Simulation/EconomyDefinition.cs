@@ -88,8 +88,7 @@ namespace GeoWar.Simulation
         public int Food;
         public int Medicine;
         public int Fuel;
-        public int Electronics;
-        public int Consumable;
+        public int Spare;
         public int Machine;
 
         public BalanceData Balance;
@@ -198,8 +197,7 @@ namespace GeoWar.Simulation
             definition.Food = definition.ResourceIndex("food");
             definition.Medicine = definition.ResourceIndex("medicine");
             definition.Fuel = definition.ResourceIndex("fuel");
-            definition.Electronics = definition.ResourceIndex("electronics");
-            definition.Consumable = definition.ResourceIndex("consumable");
+            definition.Spare = definition.ResourceIndex("spare");
             definition.Machine = definition.ResourceIndex("machine");
 
             BuildBuildings(definition, data);

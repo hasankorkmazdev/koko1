@@ -21,7 +21,7 @@
    3. İnşaat belli bir süre alır; süre oyun zamanıyla akar.
 6. Bina türleri:
    1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, tarla
-   2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası, elektronik fabrikası
+   2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası
    3. Savunma sanayi: her askeri ürün grubu için ayrı bina (ör. silah fabrikası, uçak fabrikası)
    4. Askeri: kışla, hava savunma, radar
    5. Ulaşım: liman, havaalanı
@@ -66,7 +66,7 @@
        4. Savaş yaşanan şehirde nüfus azalır.
     4. Nüfus arttıkça vergi geliri artar.
     5. Halk tüketimi:
-       1. Nüfus gıda dışında ilaç, yakıt ve elektronik de tüketir.
+       1. Nüfus gıda dışında ilaç ve yakıt da tüketir.
        2. Bu ihtiyaçlar karşılanırsa memnuniyet ve vergi geliri artar, karşılanmazsa düşer.
 13. Üretim:
     1. Girdisi eksik olan bina üretim yapmaz ve alarm durumuna geçer.
@@ -76,7 +76,7 @@
        2. Ömrü dolan makine çöp olur.
        3. Makinesi olmayan fabrika yeni makine gelene kadar üretim yapmaz ve alarm durumuna geçer.
     4. Fabrikalar makine dışında yan malzemelere de ihtiyaç duyar.
-       1. Her fabrika, ne üretirse üretsin, çalıştığı her gün sarf malzemesi harcar.
+       1. Her fabrika, ne üretirse üretsin, çalıştığı her gün yedek parça harcar.
     5. Birden fazla ürün üretebilen binada oyuncu ne üretileceğini seçer.
     6. Kombina bonusu:
        1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır.

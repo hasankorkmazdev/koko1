@@ -44,25 +44,22 @@ namespace GeoWar.Tests
 
             bool improves = true;
             bool costs = true;
-            int transformer = _definition.ResourceIndex("transformer");
-            int cable = _definition.ResourceIndex("cable");
+            int steel = _definition.ResourceIndex("steel");
             for (int level = 1; level < _definition.GridLevelCount; level++)
             {
                 improves &= _definition.GridCapacityMilli[level] > _definition.GridCapacityMilli[level - 1];
                 improves &= _definition.GridLossPermille[level] < _definition.GridLossPermille[level - 1];
-                bool usesTransformer = false;
-                bool usesCable = false;
+                bool usesSteel = false;
                 for (int i = _definition.GridMaterialStart[level]; i < _definition.GridMaterialStart[level + 1]; i++)
                 {
-                    usesTransformer |= _definition.GridMaterialResource[i] == transformer;
-                    usesCable |= _definition.GridMaterialResource[i] == cable;
+                    usesSteel |= _definition.GridMaterialResource[i] == steel;
                 }
 
-                costs &= usesTransformer && usesCable;
+                costs &= usesSteel;
             }
 
             _check("şebeke: her seviye kapasiteyi artırır, kaybı düşürür", improves);
-            _check("şebeke: geliştirme trafo ve kablo ister", costs);
+            _check("şebeke: geliştirme çelik ister", costs);
         }
 
         private static void NewCountriesStartAtTheFirstLevel()
@@ -79,47 +76,38 @@ namespace GeoWar.Tests
         private static void UpgradeTakesMaterialsAndRaisesTheLevel()
         {
             WorldState world = MakeWorld();
-            int transformer = _definition.ResourceIndex("transformer");
-            int cable = _definition.ResourceIndex("cable");
-            long needTransformer = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, transformer);
-            long needCable = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, cable);
-            world.Stock[transformer] = needTransformer + Unit;
-            world.Stock[cable] = needCable;
+            int steel = _definition.ResourceIndex("steel");
+            long needSteel = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel);
+            world.Stock[steel] = needSteel + Unit;
 
             bool done = EnergyCommands.TryUpgradeGrid(_definition, world, Player);
 
             _check("geliştirme: gerçekleşir", done && world.GridLevel[Player] == 2);
             _check("geliştirme: kapasite yükselir", world.GridCapacityMilli[Player] == _definition.GridCapacityMilli[1]);
             _check("geliştirme: kayıp düşer", world.GridLossPermille[Player] == _definition.GridLossPermille[1]);
-            _check("geliştirme: trafo düşer", world.Stock[transformer] == Unit);
-            _check("geliştirme: kablo düşer", world.Stock[cable] == 0);
+            _check("geliştirme: çelik düşer", world.Stock[steel] == Unit);
         }
 
         private static void UpgradeNeedsAllMaterials()
         {
             WorldState world = MakeWorld();
-            int transformer = _definition.ResourceIndex("transformer");
-            int cable = _definition.ResourceIndex("cable");
-            long needCable = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, cable);
-            world.Stock[transformer] = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, transformer);
-            world.Stock[cable] = needCable - 1;
-            long transformerBefore = world.Stock[transformer];
+            int steel = _definition.ResourceIndex("steel");
+            world.Stock[steel] = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel) - 1;
+            long steelBefore = world.Stock[steel];
 
-            _check("geliştirme: eksik kabloyla olmaz", !EnergyCommands.TryUpgradeGrid(_definition, world, Player));
+            _check("geliştirme: eksik çelikle olmaz", !EnergyCommands.TryUpgradeGrid(_definition, world, Player));
             _check("geliştirme: reddedilince seviye aynı", world.GridLevel[Player] == EnergyCommands.FirstGridLevel);
-            _check("geliştirme: reddedilince stok aynı", world.Stock[transformer] == transformerBefore && world.Stock[cable] == needCable - 1);
+            _check("geliştirme: reddedilince stok aynı", world.Stock[steel] == steelBefore);
         }
 
         private static void LastLevelStops()
         {
             WorldState world = MakeWorld();
-            int transformer = _definition.ResourceIndex("transformer");
-            int cable = _definition.ResourceIndex("cable");
+            int steel = _definition.ResourceIndex("steel");
             EnergyCommands.SetGridLevel(_definition, world, Player, _definition.GridLevelCount);
-            world.Stock[transformer] = 1000000 * Unit;
-            world.Stock[cable] = 1000000 * Unit;
+            world.Stock[steel] = 1000000 * Unit;
 
-            _check("geliştirme: son seviyede istek yok", EnergyCommands.UpgradeNeedMilli(_definition, world, Player, transformer) == 0);
+            _check("geliştirme: son seviyede istek yok", EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel) == 0);
             _check("geliştirme: son seviyeden öteye gidilmez", !EnergyCommands.TryUpgradeGrid(_definition, world, Player) && world.GridLevel[Player] == _definition.GridLevelCount);
         }
 
@@ -235,13 +223,13 @@ namespace GeoWar.Tests
             var rows = new EnergyPlantRow[buildings.Length];
             EnergyReport.CollectPlants(_definition, world, Player, buildings, rows);
 
-            _check("santral: beş tür listelenir", buildings.Length == 5);
+            _check("santral: dört tür listelenir", buildings.Length == 4);
             EnergyPlantRow solarRow = Row(rows, "solar_plant");
             _check("santral: çalışan ve üretimi", solarRow.Working == 1 && solarRow.ProducedMilli == 2 * Unit * _definition.Balance.LevelBonusPermille / Permille + 2 * Unit);
             EnergyPlantRow coalRow = Row(rows, "coal_plant");
             _check("santral: yakıtsız duran sayılır", coalRow.Stopped == 1 && coalRow.Working == 0 && coalRow.ProducedMilli == 0 && world.FacilityAlarm[coalPlant] != WorldState.AlarmNone);
             _check("santral: inşaattaki ayrı sayılır", Row(rows, "wind_plant").UnderConstruction == 1);
-            _check("santral: kurulmamış tür boş kalır", Row(rows, "nuclear_plant").Working == 0 && Row(rows, "nuclear_plant").Stopped == 0);
+            _check("santral: kurulmamış tür boş kalır", Row(rows, "gas_plant").Working == 0 && Row(rows, "gas_plant").Stopped == 0);
         }
 
         private static void ChecksumSeesTheGrid()
@@ -273,7 +261,7 @@ namespace GeoWar.Tests
             world.CountryEnergyPriority[Player] = priority;
             Place(world, 0, "solar_plant");
             Place(world, 1, "steel_factory");
-            foreach (string key in new[] { "iron", "coal", "chrome", "consumable", "food", "medicine", "fuel", "electronics" })
+            foreach (string key in new[] { "iron", "coal", "chrome", "spare", "food", "medicine", "fuel" })
             {
                 world.Stock[_definition.ResourceIndex(key)] = 100000 * Unit;
             }

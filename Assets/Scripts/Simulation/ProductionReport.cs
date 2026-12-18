@@ -90,13 +90,12 @@ namespace GeoWar.Simulation
         {
             return resource == definition.Food
                 || resource == definition.Medicine
-                || resource == definition.Fuel
-                || resource == definition.Electronics;
+                || resource == definition.Fuel;
         }
 
         public static bool IsFactoryUpkeep(EconomyDefinition definition, int resource)
         {
-            return resource == definition.Machine || resource == definition.Consumable;
+            return resource == definition.Machine || resource == definition.Spare;
         }
 
         public static bool IsBuildMaterial(EconomyDefinition definition, int resource)

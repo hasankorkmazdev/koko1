@@ -13,6 +13,6 @@
     "relations": { "AZE": 80 },
     "allies": [],
     "atWarWith": [],
-    "stock": { "boron": 1200, "food": 3000, "steel": 500 }
+    "stock": { "food": 3000, "steel": 500 }
   }
 }

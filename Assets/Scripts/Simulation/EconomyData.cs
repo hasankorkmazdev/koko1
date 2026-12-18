@@ -90,7 +90,7 @@ namespace GeoWar.Simulation
         public int UpgradeDaysPermillePerLevel;
         public int LevelBonusPermille;
         public long FactoryEnergyNeedMilli;
-        public long FactoryConsumableMilli;
+        public long FactorySpareMilli;
         public int MachineLifeDays;
         public long PopulationEnergyMilliPerMillion;
         public long FoodMilliPerMillion;

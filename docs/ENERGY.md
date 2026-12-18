@@ -2,9 +2,8 @@
 2. Tesis türleri:
    1. Kömür santrali: 1 kömür → 2 enerji, 1 gün
    2. Doğalgaz santrali: 1 doğalgaz → 3 enerji, 1 gün
-   3. Nükleer santral: 1 uranyum → 20 enerji, 1 gün
-   4. Güneş enerjisi santrali: yakıt gerektirmez
-   5. Rüzgar enerjisi santrali: yakıt gerektirmez
+   3. Güneş enerjisi santrali: yakıt gerektirmez
+   4. Rüzgar enerjisi santrali: yakıt gerektirmez
 3. Güneş ve rüzgar santrallerinin üretimi şehre göre değişmez.
 4. Enerjiyi halk ve fabrikalar tüketir.
 5. Enerji yetmezse:
@@ -13,7 +12,7 @@
 6. Elektrik şebekesi:
    1. Şebeke hatları oyun başında hazırdır.
    2. Şebekenin ülke genelinde tek bir seviyesi vardır; seviye yükselince tüm hatlar birlikte gelişir.
-   3. Geliştirme için trafo ve kablo kullanılır; malzeme genel stoktan düşer ve şebeke hemen gelişir. Miktarlar veri dosyasındadır.
+   3. Geliştirme için çelik kullanılır; malzeme genel stoktan düşer ve şebeke hemen gelişir. Miktarlar veri dosyasındadır.
    4. Şebeke seviyeleri (sayılar denge aşamasında ayarlanır):
       1. Seviye 1: kapasite 1.000, kayıp %20
       2. Seviye 2: kapasite 2.000, kayıp %15

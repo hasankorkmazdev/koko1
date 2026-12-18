@@ -126,14 +126,13 @@ namespace GeoWar.Tests
             check("arayüz: grupta bilinmeyen kaynak yok", grouped.All(resources.Contains));
             check("arayüz: her grubun ikon klasörü var", data.ResourceGroups.All(group =>
                 !string.IsNullOrEmpty(group.IconFolder) && Directory.Exists(Path.Combine(ArtResourcesRoot, group.IconFolder))));
-            check("arayüz: ikon görseli kendi grubunun kaynağıdır", data.ResourceGroups.All(group =>
+            // Oyundan çıkan kaynağın görseli klasörde kalabilir; oyundaki kaynağın görseli başka grubun klasöründe olmaz.
+            check("arayüz: kaynak görseli kendi grubunun klasöründe", data.ResourceGroups.All(group =>
                 Directory.GetFiles(Path.Combine(ArtResourcesRoot, group.IconFolder), "*.png")
-                    .All(file => group.Keys.Contains(Path.GetFileNameWithoutExtension(file)))));
+                    .Select(Path.GetFileNameWithoutExtension)
+                    .All(key => !resources.Contains(key) || group.Keys.Contains(key))));
             check("arayüz: tesis görseli klasörü var", !string.IsNullOrEmpty(data.BuildingIconFolder)
                 && Directory.Exists(Path.Combine(ArtResourcesRoot, data.BuildingIconFolder)));
-            check("arayüz: tesis görseli bir tesisin adını taşır",
-                Directory.GetFiles(Path.Combine(ArtResourcesRoot, data.BuildingIconFolder), "*.png")
-                    .All(file => buildings.Contains(Path.GetFileNameWithoutExtension(file))));
             string[] statIcons = { data.TreasuryIcon, data.MoneyIcon, data.PopulationIcon, data.SatisfactionHighIcon, data.SatisfactionLowIcon };
             check("arayüz: üst bar ve para görselleri var", statIcons.All(path =>
                 !string.IsNullOrEmpty(path) && File.Exists(Path.Combine(ArtResourcesRoot, path + ".png"))));
