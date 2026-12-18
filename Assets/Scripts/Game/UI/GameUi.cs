@@ -14,7 +14,7 @@ namespace GeoWar.Game
         private const float MinFocusZoom = 1.1f;
         private const float HeaderHeight = 86f;
         private const float DockHeight = 52f;
-        private const float ProvincePanelHeight = 348f;
+        private const float ProvincePanelHeight = 321f;
         private const float ForeignPanelHeight = 135f;
         private const float CountryPanelHeight = 348f;
         private const int NoSlot = -1;
@@ -37,6 +37,7 @@ namespace GeoWar.Game
         private readonly EnergyView _energy;
         private readonly RebellionView _rebellions;
         private readonly TaxView _tax;
+        private readonly UpgradeView _upgrade;
         private readonly PanelSettings _panelSettings;
         private readonly VisualElement _frame;
         private readonly VisualElement _safeTopBar;
@@ -97,7 +98,7 @@ namespace GeoWar.Game
                 ToggleMarket,
                 ToggleEnergy);
 
-            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OnStateChanged);
+            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenUpgrade);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
             _countryPanel = new CountryPanelView(frame, session, CloseCountry);
             _builder = new BuilderView(frame, session, OnFacilityBuilt, OnStateChanged);
@@ -108,6 +109,7 @@ namespace GeoWar.Game
             _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
+            _upgrade = new UpgradeView(frame, session, text, OnFacilityUpgraded);
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -285,6 +287,7 @@ namespace GeoWar.Game
             _energy.Refresh();
             _rebellions.Refresh();
             _tax.Refresh();
+            _upgrade.Refresh();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
             ShowRebellionNews();
         }
@@ -404,6 +407,7 @@ namespace GeoWar.Game
             _energy.Close();
             _rebellions.Close();
             _tax.Close();
+            _upgrade.Close();
         }
 
         // Telefonun geri hareketi: yalnızca en üstte açık olanı kapatır. Haritada açık bir şey yoksa oyundan çıkmaz.
@@ -424,6 +428,10 @@ namespace GeoWar.Game
             else if (_tax.IsOpen)
             {
                 _tax.Close();
+            }
+            else if (_upgrade.IsOpen)
+            {
+                _upgrade.Close();
             }
             else if (_builder.IsOpen)
             {
@@ -459,6 +467,7 @@ namespace GeoWar.Game
             _energy.Close();
             _rebellions.Close();
             _tax.Close();
+            _upgrade.Close();
             _resourceWindow.Open(cell);
             _hud.SetOpenCell(cell);
         }
@@ -508,6 +517,7 @@ namespace GeoWar.Game
             _builder.Close();
             _countryPanel.Close();
             _tax.Close();
+            _upgrade.Close();
 
             bool hasSelection = province != MapHitTest.NotFound;
             _hud.SetHintVisible(!hasSelection);
@@ -588,6 +598,17 @@ namespace GeoWar.Game
         private void OpenTax(int city)
         {
             _tax.Open(city);
+        }
+
+        private void OpenUpgrade(int slot)
+        {
+            _upgrade.Open(slot);
+        }
+
+        private void OnFacilityUpgraded()
+        {
+            _provincePanel.Refresh();
+            OnStateChanged();
         }
 
         private void OnStateChanged()

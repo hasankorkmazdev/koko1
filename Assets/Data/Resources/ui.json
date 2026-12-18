@@ -9,6 +9,7 @@
   "PopulationIcon": "Icons/Economy/population",
   "SatisfactionHighIcon": "Icons/Economy/smile",
   "SatisfactionLowIcon": "Icons/Economy/cry",
+  "SurveyIcon": "Icons/Economy/survey",
   "BuildingIconFolder": "Icons/Facilities",
   "RebelStateTitle": "{0} İşçi Emekçi Devleti",
   "RebelFlag": "REBEL",

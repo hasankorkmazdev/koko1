@@ -19,6 +19,7 @@ namespace GeoWar.Game
         private readonly Texture2D _populationImage;
         private readonly Texture2D _satisfactionHighImage;
         private readonly Texture2D _satisfactionLowImage;
+        private readonly Texture2D _surveyImage;
 
         public IconLibrary(UiData data)
         {
@@ -27,6 +28,7 @@ namespace GeoWar.Game
             _populationImage = Resources.Load<Texture2D>(data.PopulationIcon);
             _satisfactionHighImage = Resources.Load<Texture2D>(data.SatisfactionHighIcon);
             _satisfactionLowImage = Resources.Load<Texture2D>(data.SatisfactionLowIcon);
+            _surveyImage = Resources.Load<Texture2D>(data.SurveyIcon);
 
             foreach (IconData icon in data.Icons)
             {
@@ -105,6 +107,11 @@ namespace GeoWar.Game
         public VisualElement CreatePopulationIcon()
         {
             return CreateImage(_populationImage);
+        }
+
+        public VisualElement CreateSurveyIcon()
+        {
+            return CreateImage(_surveyImage);
         }
 
         public VisualElement CreateSatisfactionIcon()

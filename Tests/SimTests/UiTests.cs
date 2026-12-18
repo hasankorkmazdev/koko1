@@ -133,8 +133,8 @@ namespace GeoWar.Tests
                     .All(key => !resources.Contains(key) || group.Keys.Contains(key))));
             check("arayüz: tesis görseli klasörü var", !string.IsNullOrEmpty(data.BuildingIconFolder)
                 && Directory.Exists(Path.Combine(ArtResourcesRoot, data.BuildingIconFolder)));
-            string[] statIcons = { data.TreasuryIcon, data.MoneyIcon, data.PopulationIcon, data.SatisfactionHighIcon, data.SatisfactionLowIcon };
-            check("arayüz: üst bar ve para görselleri var", statIcons.All(path =>
+            string[] statIcons = { data.TreasuryIcon, data.MoneyIcon, data.PopulationIcon, data.SatisfactionHighIcon, data.SatisfactionLowIcon, data.SurveyIcon };
+            check("arayüz: üst bar, para ve kaynak arama görselleri var", statIcons.All(path =>
                 !string.IsNullOrEmpty(path) && File.Exists(Path.Combine(ArtResourcesRoot, path + ".png"))));
             check("arayüz: on iki ay", data.Months.Count == 12);
             check("arayüz: oyuncunun bayrağı var", data.Flags.Any(flag => flag.Key == data.PlayerCountry));

@@ -1,4 +1,3 @@
-using System.Text;
 using GeoWar.Simulation;
 using UnityEngine;
 
@@ -54,16 +53,29 @@ namespace GeoWar.Game
                 return _session.BuildingViews[building].Produces;
             }
 
-            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
             int days = definition.RecipeDays[recipe];
-            bool isEnergy = definition.Kinds[recipe] == RecipeKind.Energy;
-            long amountMilli = isEnergy
+            string amount = CycleAmount(recipe, level, depositPermille);
+            string text = days == OneDay ? "Günde " + amount : days + " günde " + amount;
+            return definition.Kinds[recipe] == RecipeKind.Energy ? text + " enerji" : text;
+        }
+
+        // Bir üretim turunda çıkan miktar; tur uzunluğunu RateCaption yazar.
+        public string CycleAmount(int recipe, int level, int depositPermille)
+        {
+            EconomyDefinition definition = _session.Definition;
+            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
+            long amountMilli = definition.Kinds[recipe] == RecipeKind.Energy
                 ? definition.EnergyMilliPerCycle[recipe]
                 : definition.OutputMilliPerCycle[definition.OutputStart[recipe]];
+            return NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
+        }
 
-            string amount = NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
-            string text = days == OneDay ? "Günde " + amount : days + " günde " + amount;
-            return isEnergy ? text + " enerji" : text;
+        public string RateCaption(int recipe)
+        {
+            EconomyDefinition definition = _session.Definition;
+            int days = definition.RecipeDays[recipe];
+            string period = days == OneDay ? "Günlük " : days + " günlük ";
+            return period + (definition.Kinds[recipe] == RecipeKind.Energy ? "enerji" : "üretim");
         }
 
         public string Owner(int slot)
@@ -113,28 +125,6 @@ namespace GeoWar.Game
             }
 
             return new FacilityStatus { Text = "Çalışıyor", TextColor = Muted, BarColor = WorkingBar, Accent = BuildingBar };
-        }
-
-        // Yükseltmenin bedeli: para, malzemeler ve süre.
-        public string UpgradeCost(int slot)
-        {
-            EconomyDefinition definition = _session.Definition;
-            WorldState world = _session.World;
-            int building = world.FacilityBuilding[slot];
-            int level = world.FacilityLevel[slot];
-            int scale = FacilityCommands.UpgradeScalePermille(definition.Balance, level);
-
-            var text = new StringBuilder("Bedel: ");
-            text.Append(NumberFormat.Compact(FacilityCommands.UpgradeMoneyMilli(definition, building, level) / EconomyDefinition.MilliPerUnit));
-            for (int i = definition.BuildingMaterialStart[building]; i < definition.BuildingMaterialStart[building + 1]; i++)
-            {
-                long amount = definition.BuildingMaterialMilli[i] * scale / EconomyDefinition.Permille / EconomyDefinition.MilliPerUnit;
-                text.Append(" · ").Append(NumberFormat.Compact(amount)).Append(' ');
-                text.Append(NumberFormat.Lower(_session.ResourceViews[definition.BuildingMaterialResource[i]].Name));
-            }
-
-            text.Append(" · ").Append(FacilityCommands.UpgradeDays(definition, building, level)).Append(" gün");
-            return text.ToString();
         }
 
         // Alarmdaki tesisin eksik girdisini bulur.

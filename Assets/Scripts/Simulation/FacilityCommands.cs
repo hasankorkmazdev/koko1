@@ -170,6 +170,12 @@ namespace GeoWar.Simulation
             return definition.BuildingMoneyMilli[building] * UpgradeScalePermille(definition.Balance, level) / Permille;
         }
 
+        // Malzeme satırı (BuildingMaterialStart aralığındaki sıra) için yükseltmede harcanan miktar.
+        public static long UpgradeMaterialMilli(EconomyDefinition definition, int material, int level)
+        {
+            return definition.BuildingMaterialMilli[material] * UpgradeScalePermille(definition.Balance, level) / Permille;
+        }
+
         public static bool CanPayUpgrade(EconomyDefinition definition, WorldState world, int country, int slot)
         {
             int building = world.FacilityBuilding[slot];

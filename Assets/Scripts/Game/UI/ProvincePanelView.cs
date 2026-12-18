@@ -14,6 +14,7 @@ namespace GeoWar.Game
         private const int LowSatisfactionPercent = 50;
         private const float StatGap = 4f;
         private const string EmptySlotIcon = "plus";
+        private const string UpgradeIcon = "upgrade";
 
         private static readonly Color TileEmptyBorder = UiColors.Hex("#5F5C44");
         private static readonly Color TileSelectedBorder = UiColors.Hex("#F6EBC2");
@@ -26,7 +27,7 @@ namespace GeoWar.Game
         private readonly FacilityText _text;
         private readonly Action<int> _openBuilder;
         private readonly Action<int> _openTax;
-        private readonly Action _changed;
+        private readonly Action<int> _openUpgrade;
         private readonly CityInfoParts _info;
 
         private readonly MetalPanel _panel;
@@ -36,7 +37,7 @@ namespace GeoWar.Game
         private readonly Label _satisfaction;
         private readonly VisualElement _satisfactionFill;
         private readonly Label _tax;
-        private Label _taxAction;
+        private Label _taxPending;
         private readonly Label _slotCaption;
         private readonly ScrollView _tiles;
         private readonly MetalPanel _detailCard;
@@ -56,8 +57,6 @@ namespace GeoWar.Game
         private readonly VisualElement _experienceFill;
         private readonly Label _status;
         private readonly MetalPanel _upgrade;
-        private readonly Label _upgradeLabel;
-        private readonly Label _upgradeCost;
 
         private readonly List<MetalPanel> _tileViews = new List<MetalPanel>();
         private readonly List<Label> _tileLevels = new List<Label>();
@@ -66,13 +65,13 @@ namespace GeoWar.Game
         private int _city = -1;
         private int _selectedSlot = -1;
 
-        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action changed)
+        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openUpgrade)
         {
             _session = session;
             _text = text;
             _openBuilder = openBuilder;
             _openTax = openTax;
-            _changed = changed;
+            _openUpgrade = openUpgrade;
             _info = new CityInfoParts(session);
 
             _panel = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
@@ -90,24 +89,24 @@ namespace GeoWar.Game
 
             _info.AddBrief(_panel);
 
-            VisualElement stats = UiBuilder.Passive(_panel, "gw-stats");
-            _population = AddStat(stats, "Nüfus", 0f);
-
-            VisualElement satisfactionCell = UiBuilder.Passive(stats, "gw-stat");
-            satisfactionCell.style.marginLeft = StatGap;
-            UiBuilder.Text(satisfactionCell, "Memnuniyet", "gw-stat-caption");
-            VisualElement satisfactionRow = UiBuilder.Passive(satisfactionCell, "gw-sat-row");
-            _satisfaction = UiBuilder.Text(satisfactionRow, "", "gw-stat-value", "gw-f-700");
-            VisualElement bar = UiBuilder.Passive(satisfactionRow, "gw-sat-bar");
+            // Tek sıra: nüfus ve memnuniyet, vergi düğmesi, kaynaklar.
+            VisualElement row = UiBuilder.Passive(_panel, "gw-city-row");
+            VisualElement data = UiBuilder.Passive(row, "gw-city-box", "gw-city-data");
+            _population = AddDataLine(data, "Nüfus");
+            _satisfaction = AddDataLine(data, "Memnuniyet");
+            VisualElement bar = UiBuilder.Passive(data, "gw-city-bar");
             _satisfactionFill = UiBuilder.Passive(bar, "gw-bar-fill");
 
-            _tax = AddTaxStat(stats);
+            _tax = AddTaxButton(row);
 
-            VisualElement resources = UiBuilder.Passive(_panel, "gw-resources");
-            _info.AddDeposits(resources);
-            MetalPanel survey = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(UiBuilder.NoAction);
-            survey.AddToClassList("gw-text-button");
-            UiBuilder.Text(survey, "Kaynak ara", "gw-f-600");
+            VisualElement resources = UiBuilder.Passive(row, "gw-city-box", "gw-city-resources");
+            _info.AddDeposits(resources, "gw-deposit-list", "Bilinen kaynak yok");
+            MetalPanel survey = UiBuilder.MetalButton().WithClick(UiBuilder.NoAction);
+            survey.AddToClassList("gw-city-survey");
+            VisualElement surveyIcon = session.Icons.CreateSurveyIcon();
+            surveyIcon.AddToClassList("gw-survey-icon");
+            survey.Add(surveyIcon);
+            UiBuilder.Text(survey, "Ara", "gw-f-600");
             resources.Add(survey);
 
             VisualElement slots = UiBuilder.Passive(_panel, "gw-slots");
@@ -144,13 +143,17 @@ namespace GeoWar.Game
             _experienceFill = UiBuilder.Passive(experienceBar, "gw-bar-fill");
             _status = UiBuilder.Text(experienceRow, "", "gw-xp-status", "gw-f-600");
 
-            _upgrade = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnUpgrade);
+            // Bedel ve onay açılan penceredir; düğme malzeme eksikken de çalışır, eksik orada görünür.
+            _upgrade = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openUpgrade(_selectedSlot));
             _upgrade.AddToClassList("gw-gold-button");
+            _upgrade.AddToClassList("gw-upgrade-button");
             _upgrade.style.marginLeft = StatGap * 2f;
-            _upgradeLabel = UiBuilder.Text(_upgrade, "YÜKSELT", "gw-f-oswald-700");
+            var upgradeIcon = new IconElement(session.Icons.Get(UpgradeIcon), UiColors.DarkText, 0f, true);
+            upgradeIcon.AddToClassList("gw-upgrade-icon");
+            _upgrade.Add(upgradeIcon);
+            Label upgradeLabel = UiBuilder.Text(_upgrade, "YÜKSELT", "gw-f-oswald-700");
+            upgradeLabel.style.color = UiColors.DarkText;
             experienceRow.Add(_upgrade);
-
-            _upgradeCost = UiBuilder.Text(_builtDetail, "", "gw-doc");
         }
 
         public void Show(int city, int preferredSlot)
@@ -223,33 +226,33 @@ namespace GeoWar.Game
             _sub.style.color = rebellionDays > 0 ? UiColors.Warn : concessionDays > 0 ? UiColors.Gold : DisabledText;
             _tax.text = "%" + TaxCommands.EffectivePercent(world, _city);
 
-            // Bekleyen karar varsa kutuda görünür: oran ocakta değişecek.
+            // İkinci satır yalnızca bekleyen karar varsa görünür: oran ocakta değişecek.
             int next = world.CityNextTaxPercent[_city];
-            _taxAction.text = next != world.CityTaxPercent[_city] ? _session.Ui.Months[0] + "'ta %" + next : "Ayarla";
+            bool isPending = next != world.CityTaxPercent[_city];
+            _taxPending.style.display = isPending ? DisplayStyle.Flex : DisplayStyle.None;
+            if (isPending)
+            {
+                _taxPending.text = _session.Ui.Months[0] + "'ta %" + next;
+            }
         }
 
         // Vergi kutusu aynı zamanda ayar düğmesidir.
-        private Label AddTaxStat(VisualElement parent)
+        private Label AddTaxButton(VisualElement parent)
         {
-            MetalPanel cell = UiBuilder.MetalButton().WithClick(() => _openTax(_city));
-            cell.AddToClassList("gw-stat");
-            cell.AddToClassList("gw-stat-button");
-            cell.style.marginLeft = StatGap;
-            parent.Add(cell);
+            MetalPanel button = UiBuilder.MetalButton().WithClick(() => _openTax(_city));
+            button.AddToClassList("gw-city-tax");
+            parent.Add(button);
 
-            UiBuilder.Text(cell, "Vergi", "gw-stat-caption");
-            VisualElement row = UiBuilder.Passive(cell, "gw-sat-row");
-            Label value = UiBuilder.Text(row, "", "gw-stat-value", "gw-f-700");
-            _taxAction = UiBuilder.Text(row, "", "gw-stat-caption", "gw-stat-action");
+            Label value = AddDataLine(button, "Vergi");
+            _taxPending = UiBuilder.Text(button, "", "gw-stat-caption");
             return value;
         }
 
-        private static Label AddStat(VisualElement parent, string caption, float marginLeft)
+        private static Label AddDataLine(VisualElement parent, string caption)
         {
-            VisualElement cell = UiBuilder.Passive(parent, "gw-stat");
-            cell.style.marginLeft = marginLeft;
-            UiBuilder.Text(cell, caption, "gw-stat-caption");
-            return UiBuilder.Text(cell, "", "gw-stat-value", "gw-f-700");
+            VisualElement line = UiBuilder.Passive(parent, "gw-city-line");
+            UiBuilder.Text(line, caption, "gw-stat-caption");
+            return UiBuilder.Text(line, "", "gw-city-value", "gw-f-700");
         }
 
         private void BuildEmptyDetail(VisualElement parent)
@@ -387,15 +390,6 @@ namespace GeoWar.Game
 
             bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, _selectedSlot);
             _upgrade.style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
-            _upgradeCost.style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
-            if (isReady)
-            {
-                bool canPay = FacilityCommands.CanPayUpgrade(_session.Definition, world, _session.Player, _selectedSlot);
-                UiBuilder.ApplyGold(_upgrade, canPay);
-                _upgradeLabel.style.color = canPay ? UiColors.DarkText : DisabledText;
-                _upgradeCost.text = _text.UpgradeCost(_selectedSlot);
-                _upgradeCost.style.color = canPay ? DisabledText : UiColors.Warn;
-            }
         }
 
         private void SelectSlot(int slot)
@@ -403,16 +397,6 @@ namespace GeoWar.Game
             _selectedSlot = slot;
             RefreshTiles();
             RefreshDetail();
-        }
-
-        private void OnUpgrade()
-        {
-            if (_selectedSlot >= 0 && _session.Upgrade(_selectedSlot))
-            {
-                Debug.Log("GeoWarUi upgrade slot=" + _selectedSlot);
-                Refresh();
-                _changed();
-            }
         }
     }
 

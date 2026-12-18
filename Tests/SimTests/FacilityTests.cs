@@ -252,10 +252,13 @@ namespace GeoWar.Tests
             long money = world.Money[0];
             long cost = FacilityCommands.UpgradeMoneyMilli(_definition, building, 1);
             int days = FacilityCommands.UpgradeDays(_definition, building, 1);
+            long steelCost = UpgradeMaterialCost(building, "steel", 1);
+            long steel = Stock(world, "steel");
 
             _check("yükseltme: bedeli seviyeyle artar", FacilityCommands.UpgradeMoneyMilli(_definition, building, 2) > cost);
             _check("yükseltme: başlar", FacilityCommands.TryUpgrade(_definition, world, 0, 0));
             _check("yükseltme: para düşer", world.Money[0] == money - cost);
+            _check("yükseltme: gösterilen malzeme düşer", steelCost > 0 && Stock(world, "steel") == steel - steelCost);
             _check("yükseltme: ikinci kez başlamaz", !FacilityCommands.TryUpgrade(_definition, world, 0, 0));
 
             long ironBefore = Stock(world, "iron");
@@ -271,6 +274,20 @@ namespace GeoWar.Tests
             _check("yükseltme: süre sonunda seviye artar", world.FacilityLevel[0] == 2);
             // Tesis o gün de çalıştığı için yeni seviyeye bir günlük deneyimle başlar.
             _check("yükseltme: deneyim yeni seviyeden başlar", world.FacilityExperience[0] == EconomyDefinition.Permille);
+        }
+
+        private static long UpgradeMaterialCost(int building, string resource, int level)
+        {
+            int wanted = _definition.ResourceIndex(resource);
+            for (int i = _definition.BuildingMaterialStart[building]; i < _definition.BuildingMaterialStart[building + 1]; i++)
+            {
+                if (_definition.BuildingMaterialResource[i] == wanted)
+                {
+                    return FacilityCommands.UpgradeMaterialMilli(_definition, i, level);
+                }
+            }
+
+            return 0;
         }
 
         private static void BatchUpgradeStopsWhenMoneyRunsOut()

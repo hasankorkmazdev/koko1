@@ -16,6 +16,7 @@ namespace GeoWar.Game
         private FlagElement _flag;
         private Label _brief;
         private VisualElement _deposits;
+        private string _noDepositsText;
 
         public CityInfoParts(GameSession session)
         {
@@ -44,9 +45,11 @@ namespace GeoWar.Game
             _brief = UiBuilder.Text(parent, "", "gw-doc", "gw-city-brief");
         }
 
-        public void AddDeposits(VisualElement parent)
+        // Rezervler yan yana kutucuk veya alt alta satır olarak dizilir; görünüşü stil sınıfı belirler.
+        public void AddDeposits(VisualElement parent, string className = "gw-chips", string noDepositsText = null)
         {
-            _deposits = UiBuilder.Passive(parent, "gw-chips");
+            _deposits = UiBuilder.Passive(parent, className);
+            _noDepositsText = noDepositsText;
         }
 
         // Şehir seçilince bir kez: bayrak ve rezervler gün içinde değişmez.
@@ -76,6 +79,11 @@ namespace GeoWar.Game
             _deposits.Clear();
             EconomyDefinition definition = _session.Definition;
             CountryReport.CollectDeposits(definition, _session.World, city, _depositBuildings);
+            if (_depositBuildings.Count == 0 && _noDepositsText != null)
+            {
+                UiBuilder.Text(_deposits, _noDepositsText, "gw-stat-caption");
+            }
+
             foreach (int building in _depositBuildings)
             {
                 ResourceViewData resource = _session.ResourceViews[CountryReport.DepositResource(definition, building)];
