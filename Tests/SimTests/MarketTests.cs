@@ -491,6 +491,7 @@ namespace GeoWar.Tests
 
             _check("pazar: miktar düğmeleri veride ve artan sırada", ascending);
             _check("pazar: uyarı süresi veride", ui.MarketWarningDays > 0);
+            _check("bar: uyarı süresi veride", ui.BarWarningDays > 0);
         }
 
         private static WorldState MakeWorld(int countries)

@@ -47,7 +47,12 @@ namespace GeoWar.Game
         private int _detailIconBuilding = WorldState.NoBuilding;
         private readonly Label _detailName;
         private readonly Label _detailLevel;
-        private readonly Label _detailInfo;
+        private readonly VisualElement _detailInfo;
+        private readonly Label _detailRate;
+        private VisualElement _detailProductIcon;
+        private int _detailProductResource = FacilityText.NoResource;
+        private readonly Label _detailProduct;
+        private readonly Label _detailOwner;
         private readonly VisualElement _experienceFill;
         private readonly Label _status;
         private readonly MetalPanel _upgrade;
@@ -127,7 +132,11 @@ namespace GeoWar.Game
             VisualElement detailRow = UiBuilder.Passive(detailText, "gw-detail-row");
             _detailName = UiBuilder.Text(detailRow, "", "gw-detail-name", "gw-f-oswald-700");
             _detailLevel = UiBuilder.Text(detailRow, "", "gw-detail-level", "gw-f-700");
-            _detailInfo = UiBuilder.Text(detailText, "", "gw-doc");
+            _detailInfo = UiBuilder.Passive(detailText, "gw-detail-info");
+            _detailRate = UiBuilder.Text(_detailInfo, "", "gw-doc");
+            _detailProductIcon = UiBuilder.Passive(_detailInfo, "gw-detail-product-icon");
+            _detailProduct = UiBuilder.Text(_detailInfo, "", "gw-doc");
+            _detailOwner = UiBuilder.Text(_detailInfo, "", "gw-doc");
 
             VisualElement experienceRow = UiBuilder.Passive(_builtDetail, "gw-xp-row");
             UiBuilder.Text(experienceRow, "Deneyim", "gw-xp-caption");
@@ -326,6 +335,27 @@ namespace GeoWar.Game
             _detailHead.Insert(0, _detailIcon);
         }
 
+        // Ürün simgesi yalnızca ürün değişince yeniden kurulur.
+        private void ShowDetailProduct(int resource)
+        {
+            bool hasProduct = resource != FacilityText.NoResource;
+            _detailProductIcon.style.display = hasProduct ? DisplayStyle.Flex : DisplayStyle.None;
+            _detailProduct.style.display = hasProduct ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!hasProduct || resource == _detailProductResource)
+            {
+                return;
+            }
+
+            _detailProductResource = resource;
+            ResourceViewData view = _session.ResourceViews[resource];
+            int index = _detailInfo.IndexOf(_detailProductIcon);
+            _detailProductIcon.RemoveFromHierarchy();
+            _detailProductIcon = _session.Icons.CreateResourceIcon(view, StrokeTile);
+            _detailProductIcon.AddToClassList("gw-detail-product-icon");
+            _detailInfo.Insert(index, _detailProductIcon);
+            _detailProduct.text = view.Name;
+        }
+
         private void RefreshDetail()
         {
             WorldState world = _session.World;
@@ -346,7 +376,10 @@ namespace GeoWar.Game
             _detailName.text = _session.BuildingViews[building].Name;
             _detailLevel.text = "Seviye " + level;
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
-            _detailInfo.text = _text.Rate(building, world.FacilityRecipe[_selectedSlot], level, deposit) + " · " + _text.Owner(_selectedSlot);
+            int recipe = world.FacilityRecipe[_selectedSlot];
+            _detailRate.text = _text.RateAmount(building, recipe, level, deposit);
+            ShowDetailProduct(_text.ProductResource(recipe));
+            _detailOwner.text = "· " + _text.Owner(_selectedSlot);
             _experienceFill.style.width = Length.Percent(_text.ExperiencePercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;
             _status.text = status.Text;

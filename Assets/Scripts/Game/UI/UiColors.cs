@@ -29,10 +29,7 @@ namespace GeoWar.Game
         public static readonly Color Well = Hex("#14130C");
         public static readonly Color SelectedBorder = Hex("#CFAB52");
 
-        public static readonly Color LegendOwn = Hex("#4F7898");
-        public static readonly Color LegendAlly = Hex("#8FA86B");
-        public static readonly Color LegendPeace = Hex("#BDB69C");
-        public static readonly Color LegendWar = Hex("#8E3B2E");
+        public static readonly Color OwnChip = Hex("#4F7898");
 
         public static readonly Color RivetCore = Hex("#A39C72");
         public static readonly Color RivetRing = Hex("#15140D");

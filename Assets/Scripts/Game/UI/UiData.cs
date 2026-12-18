@@ -24,6 +24,9 @@ namespace GeoWar.Game
         public List<string> BuildMaterials;
         public List<int> MarketAmounts;
         public int MarketWarningDays;
+
+        // Üst bardaki kutu, kaynağı bu kadar gün içinde bitecekse kırmızı çerçeveyle yanıp söner.
+        public int BarWarningDays;
         public List<TransportViewData> Transports;
         public List<BuildingViewData> Buildings;
         public List<ResourceViewData> Resources;

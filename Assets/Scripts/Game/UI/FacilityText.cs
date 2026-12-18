@@ -30,8 +30,23 @@ namespace GeoWar.Game
             _session = session;
         }
 
+        public const int NoResource = -1;
+
+        // Tarifin ürettiği kaynak; enerji ve tarifsiz tesiste kaynak yoktur.
+        public int ProductResource(int recipe)
+        {
+            EconomyDefinition definition = _session.Definition;
+            if (recipe == WorldState.NoRecipe || definition.Kinds[recipe] == RecipeKind.Energy)
+            {
+                return NoResource;
+            }
+
+            return definition.OutputResource[definition.OutputStart[recipe]];
+        }
+
         // Çıkarma tesisinde üretim yatağın yoğunluğuyla çarpılır.
-        public string Rate(int building, int recipe, int level, int depositPermille = EconomyDefinition.Permille)
+        // Ürün bir kaynaksa adı yazılmaz; ekranda simgesiyle yanına konur.
+        public string RateAmount(int building, int recipe, int level, int depositPermille = EconomyDefinition.Permille)
         {
             EconomyDefinition definition = _session.Definition;
             if (recipe == WorldState.NoRecipe)
@@ -41,22 +56,14 @@ namespace GeoWar.Game
 
             int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
             int days = definition.RecipeDays[recipe];
-            long amountMilli;
-            string name;
-            if (definition.Kinds[recipe] == RecipeKind.Energy)
-            {
-                amountMilli = definition.EnergyMilliPerCycle[recipe];
-                name = "enerji";
-            }
-            else
-            {
-                int output = definition.OutputStart[recipe];
-                amountMilli = definition.OutputMilliPerCycle[output];
-                name = NumberFormat.Lower(_session.ResourceViews[definition.OutputResource[output]].Name);
-            }
+            bool isEnergy = definition.Kinds[recipe] == RecipeKind.Energy;
+            long amountMilli = isEnergy
+                ? definition.EnergyMilliPerCycle[recipe]
+                : definition.OutputMilliPerCycle[definition.OutputStart[recipe]];
 
             string amount = NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
-            return days == OneDay ? "Günde " + amount + " " + name : days + " günde " + amount + " " + name;
+            string text = days == OneDay ? "Günde " + amount : days + " günde " + amount;
+            return isEnergy ? text + " enerji" : text;
         }
 
         public string Owner(int slot)

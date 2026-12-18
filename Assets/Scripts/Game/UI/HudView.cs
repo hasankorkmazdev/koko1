@@ -26,6 +26,11 @@ namespace GeoWar.Game
         private const float DockGap = 4f;
         private const float OpenCellBorder = 2f;
         private const int LowSatisfactionPercent = 50;
+        private const string StockWarningClass = "gw-stock-warning";
+        private const string StockWarningDimClass = "gw-stock-warning-dim";
+
+        // GeoWar.uss içindeki .gw-stock-warning geçiş süresiyle aynıdır.
+        private const long WarningPulseMs = 600;
 
         public const int NoDock = -1;
         public const int DockStock = 0;
@@ -64,6 +69,8 @@ namespace GeoWar.Game
         private Label _offerCount;
         private Label _rebellionCount;
         private VisualElement _hint;
+        private IVisualElementScheduledItem _warningPulse;
+        private bool _warningDim;
 
         public HudView(
             VisualElement frame,
@@ -88,7 +95,6 @@ namespace GeoWar.Game
             _jumpToReady = jumpToReady;
             _openRebellions = openRebellions;
             BuildHint(frame);
-            BuildLegend(frame);
             BuildAlerts(frame);
             BuildZoom(frame, zoomIn, zoomOut, fitCountry);
             BuildDock(frame);
@@ -166,6 +172,10 @@ namespace GeoWar.Game
             AddMoneyCell(cells);
             _energy = AddCell(cells, "Enerji", CellGap);
             _energy.parent.AddToClassList("gw-cell-narrow");
+
+            // Bitmek üzere olan kaynakların çerçeveleri birlikte atar; uyarı yokken saat durur.
+            _warningPulse = header.schedule.Execute(PulseWarnings).Every(WarningPulseMs);
+            _warningPulse.Pause();
 
             AddStockCells(header);
         }
@@ -310,12 +320,42 @@ namespace GeoWar.Game
 
         private void RefreshBar()
         {
+            bool anyWarning = false;
             for (int i = 0; i < _barValues.Count; i++)
             {
                 int resource = _session.Bar.Items[i];
                 long stock = _session.PlayerStock(resource);
                 _barValues[i].text = NumberFormat.Compact(stock);
                 _barValues[i].style.color = stock < _session.ResourceViews[resource].LowWarning ? UiColors.Warn : UiColors.Text;
+
+                bool warning = StockReport.RunsOutWithin(_session.World, _session.Player, resource, _session.Ui.BarWarningDays);
+                _barCells[i].EnableInClassList(StockWarningClass, warning);
+                if (!warning)
+                {
+                    _barCells[i].RemoveFromClassList(StockWarningDimClass);
+                }
+
+                anyWarning |= warning;
+            }
+
+            if (anyWarning)
+            {
+                _warningPulse.Resume();
+            }
+            else
+            {
+                _warningPulse.Pause();
+            }
+        }
+
+        // Atışın kendisi USS geçişidir; burada yalnızca yönü değişir.
+        private void PulseWarnings()
+        {
+            _warningDim = !_warningDim;
+            for (int i = 0; i < _barCells.Count; i++)
+            {
+                MetalPanel cell = _barCells[i];
+                cell.EnableInClassList(StockWarningDimClass, _warningDim && cell.ClassListContains(StockWarningClass));
             }
         }
 
@@ -388,31 +428,6 @@ namespace GeoWar.Game
             icon.AddToClassList("gw-alert-icon");
             button.Add(icon);
             return UiBuilder.Text(button, "", "gw-alert-count", "gw-f-700");
-        }
-
-        private static void BuildLegend(VisualElement frame)
-        {
-            VisualElement legend = UiBuilder.Box(frame, "gw-legend");
-            legend.pickingMode = PickingMode.Ignore;
-            AddLegendRow(legend, UiColors.LegendOwn, "Sen", true);
-            AddLegendRow(legend, UiColors.LegendAlly, "Müttefik", true);
-            AddLegendRow(legend, UiColors.LegendPeace, "Tarafsız", true);
-            AddLegendRow(legend, UiColors.LegendWar, "Düşman", false);
-        }
-
-        private static void AddLegendRow(VisualElement parent, Color color, string text, bool hasGap)
-        {
-            VisualElement row = UiBuilder.Box(parent, "gw-legend-row");
-            row.pickingMode = PickingMode.Ignore;
-            if (!hasGap)
-            {
-                row.style.marginBottom = 0f;
-            }
-
-            VisualElement swatch = UiBuilder.Box(row, "gw-legend-swatch");
-            swatch.pickingMode = PickingMode.Ignore;
-            swatch.style.backgroundColor = color;
-            UiBuilder.Text(row, text, "gw-f-600");
         }
 
         private void BuildZoom(VisualElement frame, Action zoomIn, Action zoomOut, Action fitCountry)

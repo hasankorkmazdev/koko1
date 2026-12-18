@@ -221,7 +221,7 @@ namespace GeoWar.Game
         private void BuildStatus(CountryRelation relation)
         {
             _status.Clear();
-            Color fill = relation == CountryRelation.Own ? UiColors.LegendOwn
+            Color fill = relation == CountryRelation.Own ? UiColors.OwnChip
                 : relation == CountryRelation.Ally ? AllyChip
                 : relation == CountryRelation.War ? WarChip
                 : PeaceChip;

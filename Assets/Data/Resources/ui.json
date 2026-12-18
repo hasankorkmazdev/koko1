@@ -66,6 +66,7 @@
   "BuildMaterials": ["steel", "cement", "machine"],
   "MarketAmounts": [1, 10, 100, 1000, 10000],
   "MarketWarningDays": 90,
+  "BarWarningDays": 90,
   "Transports": [
     { "Key": "road", "Name": "Karayolu" },
     { "Key": "sea", "Name": "Deniz" },
