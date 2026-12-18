@@ -76,11 +76,8 @@ namespace GeoWar.Game
 
             _confirm = UiBuilder.GoldButton().WithClick(OnConfirm);
             _confirm.AddToClassList("gw-tax-all");
-            _confirm.AddToClassList("gw-upgrade-button");
             body.Add(_confirm);
-            _confirmIcon = new IconElement(session.Icons.Get(UpgradeIcon), UiColors.DarkText, 0f, true);
-            _confirmIcon.AddToClassList("gw-upgrade-icon");
-            _confirm.Add(_confirmIcon);
+            _confirmIcon = UiBuilder.AddButtonIcon(_confirm, session, UpgradeIcon);
             _confirmLabel = UiBuilder.Text(_confirm, "", "gw-f-oswald-700");
         }
 

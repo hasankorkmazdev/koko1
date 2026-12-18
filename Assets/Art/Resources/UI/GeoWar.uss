@@ -792,9 +792,10 @@
     font-size: 12px;
 }
 
-.gw-upgrade-button { flex-direction: row; }
+/* Yazısının solunda simge olan düğme: TESİS KUR, KUR, YÜKSELT. */
+.gw-icon-label-button { flex-direction: row; }
 
-.gw-upgrade-icon {
+.gw-button-icon {
     width: 16px;
     height: 16px;
     flex-shrink: 0;

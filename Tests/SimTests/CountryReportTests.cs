@@ -114,9 +114,9 @@ namespace GeoWar.Tests
 
         private static void BriefDescribesTheCity(Action<string, bool> check)
         {
-            check("bilgi: başkent", CityBrief.Text("Türkiye", 81, true, 5800000, false, 2) == "Türkiye'nin başkenti. Nüfusu 5,8 Mn, denize kıyısı yok. 2 tesis kurulu.");
-            check("bilgi: kıyı şehri", CityBrief.Text("Irak", 18, false, 950000, true, 1) == "Irak'ın 18 şehrinden biri. Nüfusu 950 B, denize kıyısı var. 1 tesis kurulu.");
-            check("bilgi: tesissiz şehir", CityBrief.Text("Suriye", 15, false, 999, false, 0) == "Suriye'nin 15 şehrinden biri. Nüfusu 999, denize kıyısı yok. Tesis yok.");
+            check("bilgi: başkent", CityBrief.Text("Türkiye", 81, true, 5800000, false) == "Türkiye'nin başkenti. Nüfusu 5,8 Mn, denize kıyısı yok.");
+            check("bilgi: kıyı şehri", CityBrief.Text("Irak", 18, false, 950000, true) == "Irak'ın 18 şehrinden biri. Nüfusu 950 B, denize kıyısı var.");
+            check("bilgi: küçük nüfus kısaltılmaz", CityBrief.Text("Suriye", 15, false, 999, false) == "Suriye'nin 15 şehrinden biri. Nüfusu 999, denize kıyısı yok.");
         }
     }
 }

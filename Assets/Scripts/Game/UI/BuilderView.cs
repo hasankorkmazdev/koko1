@@ -18,6 +18,7 @@ namespace GeoWar.Game
         private const float StrokeCost = 2f;
         private const string DefaultTab = "industry";
         private const string ExtractionTab = "extract";
+        private const string BuildIcon = "factory";
         private const string NoCost = "—";
         private const float KombinaPercentDivisor = 10f;
 
@@ -46,6 +47,7 @@ namespace GeoWar.Game
         private readonly Label[] _costValues;
         private readonly int[] _costResources;
         private readonly MetalPanel _buildButton;
+        private readonly IconElement _buildIcon;
         private readonly Label _buildLabel;
 
         private readonly List<MetalPanel> _itemViews = new List<MetalPanel>();
@@ -125,6 +127,7 @@ namespace GeoWar.Game
             VisualElement actions = UiBuilder.Passive(footer, "gw-builder-actions");
             _buildButton = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnBuild);
             _buildButton.AddToClassList("gw-builder-action");
+            _buildIcon = UiBuilder.AddButtonIcon(_buildButton, session, BuildIcon);
             _buildLabel = UiBuilder.Text(_buildButton, "", "gw-f-oswald-700");
             actions.Add(_buildButton);
         }
@@ -353,9 +356,16 @@ namespace GeoWar.Game
 
             BuildBlock block = FacilityCommands.CheckBuild(definition, world, _session.Player, _city, _picked);
             bool canBuild = block == BuildBlock.None;
+            ShowBuildButton(canBuild, BuildLabel(block, days));
+        }
+
+        // Simge yalnızca kurulabilirken görünür; engel varsa düğmede nedeni yazar.
+        private void ShowBuildButton(bool canBuild, string text)
+        {
             UiBuilder.ApplyGold(_buildButton, canBuild);
+            _buildIcon.style.display = canBuild ? DisplayStyle.Flex : DisplayStyle.None;
             _buildLabel.style.color = canBuild ? UiColors.DarkText : Muted;
-            _buildLabel.text = BuildLabel(block, days);
+            _buildLabel.text = text;
         }
 
         private void RefreshRecipe(BuildingViewData view)
@@ -389,9 +399,7 @@ namespace GeoWar.Game
             _detailNote.text = "Bu şehirde bilinen kaynak yok.";
             _detailNote.style.display = DisplayStyle.Flex;
             _detailKombina.text = "";
-            UiBuilder.ApplyGold(_buildButton, false);
-            _buildLabel.style.color = Muted;
-            _buildLabel.text = "KAYNAK YOK";
+            ShowBuildButton(false, "KAYNAK YOK");
             for (int i = 0; i < _costValues.Length; i++)
             {
                 _costValues[i].text = NoCost;

@@ -533,6 +533,16 @@ namespace GeoWar.Game
                 .WithInsets(UiColors.ActiveInset, UiColors.Clear);
         }
 
+        // Altın düğmenin yazısının soluna simge koyar; yazı eklenmeden önce çağrılır.
+        public static IconElement AddButtonIcon(MetalPanel button, GameSession session, string iconKey)
+        {
+            button.AddToClassList("gw-icon-label-button");
+            var icon = new IconElement(session.Icons.Get(iconKey), UiColors.DarkText, 0f, true);
+            icon.AddToClassList("gw-button-icon");
+            button.Add(icon);
+            return icon;
+        }
+
         public static void ApplyGold(MetalPanel button, bool enabled)
         {
             if (enabled)

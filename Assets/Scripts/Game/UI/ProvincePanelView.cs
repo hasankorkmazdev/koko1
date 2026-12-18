@@ -15,6 +15,7 @@ namespace GeoWar.Game
         private const float StatGap = 4f;
         private const string EmptySlotIcon = "plus";
         private const string UpgradeIcon = "upgrade";
+        private const string BuildIcon = "factory";
 
         private static readonly Color TileEmptyBorder = UiColors.Hex("#5F5C44");
         private static readonly Color TileSelectedBorder = UiColors.Hex("#F6EBC2");
@@ -146,11 +147,8 @@ namespace GeoWar.Game
             // Bedel ve onay açılan penceredir; düğme malzeme eksikken de çalışır, eksik orada görünür.
             _upgrade = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openUpgrade(_selectedSlot));
             _upgrade.AddToClassList("gw-gold-button");
-            _upgrade.AddToClassList("gw-upgrade-button");
             _upgrade.style.marginLeft = StatGap * 2f;
-            var upgradeIcon = new IconElement(session.Icons.Get(UpgradeIcon), UiColors.DarkText, 0f, true);
-            upgradeIcon.AddToClassList("gw-upgrade-icon");
-            _upgrade.Add(upgradeIcon);
+            UiBuilder.AddButtonIcon(_upgrade, session, UpgradeIcon);
             Label upgradeLabel = UiBuilder.Text(_upgrade, "YÜKSELT", "gw-f-oswald-700");
             upgradeLabel.style.color = UiColors.DarkText;
             experienceRow.Add(_upgrade);
@@ -264,6 +262,7 @@ namespace GeoWar.Game
 
             MetalPanel build = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openBuilder(_city));
             build.AddToClassList("gw-gold-button");
+            UiBuilder.AddButtonIcon(build, _session, BuildIcon);
             Label label = UiBuilder.Text(build, "TESİS KUR", "gw-f-oswald-700");
             label.style.color = UiColors.DarkText;
             row.Add(build);

@@ -60,7 +60,7 @@ namespace GeoWar.Game
             Refresh(city);
         }
 
-        // Nüfus ve tesis sayısı değiştikçe kısa bilgi yenilenir.
+        // Nüfus değiştikçe kısa bilgi yenilenir.
         public void Refresh(int city)
         {
             WorldState world = _session.World;
@@ -70,8 +70,7 @@ namespace GeoWar.Game
                 CountryReport.CityCount(world, country),
                 _session.IsCapital(city),
                 world.Population[city],
-                world.CityCoastal[city],
-                FacilityCommands.UsedSlots(world, city));
+                world.CityCoastal[city]);
         }
 
         private void BuildDeposits(int city)
