@@ -2,12 +2,14 @@
 2. Tarım dışındaki kaynaklar az ilde ve yoğun bulunur; her ilde kaynak olmaz. Tarımda yoğunluk yoktur.
 3. Yatak hesabı:
    1. Dünya kapasitesi = günlük talep × 0,8
-   2. Ülke kapasitesi = dünya kapasitesi × ülkenin gerçek payı
-   3. Yoğunluk = ülke kapasitesi ÷ (yatak sayısı × taban hız)
+   2. Ülke kapasitesi = dünya kapasitesi × ülkenin payı
+   3. Yoğunluk = ülke kapasitesi ÷ (yatak sayısı × taban hız); küsüratsızdır, en yakın tam sayıya yuvarlanır ve en az 1'dir.
    4. İlin üretimi = taban hız × yoğunluk × seviye çarpanı
-4. Milyon kişi başına günlük talep: gıda 4, petrol 0,6, doğalgaz 0,7, kömür 0,6, bakır 0,6, uranyum 0,015 (enerji payları varsayımdır).
-5. Bilinen yatak payları (yaklaşıktır, veriye girmeden doğrulanır):
-   1. Petrol: Suudi Arabistan %34,1, Rusya %32,1, İran %13,6, Irak %12,6, Türkiye %3, Mısır %1,9, Azerbaycan %1,9, diğer ülkeler %0,7
-6. Türkiye'nin petrol payı istisnadır: gerçek payı yaklaşık %0,3'tür.
-7. Gizli yatakların üretimi bilinen payların üstüne eklenir.
-8. Ülke dengesi = tüm yatakların günlük değeri ÷ nüfusun günlük ham ihtiyacının değeri
+4. Milyon kişi başına günlük talep: gıda 4, petrol 0,6, doğalgaz 0,7, kömür 0,6 (enerji payları varsayımdır).
+5. Dünya kapasitesi (1. seviye, günlük): petrol 300, doğalgaz 350, kömür 350, demir 120, kireçtaşı 70, krom 40, titanyum 10, altın 5.
+6. Demir, krom ve kireçtaşı talebi inşaattan gelir. Altın ve titanyum şimdilik tüketilmez; kapasiteleri ordu gelince yeniden hesaplanır.
+7. Tarla her ilde kurulabilir.
+8. Ülke payları ve yatak illeri veri dosyasındadır: `Assets/Data/Resources/deposits.json` (il adları dosyada yazılıdır).
+9. Paylar gerçek sıralamaya yakın tutulur, denge için elle ayarlanır. Azerbaycan petrolde Türkiye'den fazla üretir.
+10. Gizli yatakların üretimi bilinen payların üstüne eklenir. Suudi Arabistan'da Kuzey Sınır gizli petrol yatağı adayıdır.
+11. Ülke dengesi tarım hariç ölçülür: tarım dışı yatakların günlük değeri ÷ nüfusun gıda dışı günlük ham ihtiyacının değeri

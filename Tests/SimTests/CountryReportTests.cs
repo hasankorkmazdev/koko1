@@ -78,7 +78,7 @@ namespace GeoWar.Tests
 
             world.CityDeposits[0] = (1L << farm) | (1L << iron) | (1L << steel);
             CountryReport.CollectDeposits(definition, world, 0, deposits);
-            check("rezerv: yalnızca çıkarma tesisleri gelir", deposits.Count == 2 && deposits.Contains(iron) && deposits.Contains(farm));
+            check("rezerv: yalnızca çıkarma tesisleri gelir, her şehirde olan tarla gelmez", deposits.Count == 1 && deposits.Contains(iron));
         }
 
         private static void DepositsPointToTheirResource(Action<string, bool> check, EconomyDefinition definition)

@@ -153,6 +153,12 @@ namespace GeoWar.Simulation
 
                 int work = WorkPermille(balance, world, facility, kind, energyRatio);
                 int speed = (int)((long)LevelSpeedPermille(balance, world.FacilityLevel[facility]) * work / Permille);
+                if (kind == RecipeKind.Extraction)
+                {
+                    // Yoğun yatak aynı tesisle daha çok çıkarır.
+                    speed = (int)((long)speed * FacilityCommands.DepositPermille(world, world.FacilityCity[facility], world.FacilityBuilding[facility]) / Permille);
+                }
+
                 bool isPrivate = world.FacilityPrivate[facility];
 
                 // Girdisi eksik tesis çalışmaz; makine ömrü ve yedek parça da harcamaz.

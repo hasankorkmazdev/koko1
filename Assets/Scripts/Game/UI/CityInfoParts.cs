@@ -83,7 +83,9 @@ namespace GeoWar.Game
                 VisualElement icon = _session.Icons.CreateResourceIcon(resource, DepositIconStroke);
                 icon.AddToClassList("gw-chip-icon");
                 chip.Add(icon);
-                UiBuilder.Text(chip, _session.BuildingViews[building].Deposit, "gw-f-600");
+                string name = _session.BuildingViews[building].Deposit;
+                int density = FacilityCommands.DepositPermille(_session.World, city, building);
+                UiBuilder.Text(chip, density == EconomyDefinition.Permille ? name : name + " ×" + NumberFormat.Milli(density), "gw-f-600");
             }
         }
     }

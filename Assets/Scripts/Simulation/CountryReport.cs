@@ -29,13 +29,15 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Şehirde keşfedilmiş rezervlerin çıkarma tesisleri, tesis sırasıyla.
+        // Şehirde keşfedilmiş rezervlerin çıkarma tesisleri, tesis sırasıyla. Her şehirde olan tarım arazisi listelenmez.
         public static void CollectDeposits(EconomyDefinition definition, WorldState world, int city, List<int> buildings)
         {
             buildings.Clear();
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                if (FacilityCommands.IsExtraction(definition, building) && FacilityCommands.HasDeposit(world, city, building))
+                if (FacilityCommands.IsExtraction(definition, building)
+                    && !definition.BuildingEveryCity[building]
+                    && FacilityCommands.HasDeposit(world, city, building))
                 {
                     buildings.Add(building);
                 }

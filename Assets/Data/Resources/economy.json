@@ -50,7 +50,7 @@
     { "Key": "gold_mine", "Tab": "extract", "Recipes": ["gold_mine"], "Money": 2000, "Days": 8, "Materials": [{ "Key": "steel", "Amount": 20 }, { "Key": "cement", "Amount": 30 }] },
     { "Key": "oil_well", "Tab": "extract", "Recipes": ["oil_well"], "Money": 3000, "Days": 10, "Materials": [{ "Key": "steel", "Amount": 40 }, { "Key": "cement", "Amount": 20 }] },
     { "Key": "gas_well", "Tab": "extract", "Recipes": ["gas_well"], "Money": 3000, "Days": 10, "Materials": [{ "Key": "steel", "Amount": 40 }, { "Key": "cement", "Amount": 20 }] },
-    { "Key": "farm", "Tab": "extract", "Recipes": ["farm"], "Money": 800, "Days": 4, "Materials": [{ "Key": "steel", "Amount": 5 }, { "Key": "cement", "Amount": 10 }] },
+    { "Key": "farm", "Tab": "extract", "Recipes": ["farm"], "EveryCity": true, "Money": 800, "Days": 4, "Materials": [{ "Key": "steel", "Amount": 5 }, { "Key": "cement", "Amount": 10 }] },
     { "Key": "steel_factory", "Tab": "industry", "Recipes": ["steel"], "Money": 6000, "Days": 15, "Materials": [{ "Key": "steel", "Amount": 60 }, { "Key": "cement", "Amount": 80 }, { "Key": "machine", "Amount": 1 }] },
     { "Key": "refinery", "Tab": "industry", "Recipes": ["fuel"], "Money": 7000, "Days": 16, "Materials": [{ "Key": "steel", "Amount": 70 }, { "Key": "cement", "Amount": 60 }, { "Key": "machine", "Amount": 1 }] },
     { "Key": "cement_factory", "Tab": "industry", "Recipes": ["cement"], "Money": 4000, "Days": 12, "Materials": [{ "Key": "steel", "Amount": 40 }, { "Key": "cement", "Amount": 50 }, { "Key": "machine", "Amount": 1 }] },

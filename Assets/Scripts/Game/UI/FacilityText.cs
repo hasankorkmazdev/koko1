@@ -30,7 +30,8 @@ namespace GeoWar.Game
             _session = session;
         }
 
-        public string Rate(int building, int recipe, int level)
+        // Çıkarma tesisinde üretim yatağın yoğunluğuyla çarpılır.
+        public string Rate(int building, int recipe, int level, int depositPermille = EconomyDefinition.Permille)
         {
             EconomyDefinition definition = _session.Definition;
             if (recipe == WorldState.NoRecipe)
@@ -54,7 +55,7 @@ namespace GeoWar.Game
                 name = NumberFormat.Lower(_session.ResourceViews[definition.OutputResource[output]].Name);
             }
 
-            string amount = NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille);
+            string amount = NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
             return days == OneDay ? "Günde " + amount + " " + name : days + " günde " + amount + " " + name;
         }
 

@@ -8,13 +8,14 @@ using UnityEngine;
 namespace GeoWar.Game
 {
     // Oyunun durumu: harita, ekonomi ve oyuncunun ülkesi. Arayüz durumu buradan okur, değişikliği buradan ister.
-    // Haritadaki her il bir şehirdir: il ve şehir indeksi aynıdır. Şehir nüfusları gerçek veriden gelir; tesisler ve rezervler şimdilik örnek veriyle üretilir.
+    // Haritadaki her il bir şehirdir: il ve şehir indeksi aynıdır. Şehir nüfusları ve yataklar veriden gelir; başlangıç tesisleri şimdilik örnek veriyle üretilir.
     public sealed class GameSession
     {
         private const string MapResource = "map_region";
         private const string EconomyResource = "economy";
         private const string UiResource = "ui";
         private const string PopulationResource = "population";
+        private const string DepositResource = "deposits";
         private const int PercentDivisor = 10;
         private const int WorldSeed = 1;
         private const int SampleFacilitiesPerCity = 2;
@@ -75,7 +76,7 @@ namespace GeoWar.Game
             get { return _clock.DayProgress(World); }
         }
 
-        private GameSession(MapData map, EconomyDefinition definition, UiData ui, PopulationData population)
+        private GameSession(MapData map, EconomyDefinition definition, UiData ui, PopulationData population, DepositData deposits)
         {
             Map = map;
             Definition = definition;
@@ -93,10 +94,12 @@ namespace GeoWar.Game
             Bar = new ResourceBar(MapStartBar(definition, ui));
 
             int[] citiesPerCountry = CountCities(map);
+            int cityCount = Sum(citiesPerCountry);
             World = WorldGenerator.Create(definition, new WorldGeneratorSettings
             {
                 CitiesPerCountry = citiesPerCountry,
-                CityPopulations = PopulationTable.ForCities(population, map.ProvinceIds, Sum(citiesPerCountry)),
+                CityPopulations = PopulationTable.ForCities(population, map.ProvinceIds, cityCount),
+                DepositPermille = DepositTable.ForCities(definition, deposits, map.Countries, map.ProvinceCountry, map.ProvinceIds, cityCount),
                 Seed = WorldSeed,
                 FacilitiesPerCity = SampleFacilitiesPerCity,
                 MaxStartingLevel = SampleMaxStartingLevel,
@@ -125,7 +128,8 @@ namespace GeoWar.Game
             MapData map = LoadMap();
             var definition = EconomyDefinition.Build(JsonUtility.FromJson<EconomyData>(Resources.Load<TextAsset>(EconomyResource).text));
             var population = JsonUtility.FromJson<PopulationData>(Resources.Load<TextAsset>(PopulationResource).text);
-            return new GameSession(map, definition, LoadUi(), population);
+            var deposits = JsonUtility.FromJson<DepositData>(Resources.Load<TextAsset>(DepositResource).text);
+            return new GameSession(map, definition, LoadUi(), population, deposits);
         }
 
         public static MapData LoadMap()

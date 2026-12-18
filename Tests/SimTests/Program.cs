@@ -41,6 +41,7 @@ namespace GeoWar.Tests
             RebellionTests.Run((name, passed) => Check(name, passed, true), _definition);
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
             EnergyTests.Run((name, passed) => Check(name, passed, true), _definition);
+            DepositTests.Run((name, passed) => Check(name, passed, true), _definition);
 
             Console.WriteLine(_checks + " kontrol, " + _failures + " hata");
             return _failures == 0 ? 0 : 1;

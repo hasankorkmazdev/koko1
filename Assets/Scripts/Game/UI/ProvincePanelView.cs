@@ -345,7 +345,8 @@ namespace GeoWar.Game
             ShowDetailIcon(building);
             _detailName.text = _session.BuildingViews[building].Name;
             _detailLevel.text = "Seviye " + level;
-            _detailInfo.text = _text.Rate(building, world.FacilityRecipe[_selectedSlot], level) + " · " + _text.Owner(_selectedSlot);
+            int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
+            _detailInfo.text = _text.Rate(building, world.FacilityRecipe[_selectedSlot], level, deposit) + " · " + _text.Owner(_selectedSlot);
             _experienceFill.style.width = Length.Percent(_text.ExperiencePercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;
             _status.text = status.Text;

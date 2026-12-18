@@ -128,6 +128,10 @@ namespace GeoWar.Simulation
 
         // Keşfedilmiş kaynaklar: tesis türü indeksine göre bit.
         public readonly long[] CityDeposits;
+
+        // Yatak yoğunluğu (binde): [şehir * DepositStride + tesis türü]. Yoğunluk verisi yoksa dizi boştur ve yatak normal yoğunluktadır.
+        public int[] CityDepositPermille = new int[0];
+        public int DepositStride;
         public readonly bool[] CityCoastal;
 
         // Komşu şehirler: CityNeighbors[CityNeighborStart[şehir] .. CityNeighborStart[şehir + 1]]. Harita yoksa boştur.

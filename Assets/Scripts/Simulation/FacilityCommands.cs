@@ -50,6 +50,14 @@ namespace GeoWar.Simulation
             return (world.CityDeposits[city] & (1L << building)) != 0;
         }
 
+        // Yatağın yoğunluğu (binde); çıkarma tesisinin üretimi bununla çarpılır. Verisi olmayan yatak normal yoğunluktadır.
+        public static int DepositPermille(WorldState world, int city, int building)
+        {
+            int index = city * world.DepositStride + building;
+            int density = index < world.CityDepositPermille.Length ? world.CityDepositPermille[index] : 0;
+            return density > 0 ? density : Permille;
+        }
+
         // Para ve malzeme dışındaki engeller: seçim ekranı bunları kilit olarak gösterir.
         public static BuildBlock CheckPlacement(EconomyDefinition definition, WorldState world, int city, int building)
         {

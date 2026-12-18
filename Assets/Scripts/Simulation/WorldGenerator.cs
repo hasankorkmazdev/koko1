@@ -12,6 +12,10 @@ namespace GeoWar.Simulation
 
         // Doluysa şehirler bu nüfuslarla başlar. Boşsa örnek dünya için aralıktan rastgele seçilir.
         public long[] CityPopulations;
+
+        // Doluysa yataklar bu yoğunluklardan gelir: [şehir * tesis türü sayısı + tesis türü], binde; 0 yatak yok demektir.
+        // Boşsa örnek dünya için her şehre rastgele yatak seçilir.
+        public int[] DepositPermille;
         public int FacilitiesPerCity = 4;
         public ulong Seed = 1;
         public int ExtractionPercent = 35;
@@ -62,6 +66,16 @@ namespace GeoWar.Simulation
             int[] extraction = BuildingsOf(definition, RecipeKind.Extraction);
             int[] factories = BuildingsOf(definition, RecipeKind.Factory);
             int[] energy = BuildingsOf(definition, RecipeKind.Energy);
+            if (settings.DepositPermille != null)
+            {
+                if (settings.DepositPermille.Length != settings.CityCount * definition.BuildingCount)
+                {
+                    throw new ArgumentException("Yatak verisi şehir ve tesis türü sayısına uymuyor.");
+                }
+
+                world.CityDepositPermille = settings.DepositPermille;
+                world.DepositStride = definition.BuildingCount;
+            }
 
             for (int resource = 0; resource < definition.ResourceCount; resource++)
             {
@@ -109,7 +123,16 @@ namespace GeoWar.Simulation
                     world.Satisfaction[nextCity] = settings.StartingSatisfactionPermille;
                     world.CitySlotStart[nextCity] = nextSlot;
                     population += populations[nextCity];
-                    PickDeposits(world, settings, ref random, nextCity, extraction);
+                    if (settings.DepositPermille != null)
+                    {
+                        SetDataDeposits(definition, world, nextCity);
+                    }
+                    else
+                    {
+                        PickDeposits(world, settings, ref random, nextCity, extraction);
+                    }
+
+                    AddEveryCityDeposits(definition, world, nextCity, extraction);
 
                     for (int i = 0; i < slots[nextCity]; i++)
                     {
@@ -209,6 +232,30 @@ namespace GeoWar.Simulation
             }
         }
 
+        private static void SetDataDeposits(EconomyDefinition definition, WorldState world, int city)
+        {
+            int start = city * world.DepositStride;
+            for (int building = 0; building < definition.BuildingCount; building++)
+            {
+                if (world.CityDepositPermille[start + building] > 0)
+                {
+                    world.CityDeposits[city] |= 1L << building;
+                }
+            }
+        }
+
+        // Tarım arazisi her şehirde vardır.
+        private static void AddEveryCityDeposits(EconomyDefinition definition, WorldState world, int city, int[] extraction)
+        {
+            foreach (int building in extraction)
+            {
+                if (definition.BuildingEveryCity[building])
+                {
+                    world.CityDeposits[city] |= 1L << building;
+                }
+            }
+        }
+
         private static void PlaceFacility(EconomyDefinition definition, WorldState world, WorldGeneratorSettings settings, ref ulong random, int slot, int building)
         {
             int recipeStart = definition.BuildingRecipeStart[building];
@@ -232,6 +279,7 @@ namespace GeoWar.Simulation
         }
 
         // Çıkarma tesisi yalnızca şehirde bulunan ve henüz çıkarılmayan kaynağa kurulur; kalmadıysa fabrika seçilir.
+        // Her şehirde kurulabilen tarla başlangıçta kurulmaz: örnek dünyadaki gıda açığı test için bilerek korunur.
         private static int PickBuilding(
             EconomyDefinition definition,
             WorldState world,
@@ -249,7 +297,9 @@ namespace GeoWar.Simulation
             {
                 foreach (int building in extraction)
                 {
-                    if (FacilityCommands.HasDeposit(world, city, building) && !IsPlaced(world, firstSlot, placed, building))
+                    if (FacilityCommands.HasDeposit(world, city, building)
+                        && !definition.BuildingEveryCity[building]
+                        && !IsPlaced(world, firstSlot, placed, building))
                     {
                         return building;
                     }

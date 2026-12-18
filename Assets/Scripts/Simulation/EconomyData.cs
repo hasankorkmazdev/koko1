@@ -48,6 +48,9 @@ namespace GeoWar.Simulation
         public List<RecipeAmount> Materials;
         public bool Coastal;
         public bool Locked;
+
+        // Her şehirde yatağı olan çıkarma tesisi (tarla); yoğunluğu yoktur.
+        public bool EveryCity;
     }
 
     [Serializable]
