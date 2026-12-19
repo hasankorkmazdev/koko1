@@ -35,8 +35,10 @@ namespace GeoWar.Game
         private readonly StockView _stock;
         private readonly MarketView _market;
         private readonly EnergyView _energy;
+        private readonly MilitaryView _military;
         private readonly RebellionView _rebellions;
         private readonly TaxView _tax;
+        private readonly ProductView _product;
         private readonly UpgradeView _upgrade;
         private readonly PanelSettings _panelSettings;
         private readonly VisualElement _frame;
@@ -96,20 +98,23 @@ namespace GeoWar.Game
                 ToggleResource,
                 ToggleStock,
                 ToggleMarket,
-                ToggleEnergy);
+                ToggleEnergy,
+                ToggleMilitary);
 
-            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenUpgrade);
+            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
             _countryPanel = new CountryPanelView(frame, session, CloseCountry);
-            _builder = new BuilderView(frame, session, OnFacilityBuilt, OnStateChanged);
+            _builder = new BuilderView(frame, session, text, OnFacilityBuilt, OnStateChanged);
             _resourceDetail = new ResourceDetailView(frame, session);
             _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar());
             _stock = new StockView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock));
             _market = new MarketView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
+            _military = new MilitaryView(frame, session, () => _hud.SetActiveDock(HudView.NoDock));
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
-            _upgrade = new UpgradeView(frame, session, text, OnFacilityUpgraded);
+            _product = new ProductView(frame, session, text, OnFacilityChanged);
+            _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -285,8 +290,10 @@ namespace GeoWar.Game
             _stock.Refresh();
             _market.Refresh();
             _energy.Refresh();
+            _military.Refresh();
             _rebellions.Refresh();
             _tax.Refresh();
+            _product.Refresh();
             _upgrade.Refresh();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
             ShowRebellionNews();
@@ -398,6 +405,17 @@ namespace GeoWar.Game
             }
         }
 
+        public void ToggleMilitary()
+        {
+            bool wasOpen = _military.IsOpen;
+            CloseScreens();
+            if (!wasOpen)
+            {
+                _military.Open();
+                _hud.SetActiveDock(HudView.DockMilitary);
+            }
+        }
+
         private void CloseScreens()
         {
             _builder.Close();
@@ -405,8 +423,10 @@ namespace GeoWar.Game
             _stock.Close();
             _market.Close();
             _energy.Close();
+            _military.Close();
             _rebellions.Close();
             _tax.Close();
+            _product.Close();
             _upgrade.Close();
         }
 
@@ -429,6 +449,10 @@ namespace GeoWar.Game
             {
                 _tax.Close();
             }
+            else if (_product.IsOpen)
+            {
+                _product.Close();
+            }
             else if (_upgrade.IsOpen)
             {
                 _upgrade.Close();
@@ -436,6 +460,10 @@ namespace GeoWar.Game
             else if (_builder.IsOpen)
             {
                 _builder.Close();
+            }
+            else if (_military.IsOpen)
+            {
+                _military.GoBack();
             }
             else if (_stock.IsOpen || _market.IsOpen || _energy.IsOpen || _rebellions.IsOpen)
             {
@@ -465,8 +493,10 @@ namespace GeoWar.Game
             _stock.Close();
             _market.Close();
             _energy.Close();
+            _military.Close();
             _rebellions.Close();
             _tax.Close();
+            _product.Close();
             _upgrade.Close();
             _resourceWindow.Open(cell);
             _hud.SetOpenCell(cell);
@@ -517,6 +547,7 @@ namespace GeoWar.Game
             _builder.Close();
             _countryPanel.Close();
             _tax.Close();
+            _product.Close();
             _upgrade.Close();
 
             bool hasSelection = province != MapHitTest.NotFound;
@@ -600,12 +631,17 @@ namespace GeoWar.Game
             _tax.Open(city);
         }
 
+        private void OpenProduct(int slot)
+        {
+            _product.Open(slot);
+        }
+
         private void OpenUpgrade(int slot)
         {
             _upgrade.Open(slot);
         }
 
-        private void OnFacilityUpgraded()
+        private void OnFacilityChanged()
         {
             _provincePanel.Refresh();
             OnStateChanged();

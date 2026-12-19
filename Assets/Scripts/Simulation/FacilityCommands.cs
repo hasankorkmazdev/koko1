@@ -108,9 +108,18 @@ namespace GeoWar.Simulation
             return HasMaterials(definition, world, country, building, Permille) ? BuildBlock.None : BuildBlock.NoMaterials;
         }
 
-        // Kurulan tesisin slotunu döndürür; kurulamazsa -1.
-        public static int TryBuild(EconomyDefinition definition, WorldState world, int country, int city, int building)
+        // Kurulan tesisin slotunu döndürür; kurulamazsa -1. Ürün seçilmemişse tesis ilk ürünüyle kurulur.
+        public static int TryBuild(EconomyDefinition definition, WorldState world, int country, int city, int building, int recipe = WorldState.NoRecipe)
         {
+            if (recipe == WorldState.NoRecipe)
+            {
+                recipe = definition.BuildingDefaultRecipe(building);
+            }
+            else if (definition.RecipeBuilding[recipe] != building)
+            {
+                return -1;
+            }
+
             if (CheckBuild(definition, world, country, city, building) != BuildBlock.None)
             {
                 return -1;
@@ -121,7 +130,7 @@ namespace GeoWar.Simulation
 
             int slot = FindEmptySlot(world, city);
             world.FacilityBuilding[slot] = building;
-            world.FacilityRecipe[slot] = definition.BuildingDefaultRecipe(building);
+            world.FacilityRecipe[slot] = recipe;
             world.FacilityLevel[slot] = 1;
             world.FacilityExperience[slot] = 0;
             world.FacilityBuildDays[slot] = Math.Max(1, definition.BuildingDays[building]);
@@ -132,6 +141,25 @@ namespace GeoWar.Simulation
             world.FacilityStateSharePermille[slot] = 0;
             world.FacilityAlarm[slot] = WorldState.AlarmNone;
             return slot;
+        }
+
+        // Çok ürünlü tesisin ürününü değiştirir; bedelsizdir, seviye ve deneyim kalır. Şirketin ürününü devlet seçemez.
+        public static bool TrySetRecipe(EconomyDefinition definition, WorldState world, int slot, int recipe)
+        {
+            int building = world.FacilityBuilding[slot];
+            if (building == WorldState.NoBuilding || world.FacilityPrivate[slot] || definition.RecipeBuilding[recipe] != building)
+            {
+                return false;
+            }
+
+            // Eski ürünün girdi alarmı yeni ürün için geçerli değildir; yeni alarm günlük hesapta çıkar.
+            if (world.FacilityRecipe[slot] != recipe && world.FacilityAlarm[slot] == WorldState.AlarmActive)
+            {
+                world.FacilityAlarm[slot] = WorldState.AlarmNone;
+            }
+
+            world.FacilityRecipe[slot] = recipe;
+            return true;
         }
 
         public static long ExperienceNeeded(EconomyDefinition definition, int level)

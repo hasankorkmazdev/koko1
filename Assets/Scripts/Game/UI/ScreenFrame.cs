@@ -10,6 +10,7 @@ namespace GeoWar.Game
         private const float BackGap = 8f;
 
         public readonly MetalPanel Root;
+        public readonly Label Title;
         public readonly Label Subtitle;
 
         public ScreenFrame(VisualElement frame, GameSession session, string title, Action close)
@@ -32,7 +33,7 @@ namespace GeoWar.Game
             header.Add(back);
 
             VisualElement column = UiBuilder.Passive(header, "gw-panel-title-column");
-            UiBuilder.Text(column, title, "gw-tag", "gw-tag-small");
+            Title = UiBuilder.Text(column, title, "gw-tag", "gw-tag-small");
             Subtitle = UiBuilder.Text(column, "", "gw-panel-sub-below");
         }
 

@@ -37,6 +37,7 @@ namespace GeoWar.Game
         public const int DockStock = 0;
         public const int DockMarket = 1;
         public const int DockEnergy = 2;
+        public const int DockMilitary = 3;
 
         private static readonly string[] SpeedLabels = { "II", "1x", "2x", "3x" };
 
@@ -48,6 +49,7 @@ namespace GeoWar.Game
         private readonly Action _openStock;
         private readonly Action _openMarket;
         private readonly Action _openEnergy;
+        private readonly Action _openMilitary;
         private readonly List<MetalPanel> _dockButtons = new List<MetalPanel>();
         private readonly List<Label> _dockLabels = new List<Label>();
         private readonly List<IconElement> _dockIcons = new List<IconElement>();
@@ -85,13 +87,15 @@ namespace GeoWar.Game
             Action<int> openResource,
             Action openStock,
             Action openMarket,
-            Action openEnergy)
+            Action openEnergy,
+            Action openMilitary)
         {
             _session = session;
             _openResource = openResource;
             _openStock = openStock;
             _openMarket = openMarket;
             _openEnergy = openEnergy;
+            _openMilitary = openMilitary;
             _jumpToAlarm = jumpToAlarm;
             _jumpToReady = jumpToReady;
             _openRebellions = openRebellions;
@@ -464,7 +468,7 @@ namespace GeoWar.Game
             AddDockButton(dock, "box", "Stok", 0f, _openStock);
             AddDockButton(dock, "chart", "Pazar", DockGap, _openMarket);
             AddDockButton(dock, EnergyIcon, "Enerji", DockGap, _openEnergy);
-            AddDockButton(dock, "building", "Şirketler", DockGap, UiBuilder.NoAction);
+            AddDockButton(dock, "swords", "Askeri", DockGap, _openMilitary);
             AddDockButton(dock, "flag", "Diplomasi", DockGap, UiBuilder.NoAction);
         }
 

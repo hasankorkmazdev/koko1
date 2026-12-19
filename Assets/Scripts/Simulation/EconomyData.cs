@@ -51,6 +51,9 @@ namespace GeoWar.Simulation
 
         // Her şehirde yatağı olan çıkarma tesisi (tarla); yoğunluğu yoktur.
         public bool EveryCity;
+
+        // Savunma sanayi devlete aittir: şirketler kurmaz, örnek dünyaya da rastgele dağıtılmaz.
+        public bool StateOnly;
     }
 
     [Serializable]
@@ -58,6 +61,9 @@ namespace GeoWar.Simulation
     {
         public string Key;
         public long BasePrice;
+
+        // Askeri ürün: oyun başında stokta bulunmaz, yalnızca üretilince gelir.
+        public bool StartsEmpty;
     }
 
     [Serializable]

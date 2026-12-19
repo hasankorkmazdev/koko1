@@ -30,6 +30,7 @@ namespace GeoWar.Simulation
         public string[] ResourceKeys;
         public string[] RecipeKeys;
         public long[] BasePriceMilli;
+        public bool[] ResourceStartsEmpty;
 
         public RecipeKind[] Kinds;
         public int[] InputStart;
@@ -62,6 +63,7 @@ namespace GeoWar.Simulation
         public bool[] BuildingLocked;
         public bool[] BuildingCoastal;
         public bool[] BuildingEveryCity;
+        public bool[] BuildingStateOnly;
         public long[] BuildingMoneyMilli;
         public int[] BuildingDays;
         public int[] BuildingRecipeStart;
@@ -130,6 +132,7 @@ namespace GeoWar.Simulation
                 ResourceKeys = new string[data.Resources.Count],
                 RecipeKeys = new string[data.Recipes.Count],
                 BasePriceMilli = new long[data.Resources.Count],
+                ResourceStartsEmpty = new bool[data.Resources.Count],
                 Kinds = new RecipeKind[data.Recipes.Count],
                 InputStart = new int[data.Recipes.Count + 1],
                 OutputStart = new int[data.Recipes.Count + 1],
@@ -145,6 +148,7 @@ namespace GeoWar.Simulation
             {
                 definition.ResourceKeys[i] = data.Resources[i].Key;
                 definition.BasePriceMilli[i] = data.Resources[i].BasePrice * MilliPerUnit;
+                definition.ResourceStartsEmpty[i] = data.Resources[i].StartsEmpty;
                 definition._resourceIndex.Add(data.Resources[i].Key, i);
             }
 
@@ -290,6 +294,7 @@ namespace GeoWar.Simulation
             definition.BuildingLocked = new bool[count];
             definition.BuildingCoastal = new bool[count];
             definition.BuildingEveryCity = new bool[count];
+            definition.BuildingStateOnly = new bool[count];
             definition.BuildingMoneyMilli = new long[count];
             definition.BuildingDays = new int[count];
             definition.BuildingRecipeStart = new int[count + 1];
@@ -313,6 +318,7 @@ namespace GeoWar.Simulation
                 definition.BuildingLocked[i] = building.Locked;
                 definition.BuildingCoastal[i] = building.Coastal;
                 definition.BuildingEveryCity[i] = building.EveryCity;
+                definition.BuildingStateOnly[i] = building.StateOnly;
                 definition.BuildingMoneyMilli[i] = building.Money * MilliPerUnit;
                 definition.BuildingDays[i] = building.Days;
                 definition._buildingIndex.Add(building.Key, i);
@@ -363,6 +369,12 @@ namespace GeoWar.Simulation
             }
         }
 
+        // Tesisin seçilebilecek birden çok ürünü var mı.
+        public bool HasProductChoice(int building)
+        {
+            return BuildingRecipeStart[building + 1] - BuildingRecipeStart[building] > 1;
+        }
+
         public bool IsFactory(int building)
         {
             int recipe = BuildingDefaultRecipe(building);
@@ -379,6 +391,18 @@ namespace GeoWar.Simulation
         public List<int> BuildingOutputResources(int building)
         {
             return CollectResources(building, OutputStart, OutputResource);
+        }
+
+        // Tek reçetenin girdileri. Ekran içindir; günlük hesapta çağrılmaz.
+        public List<int> RecipeInputResources(int recipe)
+        {
+            var found = new List<int>();
+            for (int entry = InputStart[recipe]; entry < InputStart[recipe + 1]; entry++)
+            {
+                found.Add(InputResource[entry]);
+            }
+
+            return found;
         }
 
         private List<int> CollectResources(int building, int[] starts, int[] resources)

@@ -44,9 +44,10 @@
       5. Tesis Kur'daki "Eksiği al" düğmesi yeni pazar kuralına uymadığı için şimdilik kaldırıldı.
    4. Şirket teklifi ve olay pencereleri. İsyan penceresi hazır; askeri bastırma düğmesi ordu gelene kadar kapalıdır.
    5. Enerji ekranı (üretim ve talep, dağıtım önceliği, şebeke geliştirme, santraller): hazır. Diplomasi sırada.
-   6. Ana menü, ülke seçimi, kayıt ve ayarlar.
+   6. Askeri ekranı: şema listesi, yeni şema ve şema düzenleme hazır. Birlikler sekmesi Kara, Hava ve Deniz diye ayrılır; birlik kurma koda geçene kadar boştur.
+   7. Ana menü, ülke seçimi, kayıt ve ayarlar.
 6. Mekaniklerin koda geçiş sırası:
-   1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ekranda kapatma ve ürün seçimi henüz yok.
+   1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ürün Tesis Kur'da ve şehir panelindeki ÜRÜN penceresinde seçilir. Ekranda kapatma henüz yok.
       1. Slot sayısı oyun başında bir kez hesaplanır: 3 + nüfus / 1,5 milyon, en çok 14. Ülkenin zenginliği henüz katılmadı.
       2. Tesisler slot dizisinde sabit durur; boş slot bellek ve hesap maliyeti getirmez.
       3. Onay bekleyen varsayımlar: AR-GE sırasında tesis çalışır, en yüksek seviye 5, yükseltme bedeli kurulum bedelinin seviye başına %50'si, devlet şirket tesisini kapatamaz, liman kıyı ister.
@@ -60,7 +61,9 @@
       6. Kararma 16 kademelidir ve memnuniyet %40'ın altına inince başlar; renkler yalnızca kademe değişince gönderilir.
    4. Diplomasi.
    5. AI kararları.
-   6. Ordu ve savaş, tasarımı bitince.
+   6. Ordu ve savaş: kurallar `docs/MILITARY.md` dosyasındadır.
+      1. Birlik şemaları hazır, testli: ülke başına `WorldState.CountryTemplates`; parça değerleri, türler ve garnizon şeması `military.json` dosyasından okunur. Oyun yalnızca garnizon şemasıyla başlar, kalanını oyuncu kurar. Değerler örnektir, denge ayarı yapılmadı.
+      2. Ekipman üretimi hazır, testli: üç savunma fabrikası yedi ürünü genel stoğa koyar. Birlik kurma, hareket ve savaş henüz yok.
 7. Telefon:
    1. APK üretiliyor (IL2CPP, ARM64, 26,4 MB, motor kodu kırpması kapalı); üst sınıf telefonda çalıştı, orta seviye telefonda ölçülecek.
    2. Sonuçlar hedefi tutmazsa önce Burst ve Job System devreye alınır.

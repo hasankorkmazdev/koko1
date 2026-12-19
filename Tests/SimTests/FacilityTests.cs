@@ -29,6 +29,10 @@ namespace GeoWar.Tests
             BatchUpgradeStopsWhenMoneyRunsOut();
             ClosingFreesSlotAndLosesLevel();
             CompanyFacilityCannotBeClosedOrUpgraded();
+            ProductIsChosenWhenBuilding();
+            ProductCanBeChangedLater();
+            DefenseFactoriesMakeMilitaryProducts();
+            MilitaryProductsStartEmptyAndStateOnly();
             GeneratedWorldRespectsRules();
             EmptySlotsCostNothingAndDoNotAllocate();
         }
@@ -339,6 +343,108 @@ namespace GeoWar.Tests
 
             _check("şirket: devlet kapatamaz", !FacilityCommands.TryClose(_definition, world, 0));
             _check("şirket: devlet yükseltemez", !FacilityCommands.IsReadyToUpgrade(_definition, world, 0));
+        }
+
+        private static void ProductIsChosenWhenBuilding()
+        {
+            WorldState world = EmptyWorld();
+            SetStock(world, "steel", 1000);
+            SetStock(world, "cement", 1000);
+            SetStock(world, "machine", 10);
+            int factory = _definition.BuildingIndex("weapon_equipment_factory");
+            int kit = _definition.RecipeIndex("infantryKit");
+            long money = world.Money[0];
+
+            _check("ürün: başka tesisin ürünü seçilemez", FacilityCommands.TryBuild(_definition, world, 0, 0, factory, _definition.RecipeIndex("tank")) == -1);
+            _check("ürün: reddedilen kurulum para harcamaz", world.Money[0] == money);
+
+            int slot = FacilityCommands.TryBuild(_definition, world, 0, 0, factory, kit);
+            _check("ürün: seçilen ürünle kurulur", slot == 0 && world.FacilityRecipe[slot] == kit);
+
+            int second = FacilityCommands.TryBuild(_definition, world, 0, 0, factory);
+            _check("ürün: seçilmezse ilk ürün", world.FacilityRecipe[second] == _definition.RecipeIndex("rifle"));
+            _check("ürün: seçenek yalnızca çok ürünlü tesiste", _definition.HasProductChoice(factory)
+                && !_definition.HasProductChoice(_definition.BuildingIndex("tracked_vehicle_factory"))
+                && !_definition.HasProductChoice(_definition.BuildingIndex("port")));
+        }
+
+        private static void ProductCanBeChangedLater()
+        {
+            WorldState world = WorldWith("weapon_equipment_factory", "solar_plant");
+            int ammunition = _definition.RecipeIndex("ammunition");
+            SetStock(world, "steel", 100);
+            SetStock(world, "spare", 100);
+            world.FacilityLevel[0] = 2;
+            world.FacilityExperience[0] = 500;
+            ulong before = world.Checksum();
+
+            _check("ürün değiştirme: olur", FacilityCommands.TrySetRecipe(_definition, world, 0, ammunition));
+            _check("ürün değiştirme: yeni ürün yazılır", world.FacilityRecipe[0] == ammunition);
+            _check("ürün değiştirme: seviye ve deneyim kalır", world.FacilityLevel[0] == 2 && world.FacilityExperience[0] == 500);
+            _check("ürün değiştirme: durum özetine girer", world.Checksum() != before);
+            _check("ürün değiştirme: başka tesisin ürünü olmaz", !FacilityCommands.TrySetRecipe(_definition, world, 0, _definition.RecipeIndex("steel"))
+                && world.FacilityRecipe[0] == ammunition);
+            _check("ürün değiştirme: boş slotta olmaz", !FacilityCommands.TrySetRecipe(_definition, world, 2, ammunition));
+
+            // Kimyasal yok: mühimmat alarm verir, yalnızca çelik isteyen tüfeğe geçince alarm kalkar.
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("ürün değiştirme: eksik girdi alarm verir", world.FacilityAlarm[0] == WorldState.AlarmActive && Stock(world, "ammunition") == 0);
+            FacilityCommands.TrySetRecipe(_definition, world, 0, _definition.RecipeIndex("rifle"));
+            _check("ürün değiştirme: eski alarm kalkar", world.FacilityAlarm[0] == WorldState.AlarmNone);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("ürün değiştirme: yeni ürün stoğa girer", Stock(world, "rifle") > 0);
+
+            world.FacilityPrivate[0] = true;
+            _check("ürün değiştirme: şirketinki değişmez", !FacilityCommands.TrySetRecipe(_definition, world, 0, ammunition));
+        }
+
+        // Her savunma fabrikası her ürününü gerçekten stoğa koyar ve girdisini harcar.
+        private static void DefenseFactoriesMakeMilitaryProducts()
+        {
+            string[] factories = { "weapon_equipment_factory", "tracked_vehicle_factory", "wheeled_vehicle_factory" };
+            foreach (string key in factories)
+            {
+                int building = _definition.BuildingIndex(key);
+                _check("savunma: " + key + " kurulabilir", !_definition.BuildingLocked[building] && _definition.BuildingMoneyMilli[building] > 0);
+                for (int i = _definition.BuildingRecipeStart[building]; i < _definition.BuildingRecipeStart[building + 1]; i++)
+                {
+                    int recipe = _definition.BuildingRecipes[i];
+                    WorldState world = WorldWith(key, "solar_plant");
+                    FacilityCommands.TrySetRecipe(_definition, world, 0, recipe);
+                    foreach (string input in new[] { "steel", "chemical", "spare", "machine", "titanium" })
+                    {
+                        SetStock(world, input, 1000);
+                    }
+
+                    EconomySimulator.AdvanceCountry(_definition, world, 0);
+                    int output = _definition.OutputStart[recipe];
+                    string product = _definition.ResourceKeys[_definition.OutputResource[output]];
+                    _check("savunma: " + product + " stoğa girer", Stock(world, product) == _definition.OutputMilliPerDay[output]);
+                    _check("savunma: " + product + " çelik harcar", Stock(world, "steel") < 1000 * Unit);
+                }
+            }
+        }
+
+        private static void MilitaryProductsStartEmptyAndStateOnly()
+        {
+            var settings = new WorldGeneratorSettings { CountryCount = 20, CityCount = 300, FacilitiesPerCity = 3, Seed = 11 };
+            WorldState world = WorldGenerator.Create(_definition, settings);
+            bool isEmpty = true;
+            for (int index = 0; index < world.Stock.Length; index++)
+            {
+                isEmpty &= !_definition.ResourceStartsEmpty[index % world.ResourceCount] || world.Stock[index] == 0;
+            }
+
+            bool isStateOnly = true;
+            for (int slot = 0; slot < world.FacilityCount; slot++)
+            {
+                int building = world.FacilityBuilding[slot];
+                isStateOnly &= building == WorldState.NoBuilding || !_definition.BuildingStateOnly[building];
+            }
+
+            _check("savunma: askeri ürün stoğu sıfırdan başlar", _definition.ResourceStartsEmpty[_definition.ResourceIndex("tank")] && isEmpty);
+            _check("savunma: diğer stoklar değişmez", Stock(world, "steel") == settings.StartingStockUnits * Unit);
+            _check("savunma: askeri fabrika rastgele dağıtılmaz", isStateOnly);
         }
 
         private static void GeneratedWorldRespectsRules()

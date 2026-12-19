@@ -52,6 +52,7 @@ namespace GeoWar.Tests
             check("sayı: milyar", NumberFormat.Compact(2500000000) == "2,5 Mr");
             check("sayı: eksi", NumberFormat.Compact(-1500) == "−1,5 B");
             check("sayı: artı işareti", NumberFormat.Signed(1200) == "+1,2 B");
+            check("sayı: gruplu yazım kısaltmaz", NumberFormat.Grouped(52000) == "52.000" && NumberFormat.Grouped(1234567) == "1.234.567" && NumberFormat.Grouped(999) == "999");
             check("sayı: binde birim ondalıklı", NumberFormat.Milli(1250) == "1,25");
             check("sayı: binde birim tam", NumberFormat.Milli(3000) == "3");
             check("sayı: binde birim tek ondalık", NumberFormat.Milli(6500) == "6,5");
@@ -218,7 +219,7 @@ namespace GeoWar.Tests
             return (float)Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
         }
 
-        private static UiData Load()
+        internal static UiData Load()
         {
             string directory = AppContext.BaseDirectory;
             while (directory != null)

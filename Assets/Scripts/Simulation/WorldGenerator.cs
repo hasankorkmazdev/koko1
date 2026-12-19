@@ -106,7 +106,8 @@ namespace GeoWar.Simulation
 
                 for (int resource = 0; resource < definition.ResourceCount; resource++)
                 {
-                    world.Stock[country * definition.ResourceCount + resource] = settings.StartingStockUnits * EconomyDefinition.MilliPerUnit;
+                    long startingUnits = definition.ResourceStartsEmpty[resource] ? 0 : settings.StartingStockUnits;
+                    world.Stock[country * definition.ResourceCount + resource] = startingUnits * EconomyDefinition.MilliPerUnit;
                 }
 
                 // Liste yoksa şehirler ülkelere eşit dağıtılır, kalan son ülkelere geçer.
@@ -331,8 +332,7 @@ namespace GeoWar.Simulation
             int count = 0;
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                int recipe = definition.BuildingDefaultRecipe(building);
-                if (recipe != WorldState.NoRecipe && definition.Kinds[recipe] == kind)
+                if (CanBePlaced(definition, building, kind))
                 {
                     count++;
                 }
@@ -342,14 +342,20 @@ namespace GeoWar.Simulation
             int next = 0;
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                int recipe = definition.BuildingDefaultRecipe(building);
-                if (recipe != WorldState.NoRecipe && definition.Kinds[recipe] == kind)
+                if (CanBePlaced(definition, building, kind))
                 {
                     buildings[next++] = building;
                 }
             }
 
             return buildings;
+        }
+
+        // Savunma sanayi rastgele dağıtılmaz: askeri üretimi ülke kendisi kurar.
+        private static bool CanBePlaced(EconomyDefinition definition, int building, RecipeKind kind)
+        {
+            int recipe = definition.BuildingDefaultRecipe(building);
+            return recipe != WorldState.NoRecipe && definition.Kinds[recipe] == kind && !definition.BuildingStateOnly[building];
         }
     }
 }

@@ -1,0 +1,32 @@
+namespace GeoWar.Simulation
+{
+    // Birlik şeması: ad, tür, simge ve parça sayıları. Parça sayılarının sırası MilitaryDefinition.Parts ile aynıdır.
+    public sealed class UnitTemplate
+    {
+        public string Name;
+        public int Type;
+        public string Icon;
+
+        // Ülkenin tek garnizon şeması; adı ve türü değişmez.
+        public bool IsGarrison;
+        public int[] Counts;
+
+        public UnitTemplate Copy()
+        {
+            return new UnitTemplate { Name = Name, Type = Type, Icon = Icon, IsGarrison = IsGarrison, Counts = (int[])Counts.Clone() };
+        }
+    }
+
+    // Bir şemanın toplam skorları ve günlük ihtiyaçları.
+    public struct UnitStats
+    {
+        public long AttackMilli;
+        public long DefenseMilli;
+        public long EnduranceMilli;
+        public int SpeedKmPerDay;
+        public long FoodMilli;
+        public long FuelMovingMilli;
+        public long FuelIdleMilli;
+        public long AmmoMilli;
+    }
+}

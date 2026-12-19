@@ -168,12 +168,16 @@ namespace GeoWar.Game
             long stock = _session.PlayerStockMilli(resource);
             long net = StockReport.NetMilli(world, _session.Player, resource);
 
-            row.SetValue(ColumnStock, NumberFormat.Amount(stock), stock == 0 ? UiColors.Warn : UiColors.Text);
+            // Hiç üretilmemiş askeri ürün eksik sayılmaz; kırmızı yalnızca ihtiyaç varken çıkar.
+            bool isUnused = stock == 0
+                && _session.Definition.ResourceStartsEmpty[resource]
+                && world.DailyShortage[_session.Player * world.ResourceCount + resource] == 0;
+            row.SetValue(ColumnStock, NumberFormat.Amount(stock), isUnused ? Muted : stock == 0 ? UiColors.Warn : UiColors.Text);
             row.SetValue(ColumnNet, NumberFormat.SignedAmount(net), net == 0 ? Muted : ResourceStats.NetColor(net));
 
             if (stock == 0)
             {
-                row.SetValue(ColumnDays, "Yok", UiColors.Warn);
+                row.SetValue(ColumnDays, isUnused ? NoEnd : "Yok", isUnused ? Muted : UiColors.Warn);
                 return;
             }
 

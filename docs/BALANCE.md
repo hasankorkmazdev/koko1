@@ -7,7 +7,7 @@
    4. İlin üretimi = taban hız × yoğunluk × seviye çarpanı
 4. Milyon kişi başına günlük talep: gıda 4, petrol 0,6, doğalgaz 0,7, kömür 0,6 (enerji payları varsayımdır).
 5. Dünya kapasitesi (1. seviye, günlük): petrol 300, doğalgaz 350, kömür 350, demir 120, kireçtaşı 70, krom 40, titanyum 10, altın 5.
-6. Demir, krom ve kireçtaşı talebi inşaattan gelir. Altın ve titanyum şimdilik tüketilmez; kapasiteleri ordu gelince yeniden hesaplanır.
+6. Demir, krom ve kireçtaşı talebi inşaattan gelir. Altın şimdilik tüketilmez, titanyumu yalnızca tank üretimi harcar; kapasiteleri ordu gelince yeniden hesaplanır.
 7. Tarla her ilde kurulabilir.
 8. Ülke payları ve yatak illeri veri dosyasındadır: `Assets/Data/Resources/deposits.json` (il adları dosyada yazılıdır).
 9. Paylar gerçek sıralamaya yakın tutulur, denge için elle ayarlanır. Azerbaycan petrolde Türkiye'den fazla üretir.

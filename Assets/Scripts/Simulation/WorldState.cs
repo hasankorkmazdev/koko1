@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
@@ -116,6 +117,9 @@ namespace GeoWar.Simulation
         public readonly int[] CountryCitiesLost;
         public readonly int[] CountryLastLostCity;
 
+        // Ülkenin birlik şemaları; garnizon şeması da buradadır. Günlük hesapta okunmaz.
+        public readonly List<UnitTemplate>[] CountryTemplates;
+
         // Şehirler
         public readonly long[] Population;
         public readonly int[] Satisfaction;
@@ -203,6 +207,7 @@ namespace GeoWar.Simulation
             CountryRebellionsStarted = new int[countryCount];
             CountryCitiesLost = new int[countryCount];
             CountryLastLostCity = new int[countryCount];
+            CountryTemplates = new List<UnitTemplate>[countryCount];
             CityOwner = new int[cityCount];
             CityTaxPercent = new int[cityCount];
             CityNextTaxPercent = new int[cityCount];
@@ -287,6 +292,7 @@ namespace GeoWar.Simulation
                 RebelStateOf[country] = NoCountry;
                 CountryCapital[country] = NoCity;
                 CountryLastLostCity[country] = NoCity;
+                CountryTemplates[country] = new List<UnitTemplate>();
             }
 
             // Mesafe verilene kadar sıra ülke sırasıdır.
@@ -342,9 +348,19 @@ namespace GeoWar.Simulation
             for (int slot = 0; slot < FacilityCount; slot++)
             {
                 hash = (hash ^ (ulong)FacilityBuilding[slot]) * FnvPrime;
+                hash = (hash ^ (ulong)FacilityRecipe[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityLevel[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityBuildDays[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityUpgradeDays[slot]) * FnvPrime;
+            }
+
+            foreach (List<UnitTemplate> templates in CountryTemplates)
+            {
+                foreach (UnitTemplate template in templates)
+                {
+                    hash = (hash ^ (ulong)template.Type) * FnvPrime;
+                    hash = Mix(hash, template.Counts);
+                }
             }
 
             return hash;

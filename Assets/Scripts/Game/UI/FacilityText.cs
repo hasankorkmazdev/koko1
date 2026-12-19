@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GeoWar.Simulation;
 using UnityEngine;
 
@@ -68,6 +69,21 @@ namespace GeoWar.Game
                 ? definition.EnergyMilliPerCycle[recipe]
                 : definition.OutputMilliPerCycle[definition.OutputStart[recipe]];
             return NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
+        }
+
+        // Bir üretim turunda harcanan girdiler, ör. "6 çelik + 4 yedek parça".
+        public string InputAmounts(int recipe, int level)
+        {
+            EconomyDefinition definition = _session.Definition;
+            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
+            var parts = new List<string>();
+            for (int input = definition.InputStart[recipe]; input < definition.InputStart[recipe + 1]; input++)
+            {
+                string amount = NumberFormat.Milli(definition.InputMilliPerCycle[input] * speed / EconomyDefinition.Permille);
+                parts.Add(amount + " " + NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
+            }
+
+            return string.Join(" + ", parts);
         }
 
         public string RateCaption(int recipe)

@@ -1,0 +1,16 @@
+{
+  "UnitTypes": ["division", "brigade", "regiment", "battalion", "company", "unit"],
+  "MaxNameLength": 16,
+  "IdleFuelPermille": 250,
+  "Parts": [
+    { "Key": "soldier", "AttackMilli": 20, "DefenseMilli": 40, "EnduranceMilli": 50, "SpeedKmPerDay": 30, "FoodMilli": 4, "FuelMilli": 0, "AmmoMilli": 5, "Step": 100, "Max": 50000, "Equipment": [{ "Key": "rifle", "Amount": 1 }, { "Key": "infantryKit", "Amount": 1 }] },
+    { "Key": "tank", "AttackMilli": 1000, "DefenseMilli": 500, "EnduranceMilli": 600, "SpeedKmPerDay": 60, "FoodMilli": 0, "FuelMilli": 400, "AmmoMilli": 300, "Step": 5, "Max": 1000, "Equipment": [{ "Key": "tank", "Amount": 1 }] },
+    { "Key": "artillery", "AttackMilli": 800, "DefenseMilli": 300, "EnduranceMilli": 100, "SpeedKmPerDay": 50, "FoodMilli": 0, "FuelMilli": 100, "AmmoMilli": 800, "Step": 2, "Max": 1000, "Equipment": [{ "Key": "artillery", "Amount": 1 }] },
+    { "Key": "armored_vehicle", "AttackMilli": 300, "DefenseMilli": 400, "EnduranceMilli": 300, "SpeedKmPerDay": 80, "FoodMilli": 0, "FuelMilli": 200, "AmmoMilli": 100, "Step": 5, "Max": 1000, "Equipment": [{ "Key": "armoredVehicle", "Amount": 1 }] },
+    { "Key": "supply_truck", "AttackMilli": 0, "DefenseMilli": 0, "EnduranceMilli": 100, "SpeedKmPerDay": 70, "FoodMilli": 0, "FuelMilli": 200, "AmmoMilli": 0, "Step": 5, "Max": 1000, "Equipment": [{ "Key": "supplyTruck", "Amount": 1 }] }
+  ],
+  "NewTemplate": { "Name": "", "Type": "brigade", "Icon": "infantry", "Parts": [{ "Key": "soldier", "Amount": 1000 }] },
+  "StartingTemplates": [
+    { "Name": "Garnizon", "Type": "unit", "Icon": "garrison", "IsGarrison": true, "Parts": [{ "Key": "soldier", "Amount": 300 }, { "Key": "artillery", "Amount": 4 }] }
+  ]
+}

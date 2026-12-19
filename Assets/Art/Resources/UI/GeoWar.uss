@@ -1019,10 +1019,13 @@
     border-width: 2px;
 }
 
+/* Kartla aynı iç boşluk ve kenarlık: yoksa son sıradaki kartlar daha geniş çıkar. */
 .gw-builder-item-spacer {
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
+    padding: 4px 3px;
+    border-width: 2px;
 }
 
 .gw-builder-item-icon {
@@ -1127,6 +1130,32 @@
 .gw-builder-recipe-from {
     margin-right: 5px;
 }
+
+/* Çok ürünlü tesiste ürün düğmeleri; seçili olan kurulunca üretilir. */
+.gw-builder-products {
+    flex-direction: row;
+    margin-top: 5px;
+    margin-bottom: 2px;
+}
+
+.gw-builder-product {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    padding: 4px 2px;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+}
+
+.gw-builder-product-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    margin-bottom: 2px;
+}
+
+.gw-builder-product-name { font-size: 12px; }
 
 .gw-builder-kombina {
     margin-top: 3px;
@@ -1737,6 +1766,47 @@
     margin-right: 4px;
 }
 
+/* Ürün penceresi: her ürün bir satırdır, seçili olan altın çerçevelidir. */
+.gw-product-button {
+    flex-shrink: 0;
+    height: 32px;
+    margin-left: 8px;
+    padding: 0 10px;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.gw-product-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: 4px;
+    padding: 4px 9px;
+    border-width: 2px;
+}
+
+.gw-product-row-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    margin-right: 9px;
+}
+
+.gw-product-row-text {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gw-product-row-name { font-size: 13px; }
+
+.gw-product-row-rate {
+    flex-shrink: 0;
+    margin-left: 8px;
+    font-size: 13px;
+}
+
 /* Enerji ekranı: alt şeritten açılan tam ekran. Satırlar vergi penceresiyle aynı görünür. */
 .gw-energy-status {
     margin-top: 2px;
@@ -1948,4 +2018,357 @@
 .gw-token-text {
     color: #1A0F08;
     font-size: 13px;
+}
+
+/* Askeri ekranı: kare kartlar */
+.gw-unit-image {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.gw-unit-scroll {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
+    padding: 6px 10px 0 10px;
+}
+
+/* Kara, Hava, Deniz: üstteki sekmelerin altında durur, onlardan sade görünür. */
+.gw-unit-branches {
+    flex-direction: row;
+    padding: 0 6px 2px 6px;
+    flex-shrink: 0;
+}
+
+.gw-unit-branch {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-bottom-width: 2px;
+    border-bottom-color: #3A392A;
+    font-size: 12px;
+}
+
+.gw-unit-branch-active { border-bottom-color: #CFAB52; }
+
+.gw-unit-row {
+    flex-direction: row;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.gw-unit-card, .gw-unit-card-space {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 119px;
+    padding: 4px;
+    border-width: 2px;
+}
+
+.gw-unit-card {
+    align-items: center;
+    justify-content: center;
+    border-color: #3A392A;
+}
+
+.gw-unit-card-icon {
+    width: 92px;
+    height: 42px;
+    flex-shrink: 0;
+}
+
+.gw-unit-card-plus {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+}
+
+.gw-unit-card-name {
+    margin-top: 4px;
+    font-size: 13px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.gw-unit-card-sub {
+    font-size: 11px;
+    color: #B5AE92;
+}
+
+.gw-unit-card-scores {
+    flex-direction: row;
+    margin-top: 2px;
+}
+
+.gw-unit-score {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 5px;
+    font-size: 13px;
+}
+
+.gw-unit-score-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 3px;
+}
+
+.gw-unit-note { margin-top: 4px; }
+
+/* Şema ekranı */
+.gw-template-name-row {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.gw-template-name {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 44px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    font-size: 16px;
+    -unity-font-definition: resource("Fonts/Oswald-700");
+    --unity-cursor-color: #CFAB52;
+}
+
+.gw-template-name > .unity-base-text-field__input {
+    margin: 0;
+    padding: 0 10px;
+    color: #E8E0C8;
+    background-color: #14130C;
+    border-width: 1px;
+    border-color: #5F5C44;
+    border-radius: 0;
+    -unity-text-align: middle-left;
+}
+
+.gw-template-name:focus > .unity-base-text-field__input { border-color: #CFAB52; }
+.gw-template-name-empty > .unity-base-text-field__input { color: #7F7A63; }
+
+/* Simge düğmesi adın solundadır; dokununca simgeler altında açılır. */
+.gw-template-icon-button {
+    width: 68px;
+    height: 44px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-right: 4px;
+    padding: 0 8px 0 6px;
+    border-width: 1px;
+    border-color: #0A0906;
+}
+
+/* Garnizonun adı değişmez: kutu yerine düz yazıdır. */
+.gw-template-fixed-name {
+    height: 44px;
+    margin-left: 6px;
+    -unity-text-align: middle-left;
+    font-size: 18px;
+}
+
+.gw-template-type {
+    width: 124px;
+    height: 44px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    border-width: 1px;
+    border-color: #0A0906;
+    font-size: 14px;
+}
+
+/* Geri okunun aşağı çevrilmiş hali. */
+.gw-template-type-arrow {
+    width: 14px;
+    height: 14px;
+    rotate: -90deg;
+}
+
+.gw-template-type-list {
+    position: absolute;
+    border-width: 1px;
+    border-color: #A88A3A;
+}
+
+.gw-template-type-item {
+    height: 44px;
+    justify-content: center;
+    padding: 0 12px;
+    border-top-width: 1px;
+    border-top-color: #0A0906;
+    font-size: 14px;
+}
+
+.gw-template-preview {
+    margin-top: 5px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.gw-template-caption {
+    margin-bottom: 3px;
+    font-size: 11px;
+    color: #B5AE92;
+    flex-shrink: 0;
+}
+
+.gw-template-icon-list {
+    padding: 4px;
+    background-color: #26251B;
+}
+
+.gw-template-icons { flex-direction: row; }
+
+.gw-template-icon-cell {
+    width: 64px;
+    height: 52px;
+    margin: 2px;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+}
+
+.gw-template-icon {
+    width: 36px;
+    height: 30px;
+}
+
+.gw-template-row {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+    margin-bottom: 3px;
+    padding-left: 8px;
+    background-color: #14130C;
+    border-top-width: 1px;
+    border-top-color: #000000;
+    flex-shrink: 0;
+}
+
+.gw-template-row-icon {
+    width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.gw-template-row-text {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gw-template-row-name { font-size: 13px; }
+
+.gw-template-row-note {
+    font-size: 11px;
+    color: #B5AE92;
+}
+
+.gw-template-step {
+    width: 46px;
+    height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: #0A0906;
+    font-size: 22px;
+}
+
+.gw-template-count {
+    width: 62px;
+    flex-shrink: 0;
+    font-size: 15px;
+    -unity-text-align: middle-center;
+}
+
+.gw-template-stats {
+    flex-direction: row;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.gw-template-stat {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 2px;
+    padding: 4px 7px;
+    background-color: #14130C;
+    border-top-width: 1px;
+    border-top-color: #000000;
+}
+
+.gw-template-stat-mid { flex-grow: 1.2; }
+.gw-template-stat-wide { flex-grow: 1.6; }
+
+.gw-template-stat-line {
+    flex-direction: row;
+    align-items: center;
+    height: 19px;
+}
+
+.gw-template-stat-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 4px;
+    flex-shrink: 0;
+}
+
+.gw-template-stat-value { font-size: 15px; }
+
+.gw-template-stat-unit {
+    font-size: 11px;
+    color: #B5AE92;
+}
+
+/* Gereken ekipman: iki sütun, her üründe simge, ad ve sağda sayı. */
+.gw-template-equipment {
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.gw-template-equipment-row { flex-direction: row; }
+
+.gw-template-equipment-cell {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 21px;
+    margin-right: 2px;
+    margin-bottom: 1px;
+    padding: 0 7px;
+    background-color: #14130C;
+}
+
+.gw-template-equipment-unused { opacity: 0.45; }
+
+.gw-template-equipment-name {
+    flex-grow: 1;
+    font-size: 12px;
+}
+
+.gw-template-equipment-value { font-size: 13px; }
+
+.gw-template-save {
+    height: 42px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: #4E3F12;
+    font-size: 14px;
 }

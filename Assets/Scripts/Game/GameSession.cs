@@ -16,6 +16,7 @@ namespace GeoWar.Game
         private const string UiResource = "ui";
         private const string PopulationResource = "population";
         private const string DepositResource = "deposits";
+        private const string MilitaryResource = "military";
         private const int PercentDivisor = 10;
         private const int WorldSeed = 1;
         private const int SampleFacilitiesPerCity = 2;
@@ -25,6 +26,7 @@ namespace GeoWar.Game
 
         public readonly MapData Map;
         public readonly EconomyDefinition Definition;
+        public readonly MilitaryDefinition Military;
         public readonly WorldState World;
         public readonly UiData Ui;
         public readonly IconLibrary Icons;
@@ -45,6 +47,8 @@ namespace GeoWar.Game
         public readonly List<int> RebellionCities = new List<int>();
         public readonly BuildingViewData[] BuildingViews;
         public readonly ResourceViewData[] ResourceViews;
+        public readonly UnitTypeViewData[] UnitTypeViews;
+        public readonly UnitPartViewData[] UnitPartViews;
         public readonly ResourceBar Bar;
 
         private readonly SimulationClock _clock;
@@ -77,10 +81,11 @@ namespace GeoWar.Game
             get { return _clock.DayProgress(World); }
         }
 
-        private GameSession(MapData map, EconomyDefinition definition, UiData ui, PopulationData population, DepositData deposits)
+        private GameSession(MapData map, EconomyDefinition definition, MilitaryDefinition military, UiData ui, PopulationData population, DepositData deposits)
         {
             Map = map;
             Definition = definition;
+            Military = military;
             Ui = ui;
             Icons = new IconLibrary(ui);
             Relations = BuildRelations(map, ui, definition.Balance.RebelStateSlots);
@@ -93,6 +98,8 @@ namespace GeoWar.Game
             ProvinceUnrest = new int[map.ProvinceCount];
             BuildingViews = MapBuildingViews(definition, ui);
             ResourceViews = MapResourceViews(definition, ui);
+            UnitTypeViews = Array.ConvertAll(military.UnitTypes, key => ui.UnitTypes.Find(view => view.Key == key));
+            UnitPartViews = Array.ConvertAll(military.Parts, part => ui.UnitParts.Find(view => view.Key == part.Key));
             Bar = new ResourceBar(MapStartBar(definition, ui));
 
             int[] citiesPerCountry = CountCities(map);
@@ -113,6 +120,7 @@ namespace GeoWar.Game
             // Oyuncu pazarda yalnızca elle alıp satar, isyana kendisi cevap verir; AI ülkeleri otomatik devam eder.
             World.CountryManualTrade[Player] = true;
             World.CountryPlayerControlled[Player] = true;
+            UnitTemplateCommands.AddStarting(military, World, Player);
             _countryTitles = new string[World.CountryCount];
             _transportNames = MapTransportNames(definition, ui);
             ApplyCapitals();
@@ -131,7 +139,8 @@ namespace GeoWar.Game
             var definition = EconomyDefinition.Build(JsonUtility.FromJson<EconomyData>(Resources.Load<TextAsset>(EconomyResource).text));
             var population = JsonUtility.FromJson<PopulationData>(Resources.Load<TextAsset>(PopulationResource).text);
             var deposits = JsonUtility.FromJson<DepositData>(Resources.Load<TextAsset>(DepositResource).text);
-            return new GameSession(map, definition, LoadUi(), population, deposits);
+            var military = new MilitaryDefinition(JsonUtility.FromJson<MilitaryData>(Resources.Load<TextAsset>(MilitaryResource).text));
+            return new GameSession(map, definition, military, LoadUi(), population, deposits);
         }
 
         public static MapData LoadMap()
@@ -281,11 +290,28 @@ namespace GeoWar.Game
         }
 
         // Kurulan tesisin slotunu döndürür; kurulamazsa -1.
-        public int Build(int city, int building)
+        public int Build(int city, int building, int recipe)
         {
-            int slot = IsOwnProvince(city) ? FacilityCommands.TryBuild(Definition, World, Player, city, building) : -1;
+            int slot = IsOwnProvince(city) ? FacilityCommands.TryBuild(Definition, World, Player, city, building, recipe) : -1;
             RefreshDerived();
             return slot;
+        }
+
+        // Ürün seçimi yalnızca devletin çok ürünlü tesisinde vardır.
+        public bool CanChooseProduct(int slot)
+        {
+            int building = World.FacilityBuilding[slot];
+            return building != WorldState.NoBuilding
+                && Definition.HasProductChoice(building)
+                && !World.FacilityPrivate[slot]
+                && IsOwnProvince(World.FacilityCity[slot]);
+        }
+
+        public bool SetRecipe(int slot, int recipe)
+        {
+            bool changed = IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.TrySetRecipe(Definition, World, slot, recipe);
+            RefreshDerived();
+            return changed;
         }
 
         public bool Upgrade(int slot)
@@ -293,6 +319,31 @@ namespace GeoWar.Game
             bool started = IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.TryUpgrade(Definition, World, Player, slot);
             RefreshDerived();
             return started;
+        }
+
+        // Oyuncunun birlik şemaları; garnizon şeması da buradadır.
+        public List<UnitTemplate> Templates
+        {
+            get { return World.CountryTemplates[Player]; }
+        }
+
+        public int PlayerCityCount
+        {
+            get { return World.CountryCityStart[Player + 1] - World.CountryCityStart[Player]; }
+        }
+
+        // "Zırhlı Tugayı", "Dağ Alayı"; garnizonun türü yazılmaz.
+        public string UnitName(UnitTemplate template)
+        {
+            return template.IsGarrison ? template.Name : template.Name.Trim() + " " + UnitTypeViews[template.Type].Possessive;
+        }
+
+        // Sıra eksiyse yeni şema ekler.
+        public bool SaveTemplate(int index, UnitTemplate template)
+        {
+            return index < 0
+                ? UnitTemplateCommands.TryAdd(Military, World, Player, template)
+                : UnitTemplateCommands.TryReplace(Military, World, Player, index, template);
         }
 
         public bool SetCityTax(int city, int percent)

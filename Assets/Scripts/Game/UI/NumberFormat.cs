@@ -6,6 +6,8 @@ namespace GeoWar.Game
         private const string Minus = "−";
         private const string Plus = "+";
         private const char DecimalSeparator = ',';
+        private const string GroupSeparator = ".";
+        private const int GroupSize = 3;
         private const string Vowels = "aıeioöuü";
         private const string SuffixVowels = "ııiiuüuü";
 
@@ -33,6 +35,18 @@ namespace GeoWar.Game
             }
 
             return sign + size;
+        }
+
+        // Tam sayının kısaltılmamış hali: 52000 "52.000" olur. Yalnızca oyuncunun tek tek ayarladığı sayılarda kullanılır.
+        public static string Grouped(long value)
+        {
+            string digits = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            for (int i = digits.Length - GroupSize; i > 0; i -= GroupSize)
+            {
+                digits = digits.Insert(i, GroupSeparator);
+            }
+
+            return digits;
         }
 
         public static string Signed(long value)

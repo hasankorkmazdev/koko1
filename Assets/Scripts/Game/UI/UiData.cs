@@ -22,6 +22,13 @@ namespace GeoWar.Game
         public string ScaleBeamIcon;
         public string ScalePanIcon;
         public string BuildingIconFolder;
+
+        // Birlik şemasında seçilen tek renk simgeler; stok ürünlerinin boyalı görsellerinden ayrıdır.
+        public string UnitIconFolder;
+        public List<string> UnitIcons;
+        public List<UnitBranchViewData> UnitBranches;
+        public List<UnitTypeViewData> UnitTypes;
+        public List<UnitPartViewData> UnitParts;
         public List<IconData> Icons;
         public List<ResourceGroupData> ResourceGroups;
         public List<TabViewData> Tabs;
@@ -101,6 +108,35 @@ namespace GeoWar.Game
         public string Icon;
         public string Tint;
         public int LowWarning;
+    }
+
+    // Birlik türü: listede adı, birlik adında iyelik hali yazar (ör. "1. Zırhlı Tugayı").
+    // Birlikler ekranındaki kara, hava ve deniz sekmesi. IsReady değilse sekme yalnızca notunu gösterir.
+    [Serializable]
+    public sealed class UnitBranchViewData
+    {
+        public string Key;
+        public string Name;
+        public bool IsReady;
+        public string Note;
+    }
+
+    [Serializable]
+    public sealed class UnitTypeViewData
+    {
+        public string Key;
+        public string Name;
+        public string Possessive;
+    }
+
+    // Şemadaki asker veya araç satırı. Simgesi boş olan, nüfus görseliyle çizilir.
+    [Serializable]
+    public sealed class UnitPartViewData
+    {
+        public string Key;
+        public string Name;
+        public string Note;
+        public string Resource;
     }
 
     [Serializable]

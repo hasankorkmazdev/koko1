@@ -42,6 +42,7 @@ namespace GeoWar.Tests
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
             EnergyTests.Run((name, passed) => Check(name, passed, true), _definition);
             DepositTests.Run((name, passed) => Check(name, passed, true), _definition);
+            MilitaryTests.Run((name, passed) => Check(name, passed, true), EconomyJsonLoader.LoadMilitary());
 
             Console.WriteLine(_checks + " kontrol, " + _failures + " hata");
             return _failures == 0 ? 0 : 1;

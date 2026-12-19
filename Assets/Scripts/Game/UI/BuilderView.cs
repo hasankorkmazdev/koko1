@@ -20,6 +20,7 @@ namespace GeoWar.Game
         private const string ExtractionTab = "extract";
         private const string BuildIcon = "factory";
         private const string NoCost = "—";
+        private const int FirstLevel = 1;
         private const float KombinaPercentDivisor = 10f;
 
         private static readonly Color SelectedFill = UiColors.Hex("#3D3B2A");
@@ -30,6 +31,7 @@ namespace GeoWar.Game
         private static readonly Color DisabledFill = UiColors.Hex("#2C2B20");
 
         private readonly GameSession _session;
+        private readonly FacilityText _text;
         private readonly Action<int> _built;
         private readonly Action _changed;
 
@@ -40,6 +42,7 @@ namespace GeoWar.Game
         private readonly ScrollView _items;
         private readonly Label _detailName;
         private readonly Label _detailDays;
+        private readonly VisualElement _products;
         private readonly RecipeLine _produces;
         private readonly RecipeLine _inputs;
         private readonly Label _detailNote;
@@ -57,12 +60,17 @@ namespace GeoWar.Game
         private int _tab;
         private int _picked = -1;
 
+        // Çok ürünlü tesiste kurulunca üretilecek ürün; diğerlerinde tesisin tek reçetesi.
+        private int _recipe = WorldState.NoRecipe;
+        private readonly List<MetalPanel> _productViews = new List<MetalPanel>();
+
         // Üretir ve Girdi satırlarının gösterdiği tesis: reçete değişmez, satırlar yalnızca seçim değişince kurulur.
         private int _recipeBuilding = WorldState.NoBuilding;
 
-        public BuilderView(VisualElement frame, GameSession session, Action<int> built, Action changed)
+        public BuilderView(VisualElement frame, GameSession session, FacilityText text, Action<int> built, Action changed)
         {
             _session = session;
+            _text = text;
             _built = built;
             _changed = changed;
 
@@ -106,6 +114,7 @@ namespace GeoWar.Game
             VisualElement nameRow = UiBuilder.Passive(footer, "gw-detail-row");
             _detailName = UiBuilder.Text(nameRow, "", "gw-builder-name", "gw-f-oswald-700");
             _detailDays = UiBuilder.Text(nameRow, "", "gw-builder-days", "gw-f-700");
+            _products = UiBuilder.Passive(footer, "gw-builder-products");
             _produces = new RecipeLine(footer, session, "Üretir:", UiColors.Text);
             _inputs = new RecipeLine(footer, session, "Girdi:", Muted);
             _detailNote = UiBuilder.Text(footer, "", "gw-builder-line", "gw-muted");
@@ -377,6 +386,15 @@ namespace GeoWar.Game
 
             _recipeBuilding = _picked;
             EconomyDefinition definition = _session.Definition;
+            _recipe = definition.BuildingDefaultRecipe(_picked);
+            BuildProducts();
+            if (definition.HasProductChoice(_picked))
+            {
+                _produces.Hide();
+                PickProduct(_recipe);
+                return;
+            }
+
             if (string.IsNullOrEmpty(view.Produces))
             {
                 _produces.ShowResources(definition.BuildingOutputResources(_picked));
@@ -389,8 +407,61 @@ namespace GeoWar.Game
             _inputs.ShowResources(definition.BuildingInputResources(_picked));
         }
 
+        // Birden çok ürünü olan tesiste "Üretir" satırının yerini dokunulan ürün düğmeleri alır.
+        private void BuildProducts()
+        {
+            _products.Clear();
+            _productViews.Clear();
+            EconomyDefinition definition = _session.Definition;
+            bool hasChoice = definition.HasProductChoice(_picked);
+            _products.style.display = hasChoice ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!hasChoice)
+            {
+                return;
+            }
+
+            for (int i = definition.BuildingRecipeStart[_picked]; i < definition.BuildingRecipeStart[_picked + 1]; i++)
+            {
+                AddProduct(definition.BuildingRecipes[i]);
+            }
+        }
+
+        private void AddProduct(int recipe)
+        {
+            MetalPanel product = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => PickProduct(recipe));
+            product.AddToClassList("gw-builder-product");
+            product.style.marginLeft = _productViews.Count == 0 ? 0f : ItemGap;
+            _products.Add(product);
+            _productViews.Add(product);
+
+            ResourceViewData view = _session.ResourceViews[_text.ProductResource(recipe)];
+            VisualElement icon = _session.Icons.CreateResourceIcon(view, StrokeItem);
+            icon.AddToClassList("gw-builder-product-icon");
+            product.Add(icon);
+            UiBuilder.Text(product, view.Name, "gw-builder-product-name", "gw-f-600");
+            UiBuilder.Text(product, _text.RateAmount(_picked, recipe, FirstLevel), "gw-stat-caption");
+        }
+
+        // Girdi satırı yalnızca seçili ürünün girdilerini gösterir.
+        private void PickProduct(int recipe)
+        {
+            _recipe = recipe;
+            EconomyDefinition definition = _session.Definition;
+            int first = definition.BuildingRecipeStart[_picked];
+            for (int i = 0; i < _productViews.Count; i++)
+            {
+                bool selected = definition.BuildingRecipes[first + i] == recipe;
+                Color fill = selected ? SelectedFill : UiColors.Well;
+                _productViews[i].WithGradient(fill, fill);
+                UiBuilder.SetBorder(_productViews[i], selected ? SelectedBorder : ItemBorder);
+            }
+
+            _inputs.ShowResources(definition.RecipeInputResources(recipe));
+        }
+
         private void ShowNothingToBuild()
         {
+            _products.style.display = DisplayStyle.None;
             _detailName.text = "Kurulacak tesis yok";
             _detailDays.text = "";
             _recipeBuilding = WorldState.NoBuilding;
@@ -510,7 +581,7 @@ namespace GeoWar.Game
                 return;
             }
 
-            int slot = _session.Build(_city, _picked);
+            int slot = _session.Build(_city, _picked, _recipe);
             if (slot >= 0)
             {
                 Debug.Log("GeoWarUi build building=" + _session.Definition.BuildingKeys[_picked] + " slot=" + slot);

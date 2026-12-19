@@ -14,6 +14,7 @@
    7. Makine fabrikası: 2 çelik → 2 yedek parça, 1 gün
    8. Makine fabrikası: 3 çelik + 2 yedek parça → 1 makine, 3 gün
    9. Enerji: [ENERGY.md](ENERGY.md)
+   10. Askeri ekipman: [MILITARY.md](MILITARY.md) 7
 8. Gübre gıda üretimini artırır.
 9. Bir şehirde her kaynak için tek çıkarma tesisi kurulur; makine, yedek parça ve enerji kullanmaz.
 10. Çıkarma tesisinin taban üretimi (yoğunluk ve seviye hesabı: [BALANCE.md](BALANCE.md)):
@@ -23,5 +24,5 @@
     4. Titanyum: 2 günde 1
     5. Altın: 5 günde 1
     6. Tarım arazisi: günde 20 gıda
-11. Titanyum ve altın yalnızca pazarda satılır.
+11. Titanyum tank üretiminde kullanılır; altın yalnızca pazarda satılır.
 12. Sayılar denge aşamasında ayarlanır.

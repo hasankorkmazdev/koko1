@@ -8,12 +8,14 @@ namespace GeoWar.Game
     public sealed class IconLibrary
     {
         private const string BuildingImageClass = "gw-building-image";
+        private const string UnitImageClass = "gw-unit-image";
 
         private static readonly Color DimmedImageTint = UiColors.Hex("#7F7F7F");
 
         private readonly Dictionary<string, List<PathCommand>> _icons = new Dictionary<string, List<PathCommand>>();
         private readonly Dictionary<string, Texture2D> _resourceImages = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, Texture2D> _buildingImages = new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, Texture2D> _unitImages = new Dictionary<string, Texture2D>();
         private readonly Texture2D _treasuryImage;
         private readonly Texture2D _moneyImage;
         private readonly Texture2D _populationImage;
@@ -61,6 +63,11 @@ namespace GeoWar.Game
                     _buildingImages.Add(building.Key, image);
                 }
             }
+
+            foreach (string key in data.UnitIcons)
+            {
+                _unitImages.Add(key, Resources.Load<Texture2D>(data.UnitIconFolder + "/" + key));
+            }
         }
 
         public List<PathCommand> Get(string key)
@@ -97,6 +104,13 @@ namespace GeoWar.Game
                 element.style.unityBackgroundImageTintColor = DimmedImageTint;
             }
 
+            return element;
+        }
+
+        public VisualElement CreateUnitIcon(string key)
+        {
+            VisualElement element = CreateImage(_unitImages[key]);
+            element.AddToClassList(UnitImageClass);
             return element;
         }
 

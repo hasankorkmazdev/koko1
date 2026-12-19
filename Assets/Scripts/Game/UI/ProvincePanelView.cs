@@ -57,6 +57,7 @@ namespace GeoWar.Game
         private readonly Label _detailOwner;
         private readonly VisualElement _experienceFill;
         private readonly Label _status;
+        private readonly MetalPanel _product;
         private readonly MetalPanel _upgrade;
 
         private readonly List<MetalPanel> _tileViews = new List<MetalPanel>();
@@ -66,7 +67,7 @@ namespace GeoWar.Game
         private int _city = -1;
         private int _selectedSlot = -1;
 
-        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openUpgrade)
+        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade)
         {
             _session = session;
             _text = text;
@@ -143,6 +144,12 @@ namespace GeoWar.Game
             VisualElement experienceBar = UiBuilder.Passive(experienceRow, "gw-xp-bar");
             _experienceFill = UiBuilder.Passive(experienceBar, "gw-bar-fill");
             _status = UiBuilder.Text(experienceRow, "", "gw-xp-status", "gw-f-600");
+
+            // Yalnızca birden çok ürünü olan devlet tesisinde görünür.
+            _product = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => openProduct(_selectedSlot));
+            _product.AddToClassList("gw-product-button");
+            UiBuilder.Text(_product, "ÜRÜN", "gw-f-oswald-700");
+            experienceRow.Add(_product);
 
             // Bedel ve onay açılan penceredir; düğme malzeme eksikken de çalışır, eksik orada görünür.
             _upgrade = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openUpgrade(_selectedSlot));
@@ -387,6 +394,7 @@ namespace GeoWar.Game
             _status.text = status.Text;
             _status.style.color = status.TextColor;
 
+            _product.style.display = _session.CanChooseProduct(_selectedSlot) ? DisplayStyle.Flex : DisplayStyle.None;
             bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, _selectedSlot);
             _upgrade.style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
         }
