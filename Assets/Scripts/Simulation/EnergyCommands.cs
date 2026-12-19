@@ -45,7 +45,7 @@ namespace GeoWar.Simulation
             {
                 if (definition.GridMaterialResource[i] == resource)
                 {
-                    return definition.GridMaterialMilli[i];
+                    return OrderCosts.GridMaterialMilli(definition, world, country, i);
                 }
             }
 
@@ -64,7 +64,7 @@ namespace GeoWar.Simulation
             int end = definition.GridMaterialStart[next + 1];
             for (int i = definition.GridMaterialStart[next]; i < end; i++)
             {
-                if (world.Stock[stockBase + definition.GridMaterialResource[i]] < definition.GridMaterialMilli[i])
+                if (world.Stock[stockBase + definition.GridMaterialResource[i]] < OrderCosts.GridMaterialMilli(definition, world, country, i))
                 {
                     return false;
                 }
@@ -86,7 +86,7 @@ namespace GeoWar.Simulation
             int end = definition.GridMaterialStart[next + 1];
             for (int i = definition.GridMaterialStart[next]; i < end; i++)
             {
-                world.Stock[stockBase + definition.GridMaterialResource[i]] -= definition.GridMaterialMilli[i];
+                world.Stock[stockBase + definition.GridMaterialResource[i]] -= OrderCosts.GridMaterialMilli(definition, world, country, i);
             }
 
             SetGridLevel(definition, world, country, next + FirstGridLevel);

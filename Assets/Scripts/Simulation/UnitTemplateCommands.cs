@@ -6,11 +6,18 @@ namespace GeoWar.Simulation
     // Birlik şeması ekleme ve değiştirme: docs/MILITARY.md 3 ve 10.
     public static class UnitTemplateCommands
     {
-        public static void AddStarting(MilitaryDefinition definition, WorldState world, int country)
+        // Ülkenin oyuna başladığı şemalar; garnizon şeması yalnızca buradan gelir.
+        public static void AddStarting(MilitaryDefinition definition, WorldState world, int country, List<UnitTemplateData> templates)
         {
-            for (int i = 0; i < definition.StartingTemplateCount; i++)
+            foreach (UnitTemplateData data in templates)
             {
-                world.CountryTemplates[country].Add(definition.StartingTemplate(i));
+                UnitTemplate template = definition.TemplateOf(data);
+                if (!IsValid(definition, template))
+                {
+                    throw new InvalidOperationException("Başlangıç şeması geçersiz: " + data.Name);
+                }
+
+                world.CountryTemplates[country].Add(template);
             }
         }
 
@@ -71,7 +78,7 @@ namespace GeoWar.Simulation
                 return false;
             }
 
-            world.CountryTemplates[country].Add(Saved(template));
+            world.CountryTemplates[country].Add(Saved(template, 0));
             return true;
         }
 
@@ -90,15 +97,16 @@ namespace GeoWar.Simulation
                 return false;
             }
 
-            templates[index] = Saved(template);
+            templates[index] = Saved(template, current.LastNumber);
             return true;
         }
 
-        // Ekrandaki taslak sonradan değişse de kayıtlı şema değişmesin diye kopya saklanır.
-        private static UnitTemplate Saved(UnitTemplate template)
+        // Ekrandaki taslak sonradan değişse de kayıtlı şema değişmesin diye kopya saklanır. Birlik numarası taslaktan alınmaz.
+        private static UnitTemplate Saved(UnitTemplate template, int lastNumber)
         {
             UnitTemplate copy = template.Copy();
             copy.Name = copy.Name.Trim();
+            copy.LastNumber = lastNumber;
             return copy;
         }
     }

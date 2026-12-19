@@ -56,6 +56,8 @@ namespace GeoWar.Tests
             check("sayı: binde birim ondalıklı", NumberFormat.Milli(1250) == "1,25");
             check("sayı: binde birim tam", NumberFormat.Milli(3000) == "3");
             check("sayı: binde birim tek ondalık", NumberFormat.Milli(6500) == "6,5");
+            check("sayı: günlük miktar ondalıklı", NumberFormat.Daily(200) == "0,2" && NumberFormat.Daily(333) == "0,33" && NumberFormat.Daily(66666) == "66,6");
+            check("sayı: günlük miktar kısaltılmaz", NumberFormat.Daily(300000) == "300" && NumberFormat.Daily(2000000) == "2.000");
             check("miktar: küçük değer iki ondalık", NumberFormat.Amount(3330) == "3,33");
             check("miktar: bir birimden az", NumberFormat.Amount(333) == "0,33");
             check("miktar: on birimden sonra bir ondalık", NumberFormat.Amount(45670) == "45,6");
@@ -108,14 +110,18 @@ namespace GeoWar.Tests
             check("arayüz: kaynak ikonları var", data.Resources.All(resource => icons.Contains(resource.Icon)));
             check("arayüz: üst bar on altı farklı kaynak", data.StartBar.Distinct().Count() == 16 && data.StartBar.Count == 16 && data.StartBar.All(resources.Contains));
             var buildings = new HashSet<string>(data.Buildings.Select(building => building.Key));
-            var tabs = new HashSet<string>(data.Tabs.Select(tab => tab.Key));
+            List<string> groups = data.Tabs.SelectMany(tab => tab.Groups).Select(group => group.Key).ToList();
             check("arayüz: her tesisin görünümü var", definition.BuildingKeys.All(buildings.Contains));
             check("arayüz: fazladan tesis yok", data.Buildings.All(building => definition.BuildingKeys.Contains(building.Key)));
             check("arayüz: tesis ikonları var", data.Buildings.All(building => icons.Contains(building.Icon)));
             check("arayüz: tesis ürün ikonları var", data.Buildings.All(building => string.IsNullOrEmpty(building.ProducesIcon) || icons.Contains(building.ProducesIcon)));
             check("arayüz: her tesisin ürün satırı dolu", data.Buildings.All(building =>
-                !string.IsNullOrEmpty(building.Produces) || definition.BuildingOutputResources(definition.BuildingIndex(building.Key)).Count > 0));
-            check("arayüz: her tesisin sekmesi var", definition.BuildingTabs.All(tabs.Contains));
+                string.IsNullOrEmpty(building.Produces) == (definition.BuildingDefaultRecipe(definition.BuildingIndex(building.Key)) != GeoWar.Simulation.WorldState.NoRecipe)));
+            check("arayüz: santrallerin enerji simgesi var", data.Buildings.All(building =>
+                definition.BuildingTabs[definition.BuildingIndex(building.Key)] != "energy" || !string.IsNullOrEmpty(building.ProducesIcon)));
+            check("arayüz: her tesis tek bir sekmede durur", definition.BuildingTabs.All(groups.Contains) && groups.Distinct().Count() == groups.Count);
+            check("arayüz: paylaşılan sekmede her grubun başlığı var", data.Tabs.All(tab => !string.IsNullOrEmpty(tab.Label)
+                && (tab.Groups.Count == 1 || tab.Groups.All(group => !string.IsNullOrEmpty(group.Label)))));
             check("arayüz: malzemeler kaynak", data.BuildMaterials.All(resources.Contains));
             check("arayüz: her ulaşım türünün adı var", definition.TransportKeys.All(key => data.Transports.Any(view => view.Key == key && !string.IsNullOrEmpty(view.Name))));
             check("arayüz: her çıkarma tesisinde kaynak adı var", data.Buildings.All(building =>

@@ -18,6 +18,14 @@ namespace GeoWar.Game
         private const float TokenOffsetY = 16f;
         private const float CountryIconStroke = 2.4f;
 
+        // Birlik kutusu il adının altında durur; adı yazılmayan ilde merkeze geçer.
+        private const float UnitOffsetY = 17f;
+
+        // Dokunma alanı kutudan büyüktür, parmakla kolay tutulsun. Üstteki il adına taşmaz: ada dokununca şehir açılır.
+        public const float UnitTouchHalfWidth = 24f;
+        private const float UnitTouchAbove = 10f;
+        private const float UnitTouchBelow = 22f;
+
         private sealed class CountryLabel
         {
             public VisualElement Anchor;
@@ -37,6 +45,22 @@ namespace GeoWar.Game
             public int Country;
         }
 
+        private sealed class UnitToken
+        {
+            public VisualElement Anchor;
+            public VisualElement Box;
+            public VisualElement Icon;
+            public string IconKey;
+            public Label Count;
+
+            // Yürüyen birliklerde hedef şehir.
+            public int City;
+
+            // Şehirde duran birliklerin kutusunda null.
+            public UnitMarch March;
+            public Vector2 World;
+        }
+
         private readonly MapData _map;
         private readonly GameSession _session;
         private readonly VisualElement _layer;
@@ -50,6 +74,11 @@ namespace GeoWar.Game
         private readonly List<CountryLabel> _countries = new List<CountryLabel>();
         private readonly List<SeaLabel> _seas = new List<SeaLabel>();
         private readonly List<CapitalToken> _capitals = new List<CapitalToken>();
+
+        // İlk _unitTokenCount tanesi ekrandadır, kalanı yeniden kullanılmak üzere gizli bekler.
+        private readonly List<UnitToken> _unitTokens = new List<UnitToken>();
+        private int _unitTokenCount;
+        private readonly List<Vector2> _marchPoints = new List<Vector2>();
 
         private int _selectedProvince = MapHitTest.NotFound;
 
@@ -313,6 +342,12 @@ namespace GeoWar.Game
 
         private void UpdateTokens(float zoom, float offsetX, float offsetY)
         {
+            for (int i = 0; i < _unitTokenCount; i++)
+            {
+                UnitToken token = _unitTokens[i];
+                MoveTo(token.Anchor, token.World.x * zoom + offsetX, offsetY - token.World.y * zoom + UnitOffset(token));
+            }
+
             foreach (CapitalToken capital in _capitals)
             {
                 int province = _session.World.CountryCapital[capital.Country];
@@ -332,6 +367,121 @@ namespace GeoWar.Game
                     MoveTo(token, _map.CenterX[province] * zoom + offsetX, offsetY - _map.CenterY[province] * zoom - TokenOffsetY);
                 }
             }
+        }
+
+        // Oyuncunun birliği olan her şehre ve yoldaki her gruba bir kutu koyar. Birliklerin yeri değişince çağrılır.
+        public void RefreshUnits(Vector2 center, float zoom)
+        {
+            List<UnitPlace> places = UnitPlaces.Of(_session.World, _session.Player);
+            List<UnitMarch> marches = _session.Marches;
+            _unitTokenCount = places.Count + marches.Count;
+            for (int i = 0; i < Mathf.Max(_unitTokenCount, _unitTokens.Count); i++)
+            {
+                if (i == _unitTokens.Count)
+                {
+                    _unitTokens.Add(MakeUnitToken());
+                }
+
+                UnitToken token = _unitTokens[i];
+                token.Anchor.style.display = i < _unitTokenCount ? DisplayStyle.Flex : DisplayStyle.None;
+                if (i < places.Count)
+                {
+                    UnitPlace place = places[i];
+                    token.March = null;
+                    token.City = place.City;
+                    token.World = new Vector2(_map.CenterX[place.City], _map.CenterY[place.City]);
+                    ShowUnits(token, place.Count, place.Icon);
+                }
+                else if (i < _unitTokenCount)
+                {
+                    token.March = marches[i - places.Count];
+                    token.City = token.March.Target;
+                    token.World = MarchPosition(token.March);
+                    ShowUnits(token, token.March.Units.Count, token.March.Units[0].Template.Icon);
+                }
+            }
+
+            float offsetX = MapLayout.ViewWidth * 0.5f - center.x * zoom;
+            float offsetY = MapLayout.ViewHeight * 0.5f + center.y * zoom;
+            UpdateTokens(zoom, offsetX, offsetY);
+        }
+
+        // Yoldaki birliklerin kutularını zamanla birlikte yürütür.
+        public void MoveMarches(Vector2 center, float zoom)
+        {
+            float offsetX = MapLayout.ViewWidth * 0.5f - center.x * zoom;
+            float offsetY = MapLayout.ViewHeight * 0.5f + center.y * zoom;
+            for (int i = 0; i < _unitTokenCount; i++)
+            {
+                UnitToken token = _unitTokens[i];
+                if (token.March != null)
+                {
+                    token.World = MarchPosition(token.March);
+                    MoveTo(token.Anchor, token.World.x * zoom + offsetX, offsetY - token.World.y * zoom);
+                }
+            }
+        }
+
+        // Dokunulan yerdeki birlik kutusunu bulur; yürüyen grupta march dolu, city hedef şehirdir.
+        // Kutular haritayı kaydırmayı engellemesin diye arayüz düğmesi değildir.
+        public bool TryUnitsAt(Vector2 world, float zoom, out int city, out UnitMarch march)
+        {
+            for (int i = _unitTokenCount - 1; i >= 0; i--)
+            {
+                UnitToken token = _unitTokens[i];
+                float x = (world.x - token.World.x) * zoom;
+                float y = (token.World.y - world.y) * zoom - UnitOffset(token);
+                if (Mathf.Abs(x) <= UnitTouchHalfWidth && y >= -UnitTouchAbove && y <= UnitTouchBelow)
+                {
+                    city = token.City;
+                    march = token.March;
+                    return true;
+                }
+            }
+
+            city = MapHitTest.NotFound;
+            march = null;
+            return false;
+        }
+
+        private Vector2 MarchPosition(UnitMarch march)
+        {
+            MarchPath.Fill(_session, march, _marchPoints);
+            return _marchPoints[0];
+        }
+
+        private float UnitOffset(UnitToken token)
+        {
+            return token.March == null && _provinceVisible[token.City] ? UnitOffsetY : 0f;
+        }
+
+        private UnitToken MakeUnitToken()
+        {
+            var token = new UnitToken { Anchor = MakeAnchor() };
+            token.Box = UiBuilder.Box(token.Anchor, "gw-unit-token");
+            token.Box.pickingMode = PickingMode.Ignore;
+            token.Count = UiBuilder.Text(token.Box, "", "gw-unit-token-count", "gw-f-700");
+            return token;
+        }
+
+        private void ShowUnits(UnitToken token, int count, string icon)
+        {
+            token.Count.text = count.ToString();
+            if (token.IconKey == icon)
+            {
+                return;
+            }
+
+            if (token.Icon != null)
+            {
+                token.Icon.RemoveFromHierarchy();
+            }
+
+            token.IconKey = icon;
+            token.Icon = _session.Icons.CreateUnitIcon(icon);
+            token.Icon.AddToClassList("gw-unit-token-icon");
+            token.Icon.pickingMode = PickingMode.Ignore;
+            token.Box.Insert(0, token.Icon);
         }
 
         // Gün bitince çağrılır: alarmı veya isyanı olan illerin işaretini açar, biteninkini kapatır. İsyan kırmızı görünür.

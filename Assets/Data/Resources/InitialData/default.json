@@ -1,0 +1,11 @@
+{
+  "Money": 500000,
+  "StockUnits": 5000,
+  "Stock": [],
+  "Templates": [
+    { "Name": "Garnizon", "Type": "unit", "Icon": "garrison", "IsGarrison": true, "Parts": [{ "Key": "soldier", "Amount": 300 }, { "Key": "artillery", "Amount": 4 }] },
+    { "Name": "Piyade", "Type": "brigade", "Icon": "infantry", "Parts": [{ "Key": "soldier", "Amount": 1000 }] }
+  ],
+  "Units": [{ "Template": "Piyade", "City": "capital", "Count": 3 }],
+  "Facilities": []
+}

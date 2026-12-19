@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GeoWar.Game;
+using GeoWar.Map;
+using GeoWar.Simulation;
+using GeoWar.Tools;
+
+namespace GeoWar.Tests
+{
+    // Ülke bazlı başlangıç: docs/INITIAL_DATA.md.
+    public static class InitialDataTests
+    {
+        private const int First = 0;
+        private const int Second = 1;
+        private const int CitiesPerCountry = 4;
+        private const int Factor = 100;
+        private const long Unit = EconomyDefinition.MilliPerUnit;
+        private static readonly string[] Countries = { "AA", "BB" };
+
+        private static Action<string, bool> _check;
+        private static EconomyDefinition _economy;
+        private static MilitaryDefinition _military;
+
+        public static void Run(Action<string, bool> check)
+        {
+            _check = check;
+            _economy = EconomyJsonLoader.Load(Factor);
+            _military = EconomyJsonLoader.LoadMilitary(_economy);
+
+            FilesFitTheMap();
+            MoneyAndStockFollowTheCountry();
+            OnlyWrittenValuesChange();
+            UnitsStartReady();
+            WrittenFacilitiesReplaceTheRandomOnes();
+            WrongDataIsAnError();
+        }
+
+        private static void FilesFitTheMap()
+        {
+            MapData map = PopulationTests.LoadMap();
+            UiData ui = UiTests.Load();
+            int[] cities = Enumerable.Range(0, map.Countries.Length).Select(country => map.ProvinceCountry.Count(owner => owner == country)).ToArray();
+            WorldState world = WorldGenerator.Create(_economy, new WorldGeneratorSettings
+            {
+                CitiesPerCountry = cities,
+                CityPopulations = PopulationTable.ForCities(PopulationTests.LoadData(), map.ProvinceIds, cities.Sum()),
+                DepositPermille = DepositTable.ForCities(_economy, DepositTests.LoadData(), map.Countries, map.ProvinceCountry, map.ProvinceIds, cities.Sum()),
+                FacilitiesPerCity = 2
+            });
+            for (int country = 0; country < map.Countries.Length; country++)
+            {
+                CountryViewData view = ui.Countries.Find(item => item.Key == map.Countries[country]);
+                world.CountryCapital[country] = Array.IndexOf(map.ProvinceIds, view.Capital);
+            }
+
+            Dictionary<string, InitialCountryData> files = EconomyJsonLoader.LoadInitial();
+            InitialCountryData[] data = InitialData.ForCountries(files, map.Countries);
+            InitialData.Apply(_economy, _military, world, map.Countries, map.ProvinceIds, data);
+
+            IEnumerable<int> countries = Enumerable.Range(0, map.Countries.Length);
+            _check("başlangıç: her ülkenin parası ve stoğu var", countries.All(country => world.Money[country] > 0 && Stock(world, country, "food") > 0));
+            _check("başlangıç: askeri ürün stoğu boş", countries.All(country => Stock(world, country, "rifle") == 0 && Stock(world, country, "tank") == 0));
+            _check("başlangıç: her ülkenin tek garnizon şeması var", countries.All(country => world.CountryTemplates[country].Count(template => template.IsGarrison) == 1));
+            _check("başlangıç: şemaların simgesi seçilebilir", countries.All(country => world.CountryTemplates[country].All(template => ui.UnitIcons.Contains(template.Icon))));
+            _check("başlangıç: her ülkenin başkentinde üç tugay var", countries.All(country =>
+                world.CountryUnits[country].Count == 3 && world.CountryUnits[country].All(unit => unit.City == world.CountryCapital[country])));
+            TurkeyStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "TR"), files["TR"]);
+        }
+
+        private static void TurkeyStartsWithItsOwnFacilities(WorldState world, int turkey, InitialCountryData file)
+        {
+            int[] slots = SlotsOf(world, turkey).Where(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding).ToArray();
+            _check("başlangıç: Türkiye'nin tesisleri listeden gelir", slots.Length > 0 && slots.Length == file.Facilities.Count);
+            _check("başlangıç: Türkiye'nin tesisleri devletindir", slots.All(slot => !world.FacilityPrivate[slot]));
+
+            // Kurulumda kalan boş yer oyuncunundur: hiçbir fabrika türü eksik değil, ülkenin en az üçte biri boş.
+            int[] missing = Enumerable.Range(0, _economy.RecipeCount)
+                .Where(recipe => _economy.Kinds[recipe] != RecipeKind.Extraction && slots.All(slot => world.FacilityRecipe[slot] != recipe)).ToArray();
+            _check("başlangıç: Türkiye her fabrika ürününü üretir", missing.Length == 0);
+            _check("başlangıç: Türkiye'de kuracak yer kalır", slots.Length * 3 <= SlotsOf(world, turkey).Count() * 2);
+
+            EconomySimulator.AdvanceDay(_economy, world);
+            int food = turkey * world.ResourceCount + _economy.Food;
+            _check("başlangıç: Türkiye yediğinden çok gıda üretir", world.DailyConsumed[food] > 0 && world.DailyProduced[food] > world.DailyConsumed[food]);
+        }
+
+        private static void MoneyAndStockFollowTheCountry()
+        {
+            WorldState world = Applied(new InitialCountryData
+            {
+                Money = 7,
+                Stock = new List<InitialStock> { new InitialStock { Key = "steel", Units = 9 }, new InitialStock { Key = "tank", Units = 2 } }
+            });
+            _check("başlangıç: para çarpanla büyür", world.Money[First] == 7 * Factor * Unit && world.Money[Second] == 50 * Factor * Unit);
+            _check("başlangıç: yazılan stok geçerlidir", Stock(world, First, "steel") == 9 * Factor * Unit && Stock(world, Second, "steel") == 5 * Factor * Unit);
+            _check("başlangıç: tane ile sayılan çarpılmaz", Stock(world, First, "tank") == 2 * Unit && Stock(world, First, "machine") == 5 * Unit);
+            _check("başlangıç: askeri ürün yazılmadıysa boştur", Stock(world, First, "rifle") == 0 && Stock(world, Second, "tank") == 0);
+        }
+
+        private static void OnlyWrittenValuesChange()
+        {
+            InitialCountryData shared = Shared();
+            shared.Stock = new List<InitialStock> { new InitialStock { Key = "gold", Units = 1 } };
+            InitialCountryData merged = InitialData.Merge(shared, new InitialCountryData
+            {
+                StockUnits = 0,
+                Stock = new List<InitialStock> { new InitialStock { Key = "steel", Units = 3 } },
+                Templates = new List<UnitTemplateData> { Template("Piyade", false, 500), Template("Dağ", false, 100) }
+            });
+            _check("başlangıç: yazılmayan değer ortak dosyadan gelir", merged.Money == shared.Money && merged.Units == shared.Units);
+            _check("başlangıç: sıfır da yazılabilir", merged.StockUnits == 0);
+            _check("başlangıç: stok maddeleri üst üste biner", merged.Stock.Select(stock => stock.Key).SequenceEqual(new[] { "gold", "steel" }));
+            _check("başlangıç: aynı adlı şema değişir, yenisi eklenir",
+                merged.Templates.Select(template => template.Name).SequenceEqual(new[] { "Garnizon", "Piyade", "Dağ" }) && merged.Templates[1].Parts[0].Amount == 500);
+            _check("başlangıç: ortak veri değişmez", shared.Stock.Count == 1 && shared.Templates.Count == 2 && shared.Templates[1].Parts[0].Amount == 1000);
+        }
+
+        private static void UnitsStartReady()
+        {
+            WorldState plain = NewWorld();
+            WorldState world = Applied(new InitialCountryData { Units = new List<InitialUnit> { Units("Piyade", "AA-2", 2), Units("Piyade", InitialData.CapitalCity, 1) } });
+            List<MilitaryUnit> units = world.CountryUnits[First];
+            int second = Array.IndexOf(CityIds(), "AA-2");
+            _check("başlangıç: birlikler yazılan şehirdedir", units.Select(unit => unit.City).SequenceEqual(new[] { second, second, world.CountryCapital[First] }));
+            _check("başlangıç: eğitim bitmiş, ekipman tam", units.All(unit => unit.TrainingDays == 0 && _military.FillPermille(unit) == EconomyDefinition.Permille));
+            _check("başlangıç: numaralar sırayla", units.Select(unit => unit.Number).SequenceEqual(new[] { 1, 2, 3 }));
+            _check("başlangıç: birlik nüfustan ve stoktan düşmez", world.Population.SequenceEqual(plain.Population) && Stock(world, First, "rifle") == 0);
+            _check("başlangıç: diğer ülke ortak listeyi alır", world.CountryUnits[Second].Count == 3 && world.CountryUnits[Second][0].Template != units[0].Template);
+
+            UnitCommands.TryRaise(_military, world, First, 1, world.CountryCapital[First], 1);
+            _check("başlangıç: yeni birlik numaraya kaldığı yerden devam eder", units.Count == 4 && units[3].Number == 4);
+        }
+
+        private static void WrittenFacilitiesReplaceTheRandomOnes()
+        {
+            WorldState plain = NewWorld();
+            WorldState world = Applied(new InitialCountryData
+            {
+                Facilities = new List<InitialFacility>
+                {
+                    Facility("AA-1", "steel_factory", null, 0),
+                    Facility("AA-1", "machine_factory", "machine", 3),
+                    Facility("AA-2", "gold_mine", null, 1),
+                    Facility("AA-3", "weapon_equipment_factory", "ammunition", 2)
+                }
+            });
+            int[] slots = SlotsOf(world, First).Where(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding).ToArray();
+            _check("başlangıç: yalnızca yazılan tesisler kalır", slots.Select(slot => _economy.BuildingKeys[world.FacilityBuilding[slot]])
+                .SequenceEqual(new[] { "steel_factory", "machine_factory", "gold_mine", "weapon_equipment_factory" }));
+            _check("başlangıç: seviye ve ürün yazıldığı gibidir", slots.Select(slot => world.FacilityLevel[slot]).SequenceEqual(new[] { 1, 3, 1, 2 })
+                && slots.Select(slot => _economy.RecipeKeys[world.FacilityRecipe[slot]]).SequenceEqual(new[] { "steel", "machine", "gold_mine", "ammunition" }));
+            _check("başlangıç: tesis kurulmuş ve devletindir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && !world.FacilityPrivate[slot] && world.FacilityMachineDays[slot] > 0));
+            int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityBuilding[slots[0]]);
+            _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[0]] == links * _economy.Balance.KombinaPermillePerLink);
+            _check("başlangıç: listesi olmayan ülkenin tesisleri değişmez", SlotsOf(world, Second)
+                .All(slot => world.FacilityBuilding[slot] == plain.FacilityBuilding[slot] && world.FacilityLevel[slot] == plain.FacilityLevel[slot]));
+        }
+
+        private static void WrongDataIsAnError()
+        {
+            _check("başlangıç: bilinmeyen ülke dosyası hatadır", Fails(() => InitialData.ForCountries(
+                new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { "XX", new InitialCountryData() } }, Countries)));
+            _check("başlangıç: ortak dosya şarttır", Fails(() => InitialData.ForCountries(new Dictionary<string, InitialCountryData>(), Countries)));
+            _check("başlangıç: yabancı şehir hatadır", Fails(() => Applied(new InitialCountryData { Units = new List<InitialUnit> { Units("Piyade", "BB-1", 1) } })));
+            _check("başlangıç: garnizon birlik olmaz", Fails(() => Applied(new InitialCountryData { Units = new List<InitialUnit> { Units("Garnizon", "AA-1", 1) } })));
+            _check("başlangıç: bilinmeyen stok hatadır", Fails(() => Applied(new InitialCountryData { Stock = new List<InitialStock> { new InitialStock { Key = "boron", Units = 1 } } })));
+            _check("başlangıç: tesisin ürünü kendisinin olmalı", Fails(() => AppliedFacilities(Facility("AA-1", "steel_factory", "machine", 1))));
+            _check("başlangıç: yatağı olmayan şehre maden kurulmaz", Fails(() => AppliedFacilities(Facility("AA-1", "gold_mine", null, 1))));
+            _check("başlangıç: seviye sınırı aşılmaz", Fails(() => AppliedFacilities(Facility("AA-1", "steel_factory", null, _economy.Balance.MaxFacilityLevel + 1))));
+            InitialFacility[] tooMany = Enumerable.Repeat(Facility("AA-1", "steel_factory", null, 1), _economy.Balance.MaxCitySlots + 1).ToArray();
+            _check("başlangıç: slottan fazla tesis hatadır", Fails(() => AppliedFacilities(tooMany)));
+        }
+
+        private static WorldState AppliedFacilities(params InitialFacility[] facilities)
+        {
+            return Applied(new InitialCountryData { Facilities = facilities.ToList() });
+        }
+
+        private static WorldState Applied(InitialCountryData own)
+        {
+            WorldState world = NewWorld();
+            var files = new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { Countries[First], own } };
+            InitialData.Apply(_economy, _military, world, Countries, CityIds(), InitialData.ForCountries(files, Countries));
+            return world;
+        }
+
+        // Yatak verisi yalnızca ikinci şehirde altın tanır.
+        private static WorldState NewWorld()
+        {
+            var deposits = new int[Countries.Length * CitiesPerCountry * _economy.BuildingCount];
+            deposits[_economy.BuildingCount + _economy.BuildingIndex("gold_mine")] = EconomyDefinition.Permille;
+            return WorldGenerator.Create(_economy, new WorldGeneratorSettings
+            {
+                CountryCount = Countries.Length,
+                CityCount = Countries.Length * CitiesPerCountry,
+                DepositPermille = deposits,
+                FacilitiesPerCity = 2
+            });
+        }
+
+        private static IEnumerable<int> SlotsOf(WorldState world, int country)
+        {
+            return Enumerable.Range(0, world.FacilityCount).Where(slot => world.CityOwner[world.FacilityCity[slot]] == country);
+        }
+
+        private static string[] CityIds()
+        {
+            return Countries.SelectMany(country => Enumerable.Range(1, CitiesPerCountry).Select(number => country + "-" + number)).ToArray();
+        }
+
+        private static InitialCountryData Shared()
+        {
+            return new InitialCountryData
+            {
+                Money = 50,
+                StockUnits = 5,
+                Templates = new List<UnitTemplateData> { Template("Garnizon", true, 300), Template("Piyade", false, 1000) },
+                Units = new List<InitialUnit> { Units("Piyade", InitialData.CapitalCity, 3) }
+            };
+        }
+
+        private static UnitTemplateData Template(string name, bool isGarrison, int soldiers)
+        {
+            return new UnitTemplateData
+            {
+                Name = name,
+                Type = "brigade",
+                Icon = "infantry",
+                IsGarrison = isGarrison,
+                Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = soldiers } }
+            };
+        }
+
+        private static InitialUnit Units(string template, string city, int count)
+        {
+            return new InitialUnit { Template = template, City = city, Count = count };
+        }
+
+        private static InitialFacility Facility(string city, string building, string recipe, int level)
+        {
+            return new InitialFacility { City = city, Building = building, Recipe = recipe, Level = level };
+        }
+
+        private static long Stock(WorldState world, int country, string key)
+        {
+            return world.Stock[country * world.ResourceCount + _economy.ResourceIndex(key)];
+        }
+
+        private static bool Fails(Action action)
+        {
+            try
+            {
+                action();
+                return false;
+            }
+            catch (InvalidOperationException)
+            {
+                return true;
+            }
+        }
+    }
+}

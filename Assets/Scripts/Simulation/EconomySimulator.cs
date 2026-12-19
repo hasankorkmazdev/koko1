@@ -25,6 +25,7 @@ namespace GeoWar.Simulation
         {
             Shipments.DeliverArrivals(definition, world);
             SettleMarket(definition, world);
+            SurveyCommands.AdvanceDay(world);
             Rebellions.AdvanceDay(definition, world);
             world.Day++;
             TaxCommands.AdvanceDate(world);
@@ -271,11 +272,12 @@ namespace GeoWar.Simulation
 
             if (world.FacilityMachineDays[facility] <= 0)
             {
+                long oneMachine = OneUnit * definition.ResourceScale[definition.Machine];
                 if (isPrivate)
                 {
-                    world.MarketDemand[definition.Machine] += OneUnit;
+                    world.MarketDemand[definition.Machine] += oneMachine;
                 }
-                else if (!TryTake(world, stockBase, definition.Machine, OneUnit))
+                else if (!TryTake(world, stockBase, definition.Machine, oneMachine))
                 {
                     return false;
                 }

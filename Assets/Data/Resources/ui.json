@@ -17,7 +17,7 @@
   "UnitIconFolder": "Icons/Military",
   "UnitIcons": ["infantry", "tank", "artillery", "mechanized", "supply", "garrison", "crossed_rifles", "beret"],
   "UnitBranches": [
-    { "Key": "land", "Name": "Kara", "IsReady": true, "Note": "Henüz kara birliğin yok. Birlik kurma daha sonra eklenecek; ekipmanını şimdiden üretebilirsin." },
+    { "Key": "land", "Name": "Kara", "IsReady": true, "Note": "Henüz kara birliğin yok. Şemasını, şehrini ve sayısını seçip kur." },
     { "Key": "air", "Name": "Hava", "IsReady": false, "Note": "Hava birlikleri daha sonra eklenecek." },
     { "Key": "sea", "Name": "Deniz", "IsReady": false, "Note": "Deniz birlikleri daha sonra eklenecek." }
   ],
@@ -84,12 +84,13 @@
     { "Name": "Askeri ekipman", "IconFolder": "Icons/Economy/MilitaryEquipment", "Keys": ["rifle", "ammunition", "infantryKit", "tank", "artillery", "armoredVehicle", "supplyTruck"] }
   ],
   "Tabs": [
-    { "Key": "extract", "Label": "Çıkarma", "Note": "Makine, yedek parça ve enerji kullanmaz." },
-    { "Key": "industry", "Label": "Sanayi", "Note": "Makine, yedek parça ve enerji kullanır." },
-    { "Key": "energy", "Label": "Enerji", "Note": "Üretimi şebeke kapasitesiyle sınırlıdır." },
-    { "Key": "defense", "Label": "Savunma", "Note": "Makine, yedek parça ve enerji kullanır." },
-    { "Key": "military", "Label": "Askeri", "Note": "" },
-    { "Key": "transport", "Label": "Ulaşım", "Note": "" }
+    { "Label": "Üretim", "Groups": [
+      { "Key": "extract", "Label": "Çıkarma", "Hint": "Yeni maden için önce kaynak ara", "Note": "Makine, yedek parça ve enerji kullanmaz." },
+      { "Key": "industry", "Label": "Sanayi", "Hint": "", "Note": "Makine, yedek parça ve enerji kullanır." }
+    ] },
+    { "Label": "Enerji", "Groups": [{ "Key": "energy", "Label": "", "Hint": "", "Note": "Üretimi şebeke kapasitesiyle sınırlıdır." }] },
+    { "Label": "Askeri", "Groups": [{ "Key": "military", "Label": "", "Hint": "", "Note": "Makine, yedek parça ve enerji kullanır." }] },
+    { "Label": "Ulaşım", "Groups": [{ "Key": "transport", "Label": "", "Hint": "", "Note": "" }] }
   ],
   "BuildMaterials": ["steel", "cement", "machine"],
   "MarketAmounts": [1, 10, 100, 1000, 10000],
@@ -116,10 +117,10 @@
     { "Key": "medicine_factory", "Name": "İlaç fabrikası", "Icon": "flask" },
     { "Key": "chemical_plant", "Name": "Kimya tesisi", "Icon": "flask" },
     { "Key": "machine_factory", "Name": "Makine fabrikası", "Icon": "factory" },
-    { "Key": "coal_plant", "Name": "Kömür santrali", "Icon": "bolt", "ProducesFrom": "1 kömür", "Produces": "2 enerji, 1 gün", "ProducesIcon": "bolt" },
-    { "Key": "gas_plant", "Name": "Doğalgaz santrali", "Icon": "bolt", "ProducesFrom": "1 doğalgaz", "Produces": "3 enerji, 1 gün", "ProducesIcon": "bolt" },
-    { "Key": "solar_plant", "Name": "Güneş enerjisi santrali", "Icon": "bolt", "Produces": "Enerji, yakıt gerektirmez", "ProducesIcon": "bolt" },
-    { "Key": "wind_plant", "Name": "Rüzgar enerjisi santrali", "Icon": "bolt", "Produces": "Enerji, yakıt gerektirmez", "ProducesIcon": "bolt" },
+    { "Key": "coal_plant", "Name": "Kömür santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
+    { "Key": "gas_plant", "Name": "Doğalgaz santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
+    { "Key": "solar_plant", "Name": "Güneş enerjisi santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
+    { "Key": "wind_plant", "Name": "Rüzgar enerjisi santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
     { "Key": "weapon_equipment_factory", "Name": "Silah ve ekipman fabrikası", "Icon": "weapon" },
     { "Key": "tracked_vehicle_factory", "Name": "Paletli araç fabrikası", "Icon": "factory" },
     { "Key": "wheeled_vehicle_factory", "Name": "Tekerlekli araç fabrikası", "Icon": "factory" },

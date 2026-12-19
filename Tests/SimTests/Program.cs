@@ -14,7 +14,8 @@ namespace GeoWar.Tests
 
         public static int Main()
         {
-            _definition = EconomyJsonLoader.Load();
+            // Kural testleri dosyadaki 1'lik değerlerle yazıldı; çarpan QuantityBaseTests'te sınanır.
+            _definition = EconomyJsonLoader.Load(1);
 
             FactoryFollowsRecipe();
             MissingInputRaisesAlarmAndSpendsNothing();
@@ -42,7 +43,14 @@ namespace GeoWar.Tests
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
             EnergyTests.Run((name, passed) => Check(name, passed, true), _definition);
             DepositTests.Run((name, passed) => Check(name, passed, true), _definition);
-            MilitaryTests.Run((name, passed) => Check(name, passed, true), EconomyJsonLoader.LoadMilitary());
+            SurveyTests.Run((name, passed) => Check(name, passed, true), _definition);
+            MilitaryDefinition military = EconomyJsonLoader.LoadMilitary(_definition);
+            MilitaryTests.Run((name, passed) => Check(name, passed, true), _definition, military);
+            UnitTests.Run((name, passed) => Check(name, passed, true), _definition, military);
+            UnitMarchTests.Run((name, passed) => Check(name, passed, true), _definition);
+
+            InitialDataTests.Run((name, passed) => Check(name, passed, true));
+            QuantityBaseTests.Run((name, passed) => Check(name, passed, true));
 
             Console.WriteLine(_checks + " kontrol, " + _failures + " hata");
             return _failures == 0 ? 0 : 1;

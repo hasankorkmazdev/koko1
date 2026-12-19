@@ -30,7 +30,6 @@ namespace GeoWar.Tests
             ListMatchesCountryTotalInGeneratedWorld();
             MakersAndUsersComeFromRecipes();
             SpecialUsesAreKnown();
-            CycleAmountsAreNotRounded();
         }
 
         private static void CitiesAreListedByAmount()
@@ -231,15 +230,6 @@ namespace GeoWar.Tests
                 !ProductionReport.IsPeopleNeed(_definition, gold)
                 && !ProductionReport.IsFactoryUpkeep(_definition, gold)
                 && !ProductionReport.IsBuildMaterial(_definition, gold));
-        }
-
-        private static void CycleAmountsAreNotRounded()
-        {
-            int machineRecipe = _definition.RecipeIndex("machine");
-            int input = _definition.InputStart[machineRecipe];
-
-            _check("reçete: girdi miktarı yuvarlanmadan saklanır", _definition.InputMilliPerCycle[input] == 3 * Unit);
-            _check("reçete: girdi dizileri aynı uzunlukta", _definition.InputMilliPerCycle.Length == _definition.InputMilliPerDay.Length);
         }
 
         private static WorldState MakeWorld(int cities)

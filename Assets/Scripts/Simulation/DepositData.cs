@@ -58,7 +58,9 @@ namespace GeoWar.Simulation
             {
                 int building = ExtractionBuilding(definition, resource.Building);
                 int recipe = definition.BuildingDefaultRecipe(building);
-                long baseMilliPerDay = definition.OutputMilliPerDay[definition.OutputStart[recipe]];
+                int output = definition.OutputStart[recipe];
+                long baseMilliPerDay = definition.OutputMilliPerDay[output];
+                long worldMilliPerDay = resource.WorldCapacity * EconomyDefinition.MilliPerUnit * definition.ResourceScale[definition.OutputResource[output]];
                 int countryShares = 0;
 
                 foreach (DepositCountryData country in resource.Countries)
@@ -86,7 +88,7 @@ namespace GeoWar.Simulation
                         }
 
                         provinceShares += province.SharePermille;
-                        long milliPerDay = resource.WorldCapacity * EconomyDefinition.MilliPerUnit * country.SharePermille / Permille * province.SharePermille / Permille;
+                        long milliPerDay = worldMilliPerDay * country.SharePermille / Permille * province.SharePermille / Permille;
                         long exact = milliPerDay * Permille / baseMilliPerDay;
                         densities[index] = (int)Math.Max(Permille, (exact + HalfPermille) / Permille * Permille);
                     }

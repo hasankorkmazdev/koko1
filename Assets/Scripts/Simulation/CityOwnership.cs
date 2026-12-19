@@ -74,10 +74,11 @@ namespace GeoWar.Simulation
             return largest;
         }
 
-        public static void SetCityNeighbors(WorldState world, int[] start, int[] neighbors)
+        public static void SetCityNeighbors(WorldState world, int[] start, int[] neighbors, int[] km)
         {
             world.CityNeighborStart = start;
             world.CityNeighbors = neighbors;
+            world.CityNeighborKm = km;
         }
 
         // Komşu şehirlerin sahipleri farklıysa o iki ülkenin kara sınırı vardır. Şehir komşuluğu yoksa tablo olduğu gibi kalır.

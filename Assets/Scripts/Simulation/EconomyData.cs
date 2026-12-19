@@ -8,6 +8,9 @@ namespace GeoWar.Simulation
     [Serializable]
     public sealed class EconomyData
     {
+        // Bütün miktar ve paraların çarpanı; dosyadaki değerler 1'lik yazılır. Ayrıntısı QuantityScaler'dadır.
+        public int QuantityBase;
+
         public List<ResourceData> Resources;
         public List<RecipeData> Recipes;
         public List<BuildingData> Buildings;
@@ -64,6 +67,9 @@ namespace GeoWar.Simulation
 
         // Askeri ürün: oyun başında stokta bulunmaz, yalnızca üretilince gelir.
         public bool StartsEmpty;
+
+        // Tane ile sayılan ürün (makine, silah, araç): miktarı QuantityBase ile çarpılmaz.
+        public bool Counted;
     }
 
     [Serializable]
@@ -88,9 +94,21 @@ namespace GeoWar.Simulation
     public sealed class BalanceData
     {
         public int SecondsPerDay;
+
+        public BalanceData Copy()
+        {
+            return (BalanceData)MemberwiseClone();
+        }
+
         public int MinCitySlots;
         public int MaxCitySlots;
         public long PopulationPerSlot;
+
+        // Kaynak arama: şehirde en çok kaç kaynak olabileceği, aramanın bedeli ve süresi.
+        public int MaxCityDeposits;
+        public long SurveyMoney;
+        public int SurveyDays;
+
         public int KombinaPermillePerLink;
         public int MaxFacilityLevel;
         public int ExperienceBaseDays;

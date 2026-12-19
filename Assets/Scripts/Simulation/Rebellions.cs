@@ -248,6 +248,7 @@ namespace GeoWar.Simulation
             MoveShareOfCountry(world, parent, rebel, city);
             world.CityOwner[city] = rebel;
             TaxCommands.CancelDecision(world, city);
+            world.CitySurveyDays[city] = 0;
             world.CityConcessionDays[city] = 0;
             world.CityStopDays[city] = balance.HandoverStopDays;
             world.Satisfaction[city] = Math.Min(world.Satisfaction[city], balance.HandoverSatisfactionPermille);

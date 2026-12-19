@@ -8,7 +8,7 @@ using UnityEngine;
 namespace GeoWar.Game
 {
     // Oyunun durumu: harita, ekonomi ve oyuncunun ülkesi. Arayüz durumu buradan okur, değişikliği buradan ister.
-    // Haritadaki her il bir şehirdir: il ve şehir indeksi aynıdır. Şehir nüfusları ve yataklar veriden gelir; başlangıç tesisleri şimdilik örnek veriyle üretilir.
+    // Haritadaki her il bir şehirdir: il ve şehir indeksi aynıdır. Şehir nüfusları, yataklar ve ülkelerin başlangıcı veriden gelir; dosyasında tesis yazmayan ülkenin tesisleri rastgele dağıtılır.
     public sealed class GameSession
     {
         private const string MapResource = "map_region";
@@ -17,12 +17,11 @@ namespace GeoWar.Game
         private const string PopulationResource = "population";
         private const string DepositResource = "deposits";
         private const string MilitaryResource = "military";
+        private const string InitialDataFolder = "InitialData";
         private const int PercentDivisor = 10;
         private const int WorldSeed = 1;
         private const int SampleFacilitiesPerCity = 2;
         private const int SampleMaxStartingLevel = 2;
-        private const long SampleStartingStockUnits = 5000;
-        private const long SampleStartingMoneyMilli = 500000000;
 
         public readonly MapData Map;
         public readonly EconomyDefinition Definition;
@@ -81,7 +80,7 @@ namespace GeoWar.Game
             get { return _clock.DayProgress(World); }
         }
 
-        private GameSession(MapData map, EconomyDefinition definition, MilitaryDefinition military, UiData ui, PopulationData population, DepositData deposits)
+        private GameSession(MapData map, EconomyDefinition definition, MilitaryDefinition military, UiData ui, PopulationData population, DepositData deposits, Dictionary<string, InitialCountryData> initialFiles)
         {
             Map = map;
             Definition = definition;
@@ -111,25 +110,23 @@ namespace GeoWar.Game
                 DepositPermille = DepositTable.ForCities(definition, deposits, map.Countries, map.ProvinceCountry, map.ProvinceIds, cityCount),
                 Seed = WorldSeed,
                 FacilitiesPerCity = SampleFacilitiesPerCity,
-                MaxStartingLevel = SampleMaxStartingLevel,
-                StartingStockUnits = SampleStartingStockUnits,
-                StartingMoney = SampleStartingMoneyMilli
+                MaxStartingLevel = SampleMaxStartingLevel
             });
             MarkCoastalCities();
 
             // Oyuncu pazarda yalnızca elle alıp satar, isyana kendisi cevap verir; AI ülkeleri otomatik devam eder.
             World.CountryManualTrade[Player] = true;
             World.CountryPlayerControlled[Player] = true;
-            UnitTemplateCommands.AddStarting(military, World, Player);
             _countryTitles = new string[World.CountryCount];
             _transportNames = MapTransportNames(definition, ui);
             ApplyCapitals();
+            InitialData.Apply(definition, military, World, map.Countries, map.ProvinceIds, InitialData.ForCountries(initialFiles, map.Countries));
             ApplyBordersAndWars();
 
             _startDate = new DateTime(ui.StartYear, ui.StartMonth, ui.StartDay);
             World.StartDate = _startDate;
             _moneyAtDayStart = World.Money[Player];
-            _clock = new SimulationClock(definition.Balance.SecondsPerDay) { Speed = 1 };
+            _clock = new SimulationClock(definition.Balance.SecondsPerDay, military) { Speed = 1 };
             RefreshDerived();
         }
 
@@ -139,8 +136,22 @@ namespace GeoWar.Game
             var definition = EconomyDefinition.Build(JsonUtility.FromJson<EconomyData>(Resources.Load<TextAsset>(EconomyResource).text));
             var population = JsonUtility.FromJson<PopulationData>(Resources.Load<TextAsset>(PopulationResource).text);
             var deposits = JsonUtility.FromJson<DepositData>(Resources.Load<TextAsset>(DepositResource).text);
-            var military = new MilitaryDefinition(JsonUtility.FromJson<MilitaryData>(Resources.Load<TextAsset>(MilitaryResource).text));
-            return new GameSession(map, definition, military, LoadUi(), population, deposits);
+            var military = new MilitaryDefinition(JsonUtility.FromJson<MilitaryData>(Resources.Load<TextAsset>(MilitaryResource).text), definition);
+            return new GameSession(map, definition, military, LoadUi(), population, deposits, LoadInitialFiles());
+        }
+
+        // Yazılmayan alan ilk değerinde kalsın diye hazır nesnenin üstüne okunur; FromJson eksik alanı sıfırlayabilir.
+        private static Dictionary<string, InitialCountryData> LoadInitialFiles()
+        {
+            var files = new Dictionary<string, InitialCountryData>(StringComparer.Ordinal);
+            foreach (TextAsset asset in Resources.LoadAll<TextAsset>(InitialDataFolder))
+            {
+                var data = new InitialCountryData();
+                JsonUtility.FromJsonOverwrite(asset.text, data);
+                files.Add(asset.name, data);
+            }
+
+            return files;
         }
 
         public static MapData LoadMap()
@@ -321,10 +332,75 @@ namespace GeoWar.Game
             return started;
         }
 
+        public SurveyBlock CheckSurvey(int city)
+        {
+            return SurveyCommands.CheckStart(Definition, World, Player, city);
+        }
+
+        public bool StartSurvey(int city)
+        {
+            return SurveyCommands.TryStart(Definition, World, Player, city);
+        }
+
         // Oyuncunun birlik şemaları; garnizon şeması da buradadır.
         public List<UnitTemplate> Templates
         {
             get { return World.CountryTemplates[Player]; }
+        }
+
+        // Oyuncunun kurulmuş birlikleri, kuruluş sırasıyla.
+        public List<MilitaryUnit> Units
+        {
+            get { return World.CountryUnits[Player]; }
+        }
+
+        public int UnitCount(int template)
+        {
+            return UnitCommands.CountOf(World, Player, template);
+        }
+
+        // "1. Zırhlı Tugayı"
+        public string UnitTitle(MilitaryUnit unit)
+        {
+            return unit.Number + ". " + UnitName(unit.Template);
+        }
+
+        public UnitBlock CheckRaise(int template, int city, int count)
+        {
+            return UnitCommands.CheckRaise(Military, World, Player, template, city, count);
+        }
+
+        public bool RaiseUnits(int template, int city, int count)
+        {
+            return UnitCommands.TryRaise(Military, World, Player, template, city, count);
+        }
+
+        // Oyuncunun yoldaki birlik grupları.
+        public List<UnitMarch> Marches
+        {
+            get { return World.CountryMarches[Player]; }
+        }
+
+        public MarchPlan PlanMarch(List<MilitaryUnit> units, int city)
+        {
+            return UnitMarchCommands.Plan(Military, World, Player, units, city);
+        }
+
+        public bool StartMarch(List<MilitaryUnit> units, int city)
+        {
+            return UnitMarchCommands.TryStart(Military, World, Player, units, city);
+        }
+
+        public List<int> PlayerCitiesByPopulation()
+        {
+            var cities = new List<int>();
+            for (int i = World.CountryCityStart[Player]; i < World.CountryCityStart[Player + 1]; i++)
+            {
+                cities.Add(World.CountryCities[i]);
+            }
+
+            cities.Sort((a, b) => World.Population[a] != World.Population[b] ? World.Population[b].CompareTo(World.Population[a]) : a.CompareTo(b));
+            return cities;
         }
 
         public int PlayerCityCount
@@ -640,7 +716,15 @@ namespace GeoWar.Game
         private void ApplyBordersAndWars()
         {
             MapRoutes.CityNeighbors(Map, World.CityCount, out int[] start, out int[] neighbors);
-            CityOwnership.SetCityNeighbors(World, start, neighbors);
+            var lat = new double[World.CityCount];
+            var lon = new double[World.CityCount];
+            for (int city = 0; city < World.CityCount; city++)
+            {
+                lat[city] = Map.CenterY[city] / MapLayout.LatScale;
+                lon[city] = Map.CenterX[city] / MapLayout.LonScale;
+            }
+
+            CityOwnership.SetCityNeighbors(World, start, neighbors, CountryDistances.NeighborKm(start, neighbors, lat, lon));
             CityOwnership.RebuildLandNeighbors(World);
             for (int country = 0; country < Relations.Length; country++)
             {

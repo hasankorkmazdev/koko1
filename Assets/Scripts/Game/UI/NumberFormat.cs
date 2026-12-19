@@ -76,6 +76,15 @@ namespace GeoWar.Game
                 : sign + WithDecimals(size / (unit / 100), 100);
         }
 
+        // Reçetedeki günlük miktar: küçükse ondalıkla, binin üstündeyse kısaltılmadan yazar (0,2 / 66,6 / 2.000).
+        public static string Daily(long milli)
+        {
+            const long unit = 1000;
+            const long groupedFrom = 1000;
+            long whole = milli / unit;
+            return whole >= groupedFrom ? Grouped(whole) : Amount(milli);
+        }
+
         // Günlük değişim: işaretiyle yazılır, artı da görünür.
         public static string SignedAmount(long milli)
         {

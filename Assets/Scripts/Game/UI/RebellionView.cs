@@ -78,7 +78,7 @@ namespace GeoWar.Game
             _aid = AddOption("Yardım paketi", () => Answer(RebellionResponse.Aid));
 
             Option military = AddOption("Askeri bastırma", UiBuilder.NoAction);
-            military.Description.text = "Ordu kurulunca açılır.";
+            military.Description.text = "Daha sonra eklenecek.";
             ShowEnabled(military, false);
         }
 

@@ -7,15 +7,18 @@ namespace GeoWar.Simulation
     public sealed class SimulationClock
     {
         private readonly float _secondsPerDay;
+        private readonly MilitaryDefinition _military;
         private float _countryBudget;
         private int _nextCountry;
 
         // 0 oyun durur; 1, 2 ve 3 oyun hızıdır.
         public int Speed;
 
-        public SimulationClock(float secondsPerDay)
+        // Askeri veri verilmezse birlikler işlenmez; yalnızca ekonomiyi ölçen testler böyle kurar.
+        public SimulationClock(float secondsPerDay, MilitaryDefinition military = null)
         {
             _secondsPerDay = secondsPerDay;
+            _military = military;
         }
 
         // Biten gün sayısını döndürür.
@@ -36,6 +39,11 @@ namespace GeoWar.Simulation
                 if (_nextCountry == world.CountryCount)
                 {
                     EconomySimulator.FinishDay(definition, world);
+                    if (_military != null)
+                    {
+                        UnitCommands.AdvanceDay(_military, world);
+                    }
+
                     _nextCountry = 0;
                     finishedDays++;
                 }

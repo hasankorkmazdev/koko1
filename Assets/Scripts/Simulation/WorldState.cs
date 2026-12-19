@@ -120,6 +120,12 @@ namespace GeoWar.Simulation
         // Ülkenin birlik şemaları; garnizon şeması da buradadır. Günlük hesapta okunmaz.
         public readonly List<UnitTemplate>[] CountryTemplates;
 
+        // Ülkenin kurulmuş birlikleri, kuruluş sırasıyla.
+        public readonly List<MilitaryUnit>[] CountryUnits;
+
+        // Ülkenin yoldaki birlik grupları, yola çıkış sırasıyla.
+        public readonly List<UnitMarch>[] CountryMarches;
+
         // Şehirler
         public readonly long[] Population;
         public readonly int[] Satisfaction;
@@ -142,11 +148,17 @@ namespace GeoWar.Simulation
         public int[] CityNeighborStart;
         public int[] CityNeighbors;
 
+        // Aynı sırayla, komşunun merkezine km.
+        public int[] CityNeighborKm;
+
         // Sayaçlar gün olarak tutulur: isyanın kalan süresi, taviz süresi, yeniden isyan etmeyeceği süre, el değiştirince üretimsiz süre.
         public readonly int[] CityRebellionDays;
         public readonly int[] CityConcessionDays;
         public readonly int[] CityCalmDays;
         public readonly int[] CityStopDays;
+
+        // Süren kaynak aramasının kalan günü; arama yoksa sıfırdır.
+        public readonly int[] CitySurveyDays;
 
         // Şehrin isyandaki komşu sayısı; memnuniyet hedefini düşürür.
         public readonly int[] CityRebelNeighbors;
@@ -208,14 +220,18 @@ namespace GeoWar.Simulation
             CountryCitiesLost = new int[countryCount];
             CountryLastLostCity = new int[countryCount];
             CountryTemplates = new List<UnitTemplate>[countryCount];
+            CountryUnits = new List<MilitaryUnit>[countryCount];
+            CountryMarches = new List<UnitMarch>[countryCount];
             CityOwner = new int[cityCount];
             CityTaxPercent = new int[cityCount];
             CityNextTaxPercent = new int[cityCount];
             CityNeighborStart = new int[cityCount + 1];
             CityNeighbors = new int[0];
+            CityNeighborKm = new int[0];
             CityRebellionDays = new int[cityCount];
             CityConcessionDays = new int[cityCount];
             CityCalmDays = new int[cityCount];
+            CitySurveyDays = new int[cityCount];
             CityStopDays = new int[cityCount];
             CityRebelNeighbors = new int[cityCount];
             Money = new long[countryCount];
@@ -293,6 +309,8 @@ namespace GeoWar.Simulation
                 CountryCapital[country] = NoCity;
                 CountryLastLostCity[country] = NoCity;
                 CountryTemplates[country] = new List<UnitTemplate>();
+                CountryUnits[country] = new List<MilitaryUnit>();
+                CountryMarches[country] = new List<UnitMarch>();
             }
 
             // Mesafe verilene kadar sıra ülke sırasıdır.
@@ -344,6 +362,7 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CityConcessionDays);
             hash = Mix(hash, CityCalmDays);
             hash = Mix(hash, CityStopDays);
+            hash = Mix(hash, CitySurveyDays);
 
             for (int slot = 0; slot < FacilityCount; slot++)
             {
@@ -360,6 +379,29 @@ namespace GeoWar.Simulation
                 {
                     hash = (hash ^ (ulong)template.Type) * FnvPrime;
                     hash = Mix(hash, template.Counts);
+                }
+            }
+
+            foreach (List<MilitaryUnit> units in CountryUnits)
+            {
+                foreach (MilitaryUnit unit in units)
+                {
+                    hash = (hash ^ (ulong)unit.Number) * FnvPrime;
+                    hash = (hash ^ (ulong)unit.City) * FnvPrime;
+                    hash = (hash ^ (ulong)unit.TrainingDays) * FnvPrime;
+                    hash = Mix(hash, unit.Equipment);
+                }
+            }
+
+            foreach (List<UnitMarch> marches in CountryMarches)
+            {
+                foreach (UnitMarch march in marches)
+                {
+                    hash = Mix(hash, march.Route);
+                    hash = (hash ^ (ulong)march.Leg) * FnvPrime;
+                    hash = (hash ^ (ulong)march.LegKm) * FnvPrime;
+                    hash = (hash ^ (ulong)march.KmPerDay) * FnvPrime;
+                    hash = (hash ^ (ulong)march.Units.Count) * FnvPrime;
                 }
             }
 

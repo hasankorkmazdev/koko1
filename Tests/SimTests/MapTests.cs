@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using GeoWar.Game;
 using GeoWar.Map;
+using GeoWar.Simulation;
 using GeoWar.Tools;
 
 namespace GeoWar.Tests
@@ -183,6 +184,7 @@ namespace GeoWar.Tests
             NewCountriesArePlacedRight(check, map);
             CountryBordersComeFromTheMap(check, map);
             CityNeighborsComeFromTheMap(check, map);
+            UnitsFindRealRoads(check, map);
             CountriesHaveDifferentColors(check, map);
             check("harita: kıyı kenarları var", map.CoastLines.Length > 0 && map.CoastLines.Length % 2 == 0);
             check("harita: kıyı il sınırlarından az", map.CoastLines.Length < (map.ProvinceBorderLines.Length + map.CountryBorderLines.Length) * 4);
@@ -543,6 +545,42 @@ namespace GeoWar.Tests
             check("komşuluk: Ankara ile Kırıkkale komşu", IsAnkaraNeighbor("TR-71"));
             check("komşuluk: Ankara ile Konya komşu", IsAnkaraNeighbor("TR-42"));
             check("komşuluk: Ankara ile İstanbul komşu değil", !IsAnkaraNeighbor("TR-34"));
+        }
+
+        private static void UnitsFindRealRoads(Action<string, bool> check, MapData map)
+        {
+            int cityCount = CityCount(map);
+            MapRoutes.CityNeighbors(map, cityCount, out int[] start, out int[] cities);
+            var lat = new double[cityCount];
+            var lon = new double[cityCount];
+            var world = new WorldState(map.Countries.Length, cityCount, 0, 1);
+            for (int city = 0; city < cityCount; city++)
+            {
+                lat[city] = map.CenterY[city] / LatScale;
+                lon[city] = map.CenterX[city] / LonScale;
+                world.CityOwner[city] = map.ProvinceCountry[city];
+            }
+
+            CityOwnership.RebuildCountryLists(world);
+            CityOwnership.SetCityNeighbors(world, start, cities, CountryDistances.NeighborKm(start, cities, lat, lon));
+
+            int turkey = Array.IndexOf(map.Countries, "TR");
+            int[] Road(string from, string to)
+            {
+                return UnitRoutes.Find(world, turkey, Array.IndexOf(map.ProvinceIds, from), Array.IndexOf(map.ProvinceIds, to));
+            }
+
+            int[] konya = Road("TR-06", "TR-42");
+            check("yol: Ankara'dan Konya'ya doğrudan gidilir", konya.Length == 2 && UnitRoutes.Km(world, konya) > 150 && UnitRoutes.Km(world, konya) < 300);
+            int[] van = Road("TR-34", "TR-65");
+            check("yol: İstanbul'dan Van'a gidilir", UnitRoutes.Km(world, van) > 1150 && UnitRoutes.Km(world, van) < 1600);
+            int city81 = 0;
+            for (int city = 0; city < cityCount; city++)
+            {
+                city81 += world.CityOwner[city] == turkey && UnitRoutes.Find(world, turkey, Array.IndexOf(map.ProvinceIds, "TR-06"), city) != null ? 1 : 0;
+            }
+
+            check("yol: Ankara'dan Türkiye'nin her iline gidilir", city81 == 81);
         }
 
         // Hiçbir iki ülkenin rengi birbirine yakın olmaz. Fark, gözün algısına yakın olan Lab renk uzayında ölçülür.

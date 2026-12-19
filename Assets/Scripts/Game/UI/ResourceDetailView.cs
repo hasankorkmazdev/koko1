@@ -13,7 +13,6 @@ namespace GeoWar.Game
         private const string ListSeparator = ", ";
         private const string NoteSeparator = " · ";
         private const string InputSeparator = " + ";
-        private const int OneDay = 1;
         private const int NoResource = -1;
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
@@ -159,21 +158,20 @@ namespace GeoWar.Game
             return text.ToString();
         }
 
-        // "Çelik fabrikası: 3 demir + 2 kömür + 1 krom → 3 çelik, 1 gün" veya "Altın madeni: 5 günde 1 altın".
+        // "Çelik fabrikası: günde 300 demir + 200 kömür + 100 krom → 300 çelik" veya "Altın madeni: günde 20 altın".
         private void AppendRecipe(StringBuilder text, int recipe)
         {
             EconomyDefinition definition = _session.Definition;
-            text.Append(_session.BuildingViews[definition.RecipeBuilding[recipe]].Name).Append(": ");
+            text.Append(_session.BuildingViews[definition.RecipeBuilding[recipe]].Name).Append(": günde ");
 
             int output = ProductionReport.FindOutput(definition, recipe, _resource);
-            string made = NumberFormat.Milli(definition.OutputMilliPerCycle[output]) + " " + NumberFormat.Lower(_session.ResourceViews[_resource].Name);
-            int days = definition.RecipeDays[recipe];
+            string made = NumberFormat.Daily(definition.OutputMilliPerDay[output]) + " " + NumberFormat.Lower(_session.ResourceViews[_resource].Name);
             int inputStart = definition.InputStart[recipe];
             int inputEnd = definition.InputStart[recipe + 1];
 
             if (inputStart == inputEnd)
             {
-                text.Append(days == OneDay ? "günde " : days + " günde ").Append(made);
+                text.Append(made);
                 return;
             }
 
@@ -184,11 +182,11 @@ namespace GeoWar.Game
                     text.Append(InputSeparator);
                 }
 
-                text.Append(NumberFormat.Milli(definition.InputMilliPerCycle[input])).Append(' ');
+                text.Append(NumberFormat.Daily(definition.InputMilliPerDay[input])).Append(' ');
                 text.Append(NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
             }
 
-            text.Append(" → ").Append(made).Append(", ").Append(days).Append(" gün");
+            text.Append(" → ").Append(made);
         }
 
         private void RefreshUses()

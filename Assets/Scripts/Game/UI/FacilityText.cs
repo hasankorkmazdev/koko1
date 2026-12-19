@@ -16,7 +16,6 @@ namespace GeoWar.Game
     public sealed class FacilityText
     {
         private const int FullPercent = 100;
-        private const int OneDay = 1;
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
         private static readonly Color Steel = UiColors.Hex("#9FBCC7");
@@ -54,24 +53,22 @@ namespace GeoWar.Game
                 return _session.BuildingViews[building].Produces;
             }
 
-            int days = definition.RecipeDays[recipe];
-            string amount = CycleAmount(recipe, level, depositPermille);
-            string text = days == OneDay ? "Günde " + amount : days + " günde " + amount;
+            string text = "Günde " + DailyAmount(recipe, level, depositPermille);
             return definition.Kinds[recipe] == RecipeKind.Energy ? text + " enerji" : text;
         }
 
-        // Bir üretim turunda çıkan miktar; tur uzunluğunu RateCaption yazar.
-        public string CycleAmount(int recipe, int level, int depositPermille)
+        // Bir günde çıkan miktar: 5 günde 1 tank "0,2" yazar.
+        public string DailyAmount(int recipe, int level, int depositPermille)
         {
             EconomyDefinition definition = _session.Definition;
             int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
             long amountMilli = definition.Kinds[recipe] == RecipeKind.Energy
-                ? definition.EnergyMilliPerCycle[recipe]
-                : definition.OutputMilliPerCycle[definition.OutputStart[recipe]];
-            return NumberFormat.Milli(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
+                ? definition.EnergyMilliPerDay[recipe]
+                : definition.OutputMilliPerDay[definition.OutputStart[recipe]];
+            return NumberFormat.Daily(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
         }
 
-        // Bir üretim turunda harcanan girdiler, ör. "6 çelik + 4 yedek parça".
+        // Bir günde harcanan girdiler, ör. "200 çelik + 40 titanyum".
         public string InputAmounts(int recipe, int level)
         {
             EconomyDefinition definition = _session.Definition;
@@ -79,7 +76,7 @@ namespace GeoWar.Game
             var parts = new List<string>();
             for (int input = definition.InputStart[recipe]; input < definition.InputStart[recipe + 1]; input++)
             {
-                string amount = NumberFormat.Milli(definition.InputMilliPerCycle[input] * speed / EconomyDefinition.Permille);
+                string amount = NumberFormat.Daily(definition.InputMilliPerDay[input] * speed / EconomyDefinition.Permille);
                 parts.Add(amount + " " + NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
             }
 
@@ -88,10 +85,7 @@ namespace GeoWar.Game
 
         public string RateCaption(int recipe)
         {
-            EconomyDefinition definition = _session.Definition;
-            int days = definition.RecipeDays[recipe];
-            string period = days == OneDay ? "Günlük " : days + " günlük ";
-            return period + (definition.Kinds[recipe] == RecipeKind.Energy ? "enerji" : "üretim");
+            return _session.Definition.Kinds[recipe] == RecipeKind.Energy ? "Günlük enerji" : "Günlük üretim";
         }
 
         public string Owner(int slot)

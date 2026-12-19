@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
-    // Assets/Data/Resources/military.json dosyasının karşılığı: birlik parçaları ve hazır şemalar. Kurallar docs/MILITARY.md dosyasındadır.
+    // Assets/Data/Resources/military.json dosyasının karşılığı: birlik parçaları ve türleri. Kurallar docs/MILITARY.md dosyasındadır.
     [Serializable]
     public sealed class MilitaryData
     {
@@ -12,11 +12,14 @@ namespace GeoWar.Simulation
 
         // Duran birlik, hareket halindeki yakıtın bu kadarını harcar.
         public int IdleFuelPermille;
+
+        // Yeni kurulan birliğin eğitim süresi ve bir seferde kurulabilecek en çok birlik.
+        public int TrainingDays;
+        public int MaxUnitsPerOrder;
         public List<UnitPartData> Parts;
 
         // Yeni şema ekranı bu değerlerle açılır.
         public UnitTemplateData NewTemplate;
-        public List<UnitTemplateData> StartingTemplates;
     }
 
     // Şemaya konan bir asker veya araç. Skorlar ve günlük ihtiyaçlar tek parça içindir, binde birimle yazılır.
@@ -33,6 +36,9 @@ namespace GeoWar.Simulation
         public int AmmoMilli;
         public int Step;
         public int Max;
+
+        // Birlik kurulurken şehrin nüfusundan düşen kişi.
+        public int People;
 
         // Parçanın birlik kurulurken genel stoktan istediği ürünler; anahtarlar economy.json kaynaklarıdır.
         public List<UnitPartAmount> Equipment;

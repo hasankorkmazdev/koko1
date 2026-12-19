@@ -16,8 +16,6 @@ namespace GeoWar.Game
         private const float StrokeBold = 2.4f;
         private const float StrokeItem = 1.8f;
         private const float StrokeCost = 2f;
-        private const string DefaultTab = "industry";
-        private const string ExtractionTab = "extract";
         private const string BuildIcon = "factory";
         private const string NoCost = "—";
         private const int FirstLevel = 1;
@@ -43,8 +41,7 @@ namespace GeoWar.Game
         private readonly Label _detailName;
         private readonly Label _detailDays;
         private readonly VisualElement _products;
-        private readonly RecipeLine _produces;
-        private readonly RecipeLine _inputs;
+        private readonly RecipeLine _flow;
         private readonly Label _detailNote;
         private readonly Label _detailKombina;
         private readonly Label[] _costValues;
@@ -64,7 +61,7 @@ namespace GeoWar.Game
         private int _recipe = WorldState.NoRecipe;
         private readonly List<MetalPanel> _productViews = new List<MetalPanel>();
 
-        // Üretir ve Girdi satırlarının gösterdiği tesis: reçete değişmez, satırlar yalnızca seçim değişince kurulur.
+        // Üretim satırının gösterdiği tesis: reçete değişmez, satır yalnızca seçim veya şehir değişince kurulur.
         private int _recipeBuilding = WorldState.NoBuilding;
 
         public BuilderView(VisualElement frame, GameSession session, FacilityText text, Action<int> built, Action changed)
@@ -115,8 +112,7 @@ namespace GeoWar.Game
             _detailName = UiBuilder.Text(nameRow, "", "gw-builder-name", "gw-f-oswald-700");
             _detailDays = UiBuilder.Text(nameRow, "", "gw-builder-days", "gw-f-700");
             _products = UiBuilder.Passive(footer, "gw-builder-products");
-            _produces = new RecipeLine(footer, session, "Üretir:", UiColors.Text);
-            _inputs = new RecipeLine(footer, session, "Girdi:", Muted);
+            _flow = new RecipeLine(footer, session, text);
             _detailNote = UiBuilder.Text(footer, "", "gw-builder-line", "gw-muted");
             _detailKombina = UiBuilder.Text(footer, "", "gw-builder-kombina", "gw-f-600");
 
@@ -150,8 +146,9 @@ namespace GeoWar.Game
         {
             _city = city;
             _root.style.display = DisplayStyle.Flex;
-            _tab = FindTab(DefaultTab);
+            _tab = 0;
             _picked = -1;
+            _recipeBuilding = WorldState.NoBuilding;
             BuildItems();
             Refresh();
         }
@@ -189,19 +186,6 @@ namespace GeoWar.Game
             return UiBuilder.Text(valueRow, "", "gw-cost-value", "gw-f-700");
         }
 
-        private int FindTab(string key)
-        {
-            for (int i = 0; i < _session.Ui.Tabs.Count; i++)
-            {
-                if (_session.Ui.Tabs[i].Key == key)
-                {
-                    return i;
-                }
-            }
-
-            return 0;
-        }
-
         private void SelectTab(int tab)
         {
             _tab = tab;
@@ -216,48 +200,60 @@ namespace GeoWar.Game
             _itemViews.Clear();
             _itemBuildings.Clear();
 
-            EconomyDefinition definition = _session.Definition;
-            string tabKey = _session.Ui.Tabs[_tab].Key;
-            bool isExtraction = tabKey == ExtractionTab;
-
-            VisualElement row = null;
-            for (int building = 0; building < definition.BuildingCount; building++)
+            foreach (BuildGroupViewData group in _session.Ui.Tabs[_tab].Groups)
             {
-                if (definition.BuildingTabs[building] != tabKey)
-                {
-                    continue;
-                }
-
-                // Çıkarma sekmesinde sadece şehirde bulunan kaynakların tesisi görünür.
-                if (isExtraction && !FacilityCommands.HasDeposit(_session.World, _city, building))
-                {
-                    continue;
-                }
-
-                if (_itemViews.Count % ItemsPerRow == 0)
-                {
-                    row = UiBuilder.Passive(_items.contentContainer, "gw-builder-row");
-                }
-
-                AddItem(row, building);
-            }
-
-            FillLastRow(row);
-
-            if (isExtraction)
-            {
-                UiBuilder.Text(_items.contentContainer, "Yeni çıkarma tesisi için önce şehirde kaynak ara.", "gw-builder-hint");
+                BuildGroup(group);
             }
 
             _picked = FirstOpenItem();
         }
 
-        private void AddItem(VisualElement row, int building)
+        // Her grup yeni satırdan başlar: başlık, altında üçerli tesis kartları.
+        private void BuildGroup(BuildGroupViewData group)
+        {
+            if (!string.IsNullOrEmpty(group.Label))
+            {
+                VisualElement heading = UiBuilder.Passive(_items.contentContainer, "gw-builder-group");
+                UiBuilder.Text(heading, group.Label, "gw-builder-group-name", "gw-f-oswald-600");
+                UiBuilder.Text(heading, group.Hint, "gw-builder-hint");
+            }
+
+            EconomyDefinition definition = _session.Definition;
+            VisualElement row = null;
+            int count = 0;
+            for (int building = 0; building < definition.BuildingCount; building++)
+            {
+                // Maden ve kuyu yalnızca kaynağı bulunan şehirde görünür.
+                if (definition.BuildingTabs[building] != group.Key
+                    || (FacilityCommands.IsExtraction(definition, building) && !FacilityCommands.HasDeposit(_session.World, _city, building)))
+                {
+                    continue;
+                }
+
+                int column = count % ItemsPerRow;
+                if (column == 0)
+                {
+                    row = UiBuilder.Passive(_items.contentContainer, "gw-builder-row");
+                }
+
+                AddItem(row, building, column);
+                count++;
+            }
+
+            FillLastRow(row, count);
+        }
+
+        private string GroupNote(string key)
+        {
+            return _session.Ui.Tabs[_tab].Groups.Find(group => group.Key == key).Note;
+        }
+
+        private void AddItem(VisualElement row, int building, int column)
         {
             int current = building;
             MetalPanel item = new MetalPanel().WithClick(() => PickItem(current));
             item.AddToClassList("gw-builder-item");
-            item.style.marginLeft = _itemViews.Count % ItemsPerRow == 0 ? 0f : ItemGap;
+            item.style.marginLeft = column == 0 ? 0f : ItemGap;
             row.Add(item);
 
             BuildBlock block = FacilityCommands.CheckPlacement(_session.Definition, _session.World, _city, building);
@@ -281,14 +277,14 @@ namespace GeoWar.Game
             _itemBuildings.Add(building);
         }
 
-        private void FillLastRow(VisualElement row)
+        private static void FillLastRow(VisualElement row, int count)
         {
             if (row == null)
             {
                 return;
             }
 
-            int remainder = _itemViews.Count % ItemsPerRow;
+            int remainder = count % ItemsPerRow;
             for (int i = remainder == 0 ? ItemsPerRow : remainder; i < ItemsPerRow; i++)
             {
                 VisualElement spacer = UiBuilder.Passive(row, "gw-builder-item-spacer");
@@ -352,11 +348,11 @@ namespace GeoWar.Game
             BuildingViewData view = _session.BuildingViews[_picked];
 
             _detailName.text = view.Name;
-            int days = definition.BuildingDays[_picked];
+            int days = OrderCosts.BuildDays(definition, world, _city, _picked);
             _detailDays.text = days > 0 ? days + " gün" : "";
             RefreshRecipe(view);
 
-            string note = !string.IsNullOrEmpty(view.Note) ? view.Note : _session.Ui.Tabs[_tab].Note;
+            string note = !string.IsNullOrEmpty(view.Note) ? view.Note : GroupNote(definition.BuildingTabs[_picked]);
             _detailNote.text = note;
             _detailNote.style.display = string.IsNullOrEmpty(note) ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -390,24 +386,24 @@ namespace GeoWar.Game
             BuildProducts();
             if (definition.HasProductChoice(_picked))
             {
-                _produces.Hide();
                 PickProduct(_recipe);
-                return;
             }
-
-            if (string.IsNullOrEmpty(view.Produces))
+            else if (_recipe == WorldState.NoRecipe)
             {
-                _produces.ShowResources(definition.BuildingOutputResources(_picked));
+                _flow.ShowText(view.ProducesIcon, view.Produces);
             }
             else
             {
-                _produces.ShowText(view.ProducesFrom, view.ProducesIcon, view.Produces);
+                ShowFlow();
             }
-
-            _inputs.ShowResources(definition.BuildingInputResources(_picked));
         }
 
-        // Birden çok ürünü olan tesiste "Üretir" satırının yerini dokunulan ürün düğmeleri alır.
+        private void ShowFlow()
+        {
+            _flow.ShowRecipe(_picked, _recipe, FacilityCommands.DepositPermille(_session.World, _city, _picked));
+        }
+
+        // Birden çok ürünü olan tesiste üretim satırının üstünde ürün düğmeleri durur.
         private void BuildProducts()
         {
             _products.Clear();
@@ -442,7 +438,7 @@ namespace GeoWar.Game
             UiBuilder.Text(product, _text.RateAmount(_picked, recipe, FirstLevel), "gw-stat-caption");
         }
 
-        // Girdi satırı yalnızca seçili ürünün girdilerini gösterir.
+        // Üretim satırı seçili ürününkidir.
         private void PickProduct(int recipe)
         {
             _recipe = recipe;
@@ -456,7 +452,7 @@ namespace GeoWar.Game
                 UiBuilder.SetBorder(_productViews[i], selected ? SelectedBorder : ItemBorder);
             }
 
-            _inputs.ShowResources(definition.RecipeInputResources(recipe));
+            ShowFlow();
         }
 
         private void ShowNothingToBuild()
@@ -465,8 +461,7 @@ namespace GeoWar.Game
             _detailName.text = "Kurulacak tesis yok";
             _detailDays.text = "";
             _recipeBuilding = WorldState.NoBuilding;
-            _produces.Hide();
-            _inputs.Hide();
+            _flow.Hide();
             _detailNote.text = "Bu şehirde bilinen kaynak yok.";
             _detailNote.style.display = DisplayStyle.Flex;
             _detailKombina.text = "";
@@ -517,7 +512,7 @@ namespace GeoWar.Game
             EconomyDefinition definition = _session.Definition;
             WorldState world = _session.World;
 
-            long money = definition.BuildingMoneyMilli[_picked];
+            long money = OrderCosts.BuildMoneyMilli(definition, world, _city, _picked);
             _costValues[0].text = money > 0 ? NumberFormat.Compact(money / EconomyDefinition.MilliPerUnit) : NoCost;
             _costValues[0].style.color = money > world.Money[_session.Player] ? UiColors.Warn : UiColors.Text;
 
@@ -541,7 +536,7 @@ namespace GeoWar.Game
             {
                 if (definition.BuildingMaterialResource[i] == resource)
                 {
-                    return definition.BuildingMaterialMilli[i];
+                    return OrderCosts.BuildMaterialMilli(definition, _session.World, _city, i);
                 }
             }
 
@@ -592,47 +587,63 @@ namespace GeoWar.Game
         }
     }
 
-    // Tesis Kur'daki "Üretir" ve "Girdi" bölümü: başlık ve yanında alt alta ikonlu kaynaklar.
+    // Tesis Kur'da üretimin tek satırlık akışı, soldan sağa: "x300 Demir + x200 Kömür + x100 Krom → x300 Çelik / gün".
+    // Miktarlar reçeteden gelir; günlüktür ve birinci seviyenindir.
     public sealed class RecipeLine
     {
         private const float IconStroke = 2f;
-        private const string SourceArrow = "→";
+        private const int FirstLevel = 1;
+        private const string InputSeparator = "+";
+        private const string Arrow = "→";
 
         private readonly GameSession _session;
-        private readonly Color _textColor;
+        private readonly FacilityText _text;
         private readonly VisualElement _root;
-        private readonly VisualElement _items;
 
-        public RecipeLine(VisualElement parent, GameSession session, string caption, Color textColor)
+        public RecipeLine(VisualElement parent, GameSession session, FacilityText text)
         {
             _session = session;
-            _textColor = textColor;
-            _root = UiBuilder.Passive(parent, "gw-builder-recipe");
-            Label captionLabel = UiBuilder.Text(_root, caption, "gw-builder-recipe-caption");
-            captionLabel.style.color = textColor;
-            _items = UiBuilder.Passive(_root, "gw-builder-recipe-items");
+            _text = text;
+            _root = UiBuilder.Passive(parent, "gw-builder-flow");
         }
 
-        // Liste boşsa satır görünmez: girdisiz tesiste "Girdi" yazmaz.
-        public void ShowResources(List<int> resources)
+        // Madenin üretimi şehirdeki yatağın yoğunluğuna bağlıdır.
+        public void ShowRecipe(int building, int recipe, int depositPermille)
         {
-            _items.Clear();
-            foreach (int resource in resources)
+            _root.Clear();
+            EconomyDefinition definition = _session.Definition;
+            int first = definition.InputStart[recipe];
+            int end = definition.InputStart[recipe + 1];
+            for (int input = first; input < end; input++)
             {
-                ResourceViewData view = _session.ResourceViews[resource];
-                AddItem(_session.Icons.CreateResourceIcon(view, IconStroke), view.Name);
+                ResourceViewData view = _session.ResourceViews[definition.InputResource[input]];
+                AddItem(
+                    input > first ? InputSeparator : null,
+                    _session.Icons.CreateResourceIcon(view, IconStroke),
+                    NumberFormat.Daily(definition.InputMilliPerDay[input]),
+                    view.Name);
             }
 
-            _root.style.display = resources.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            int product = _text.ProductResource(recipe);
+            bool isEnergy = product == FacilityText.NoResource;
+            VisualElement icon = isEnergy
+                ? CreateIcon(_session.BuildingViews[building].ProducesIcon)
+                : _session.Icons.CreateResourceIcon(_session.ResourceViews[product], IconStroke);
+            VisualElement made = AddItem(
+                end > first ? Arrow : null,
+                icon,
+                _text.DailyAmount(recipe, FirstLevel, depositPermille),
+                isEnergy ? "Enerji" : _session.ResourceViews[product].Name);
+
+            UiBuilder.Text(made, "/ gün", "gw-builder-flow-sign");
+            _root.style.display = DisplayStyle.Flex;
         }
 
-        // Ürünü kaynak olmayan tesis: enerji, sevkiyat veya henüz tasarlanmamış. İkon verilmemişse yalnızca yazı durur.
-        // Harcanan yakıt simgeden önce yazılır; simge üretilenin yanında kalır.
-        public void ShowText(string from, string iconKey, string text)
+        // Reçetesi olmayan tesis: sevkiyat veya henüz tasarlanmamış. Simge verilmemişse yalnızca yazı durur.
+        public void ShowText(string iconKey, string text)
         {
-            _items.Clear();
-            bool hasIcon = !string.IsNullOrEmpty(iconKey);
-            AddItem(hasIcon ? new IconElement(_session.Icons.Get(iconKey), UiColors.Gold, IconStroke) : null, text, from);
+            _root.Clear();
+            AddItem(null, string.IsNullOrEmpty(iconKey) ? null : CreateIcon(iconKey), null, text);
             _root.style.display = DisplayStyle.Flex;
         }
 
@@ -641,30 +652,33 @@ namespace GeoWar.Game
             _root.style.display = DisplayStyle.None;
         }
 
-        private void AddItem(VisualElement icon, string text, string from = null)
+        private VisualElement CreateIcon(string key)
         {
-            VisualElement item = UiBuilder.Passive(_items, "gw-builder-recipe-item");
-            if (!string.IsNullOrEmpty(from))
+            return new IconElement(_session.Icons.Get(key), UiColors.Gold, IconStroke);
+        }
+
+        // İşaret kaynağın parçasıdır: satır sığmazsa ok veya artı, kaynağıyla birlikte alta iner.
+        private VisualElement AddItem(string sign, VisualElement icon, string amount, string name)
+        {
+            VisualElement item = UiBuilder.Passive(_root, "gw-builder-flow-item");
+            if (sign != null)
             {
-                // Ok yedek yazı tipinden gelir ve satırı aşağı iter; ayrı durunca yazıların hizası bozulmaz.
-                AddText(item, from).AddToClassList("gw-builder-recipe-from");
-                AddText(item, SourceArrow).AddToClassList("gw-builder-recipe-from");
+                UiBuilder.Text(item, sign, "gw-builder-flow-sign");
             }
 
             if (icon != null)
             {
-                icon.AddToClassList("gw-builder-recipe-icon");
+                icon.AddToClassList("gw-builder-flow-icon");
                 item.Add(icon);
             }
 
-            AddText(item, text);
-        }
+            if (amount != null)
+            {
+                UiBuilder.Text(item, "x" + amount, "gw-builder-flow-amount", "gw-f-700");
+            }
 
-        private Label AddText(VisualElement item, string text)
-        {
-            Label label = UiBuilder.Text(item, text, "gw-builder-recipe-name");
-            label.style.color = _textColor;
-            return label;
+            UiBuilder.Text(item, name, "gw-builder-flow-name");
+            return item;
         }
     }
 }

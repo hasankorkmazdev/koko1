@@ -10,21 +10,11 @@ namespace GeoWar.Game
     {
         public const int NewTemplate = -1;
 
-        private const string MinusSign = "−";
-        private const string PlusSign = "+";
         private const string AmmoKey = "ammunition";
-        private const int EquipmentPerRow = 2;
         private const int IconsPerRow = 4;
         private const string FoodKey = "food";
         private const string FuelKey = "fuel";
         private const string EmptyNameClass = "gw-template-name-empty";
-        private const string UnusedEquipmentClass = "gw-template-equipment-unused";
-        private const float StrokeIcon = 1.6f;
-        private const float StrokeArrow = 2.5f;
-
-        private static readonly Color Muted = UiColors.Hex("#B5AE92");
-        private static readonly Color CellBorder = UiColors.Hex("#3A392A");
-        private static readonly Color SelectedFill = UiColors.Hex("#3A3826");
 
         private sealed class PartRow
         {
@@ -61,16 +51,13 @@ namespace GeoWar.Game
         private readonly MetalPanel _saveButton;
         private readonly Label _saveLabel;
 
-        // Simge ve tür listesi aynı anda açık olmaz; açık olan liste _openList'tedir.
-        private readonly VisualElement _listScrim;
-        private readonly VisualElement _iconList;
-        private readonly VisualElement _typeList;
+        private readonly DropdownPanel _iconList;
+        private readonly DropdownPanel _typeList;
         private readonly MetalPanel[] _typeItems;
         private readonly Label[] _typeItemLabels;
 
         private int _index;
         private UnitTemplate _draft;
-        private VisualElement _openList;
 
         public TemplateEditorView(VisualElement frame, GameSession session, Action saved)
         {
@@ -82,10 +69,10 @@ namespace GeoWar.Game
             VisualElement body = UiBuilder.VerticalScroll(_screen.Root, "gw-unit-scroll").contentContainer;
 
             VisualElement nameRow = UiBuilder.Passive(body, "gw-template-name-row");
-            _iconButton = UiBuilder.MetalButton().WithClick(() => OpenList(_iconList, _iconButton));
+            _iconButton = UiBuilder.MetalButton().WithClick(() => _iconList.Open(_iconButton));
             _iconButton.AddToClassList("gw-template-icon-button");
             nameRow.Add(_iconButton);
-            AddArrow(_iconButton);
+            UnitUiParts.AddArrow(session, _iconButton);
 
             _name = new TextField { maxLength = _military.MaxNameLength };
             _name.textEdition.placeholder = "Ad (ör. Zırhlı)";
@@ -99,7 +86,7 @@ namespace GeoWar.Game
             _typeButton.AddToClassList("gw-template-type");
             nameRow.Add(_typeButton);
             _typeLabel = UiBuilder.Text(_typeButton, "", "gw-f-600");
-            AddArrow(_typeButton);
+            UnitUiParts.AddArrow(session, _typeButton);
 
             _preview = UiBuilder.Text(body, "", "gw-info-text", "gw-muted", "gw-template-preview");
 
@@ -110,29 +97,25 @@ namespace GeoWar.Game
             _screen.Root.Add(footer);
 
             VisualElement scores = UiBuilder.Passive(footer, "gw-template-stats");
-            _attack = AddStat(scores, "Saldırı", null);
-            _defense = AddStat(scores, "Savunma", null);
-            _endurance = AddStat(scores, "Dayanıklılık", null);
-            _speed = AddStat(scores, "Hız", null);
-            _speedUnit = UiBuilder.Text(_speed.parent, " km/gün", "gw-template-stat-unit");
+            _attack = UnitUiParts.AddStat(scores, "Saldırı");
+            _defense = UnitUiParts.AddStat(scores, "Savunma");
+            _endurance = UnitUiParts.AddStat(scores, "Dayanıklılık");
+            _speed = UnitUiParts.AddSpeed(scores, out _speedUnit);
 
             VisualElement needs = UiBuilder.Passive(footer, "gw-template-stats");
-            _food = AddStat(needs, "Günlük gıda", ResourceIcon(FoodKey));
-            _fuel = AddStat(needs, "Yakıt · dururken / harekette", ResourceIcon(FuelKey), "gw-template-stat-wide");
-            _ammo = AddStat(needs, "Mühimmat · savaşta", ResourceIcon(AmmoKey), "gw-template-stat-mid");
-            _equipment = BuildEquipment(footer);
+            _food = UnitUiParts.AddStat(needs, "Günlük gıda", UnitUiParts.ResourceIcon(session, FoodKey));
+            _fuel = UnitUiParts.AddStat(needs, "Yakıt · dururken / harekette", UnitUiParts.ResourceIcon(session, FuelKey), "gw-template-stat-wide");
+            _ammo = UnitUiParts.AddStat(needs, "Mühimmat · savaşta", UnitUiParts.ResourceIcon(session, AmmoKey), "gw-template-stat-mid");
+            _equipment = UnitUiParts.AddEquipment(session, footer, "Gereken ekipman");
 
             _saveButton = UiBuilder.GoldButton().WithClick(OnSave);
             _saveButton.AddToClassList("gw-template-save");
             footer.Add(_saveButton);
             _saveLabel = UiBuilder.Text(_saveButton, "", "gw-f-oswald-700");
 
-            _listScrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(CloseList);
-            _listScrim.AddToClassList("gw-layer");
-            _screen.Root.Add(_listScrim);
-            _iconList = UiBuilder.Box(_screen.Root, "gw-template-type-list", "gw-template-icon-list");
-            _iconCells = BuildIconCells(_iconList);
-            _typeList = UiBuilder.Box(_screen.Root, "gw-template-type-list");
+            _iconList = new DropdownPanel(_screen.Root, "gw-template-type-list", "gw-template-icon-list");
+            _iconCells = BuildIconCells(_iconList.Content);
+            _typeList = new DropdownPanel(_screen.Root, "gw-template-type-list");
             _typeItems = new MetalPanel[session.UnitTypeViews.Length];
             _typeItemLabels = new Label[_typeItems.Length];
             for (int i = 0; i < _typeItems.Length; i++)
@@ -140,11 +123,9 @@ namespace GeoWar.Game
                 int type = i;
                 _typeItems[i] = new MetalPanel().WithClick(() => OnType(type));
                 _typeItems[i].AddToClassList("gw-template-type-item");
-                _typeList.Add(_typeItems[i]);
+                _typeList.Content.Add(_typeItems[i]);
                 _typeItemLabels[i] = UiBuilder.Text(_typeItems[i], session.UnitTypeViews[i].Name, "gw-f-600");
             }
-
-            CloseList();
         }
 
         public bool IsOpen
@@ -159,7 +140,7 @@ namespace GeoWar.Game
             _screen.Title.text = index == NewTemplate ? "YENİ ŞEMA" : _draft.IsGarrison ? "GARNİZON" : "ŞEMA";
             _screen.Subtitle.text = _draft.IsGarrison
                 ? _session.PlayerCityCount + " şehirde kullanılır"
-                : index == NewTemplate ? "Adını ve türünü seç" : "0 birlik kullanıyor";
+                : index == NewTemplate ? "Adını ve türünü seç" : _session.UnitCount(index) + " birlik kurdun · değişiklik yenilere işler";
 
             // Garnizonun adı ve türü değişmez, simgesi değişir.
             DisplayStyle named = _draft.IsGarrison ? DisplayStyle.None : DisplayStyle.Flex;
@@ -170,7 +151,7 @@ namespace GeoWar.Game
             _fixedName.text = _draft.Name;
             _name.SetValueWithoutNotify(_draft.Name);
 
-            CloseList();
+            CloseLists();
             Refresh();
             _screen.Root.BringToFront();
             _screen.SetVisible(true);
@@ -197,9 +178,9 @@ namespace GeoWar.Game
                 return false;
             }
 
-            if (_openList != null)
+            if (_iconList.IsOpen || _typeList.IsOpen)
             {
-                CloseList();
+                CloseLists();
             }
             else
             {
@@ -233,13 +214,6 @@ namespace GeoWar.Game
             return cells;
         }
 
-        private void AddArrow(VisualElement button)
-        {
-            var arrow = new IconElement(_session.Icons.Get("back"), UiColors.Gold, StrokeArrow);
-            arrow.AddToClassList("gw-template-type-arrow");
-            button.Add(arrow);
-        }
-
         // Düğmedeki simge yalnızca seçim değişince yeniden kurulur.
         private void ShowIcon(string key)
         {
@@ -265,7 +239,7 @@ namespace GeoWar.Game
                 VisualElement row = UiBuilder.Passive(parent, "gw-template-row");
                 VisualElement icon = string.IsNullOrEmpty(view.Resource)
                     ? _session.Icons.CreatePopulationIcon()
-                    : ResourceIcon(view.Resource);
+                    : UnitUiParts.ResourceIcon(_session, view.Resource);
                 icon.AddToClassList("gw-template-row-icon");
                 row.Add(icon);
 
@@ -275,72 +249,13 @@ namespace GeoWar.Game
 
                 rows[i] = new PartRow
                 {
-                    Minus = AddStepButton(row, MinusSign, () => OnStep(part, false)),
+                    Minus = UnitUiParts.AddStepButton(row, UnitUiParts.MinusSign, () => OnStep(part, false)),
                     Count = UiBuilder.Text(row, "", "gw-template-count", "gw-f-700"),
-                    Plus = AddStepButton(row, PlusSign, () => OnStep(part, true))
+                    Plus = UnitUiParts.AddStepButton(row, UnitUiParts.PlusSign, () => OnStep(part, true))
                 };
             }
 
             return rows;
-        }
-
-        // Birlik kurulurken stoktan alınacak her ürün yazar. İstenmeyen ürün de sönük durur: sayı değişince alt bölüm zıplamaz.
-        private Label[] BuildEquipment(VisualElement parent)
-        {
-            UiBuilder.Text(parent, "Gereken ekipman", "gw-template-caption");
-            VisualElement list = UiBuilder.Passive(parent, "gw-template-equipment");
-            var values = new Label[_military.EquipmentKeys.Length];
-            VisualElement row = null;
-            for (int i = 0; i < values.Length; i++)
-            {
-                if (i % EquipmentPerRow == 0)
-                {
-                    row = UiBuilder.Passive(list, "gw-template-equipment-row");
-                }
-
-                string key = _military.EquipmentKeys[i];
-                VisualElement cell = UiBuilder.Passive(row, "gw-template-equipment-cell");
-                VisualElement icon = ResourceIcon(key);
-                icon.AddToClassList("gw-template-stat-icon");
-                cell.Add(icon);
-                string name = _session.ResourceViews[_session.Definition.ResourceIndex(key)].Name;
-                UiBuilder.Text(cell, name, "gw-template-equipment-name");
-                values[i] = UiBuilder.Text(cell, "", "gw-template-equipment-value", "gw-f-700");
-            }
-
-            return values;
-        }
-
-        private static Label AddStepButton(VisualElement parent, string text, Action click)
-        {
-            MetalPanel button = UiBuilder.MetalButton().WithClick(click);
-            button.AddToClassList("gw-template-step");
-            parent.Add(button);
-            return UiBuilder.Text(button, text, "gw-f-600");
-        }
-
-        private VisualElement ResourceIcon(string key)
-        {
-            return _session.Icons.CreateResourceIcon(_session.ResourceViews[_session.Definition.ResourceIndex(key)], StrokeIcon);
-        }
-
-        private static Label AddStat(VisualElement parent, string caption, VisualElement icon, string widthClass = null)
-        {
-            VisualElement box = UiBuilder.Passive(parent, "gw-template-stat");
-            if (widthClass != null)
-            {
-                box.AddToClassList(widthClass);
-            }
-
-            UiBuilder.Text(box, caption, "gw-stat-caption");
-            VisualElement line = UiBuilder.Passive(box, "gw-template-stat-line");
-            if (icon != null)
-            {
-                icon.AddToClassList("gw-template-stat-icon");
-                line.Add(icon);
-            }
-
-            return UiBuilder.Text(line, "", "gw-template-stat-value", "gw-f-700");
         }
 
         // Yalnızca taslak değişince çağrılır; her karede veya günde değil.
@@ -350,7 +265,7 @@ namespace GeoWar.Game
             for (int i = 0; i < _typeItems.Length; i++)
             {
                 bool selected = i == _draft.Type;
-                Color fill = selected ? SelectedFill : UiBuilder.PanelBottom;
+                Color fill = selected ? UnitUiParts.SelectedFill : UiBuilder.PanelBottom;
                 _typeItems[i].WithGradient(fill, fill);
                 _typeItemLabels[i].style.color = selected ? UiColors.Gold : UiColors.Text;
             }
@@ -359,23 +274,21 @@ namespace GeoWar.Game
             for (int i = 0; i < _iconCells.Length; i++)
             {
                 bool selected = _session.Ui.UnitIcons[i] == _draft.Icon;
-                Color fill = selected ? SelectedFill : UiColors.Well;
-                _iconCells[i].WithGradient(fill, fill);
-                UiBuilder.SetBorder(_iconCells[i], selected ? UiColors.SelectedBorder : CellBorder);
+                UnitUiParts.MarkSelected(_iconCells[i], selected, UiColors.Well, UiColors.Well);
             }
 
             for (int i = 0; i < _rows.Length; i++)
             {
                 int count = _draft.Counts[i];
                 _rows[i].Count.text = NumberFormat.Grouped(count);
-                _rows[i].Minus.style.color = count > 0 ? UiColors.Text : Muted;
-                _rows[i].Plus.style.color = count < _military.Parts[i].Max ? UiColors.Text : Muted;
+                _rows[i].Minus.style.color = count > 0 ? UiColors.Text : UnitUiParts.Muted;
+                _rows[i].Plus.style.color = count < _military.Parts[i].Max ? UiColors.Text : UnitUiParts.Muted;
             }
 
             UnitStats stats = _military.StatsOf(_draft.Counts);
-            _attack.text = Score(stats.AttackMilli);
-            _defense.text = Score(stats.DefenseMilli);
-            _endurance.text = Score(stats.EnduranceMilli);
+            _attack.text = UnitUiParts.Score(stats.AttackMilli);
+            _defense.text = UnitUiParts.Score(stats.DefenseMilli);
+            _endurance.text = UnitUiParts.Score(stats.EnduranceMilli);
             _speed.text = _draft.IsGarrison ? "Sabit" : stats.SpeedKmPerDay.ToString();
             _speedUnit.style.display = _draft.IsGarrison ? DisplayStyle.None : DisplayStyle.Flex;
             _food.text = NumberFormat.Amount(stats.FoodMilli);
@@ -384,8 +297,7 @@ namespace GeoWar.Game
             for (int i = 0; i < _equipment.Length; i++)
             {
                 long count = _military.EquipmentOf(_draft.Counts, i);
-                _equipment[i].text = NumberFormat.Grouped(count);
-                _equipment[i].parent.EnableInClassList(UnusedEquipmentClass, count == 0);
+                UnitUiParts.ShowEquipment(_equipment[i], NumberFormat.Grouped(count), count > 0);
             }
 
             RefreshName();
@@ -400,15 +312,10 @@ namespace GeoWar.Game
 
             bool canSave = UnitTemplateCommands.IsValid(_military, _draft);
             UiBuilder.ApplyGold(_saveButton, canSave);
-            _saveLabel.style.color = canSave ? UiColors.DarkText : Muted;
+            _saveLabel.style.color = canSave ? UiColors.DarkText : UnitUiParts.Muted;
             _saveLabel.text = !hasName ? "ÖNCE AD YAZ"
                 : !UnitTemplateCommands.HasParts(_draft) ? "ASKER VEYA ARAÇ EKLE"
                 : _index == NewTemplate ? "OLUŞTUR" : "KAYDET";
-        }
-
-        private static string Score(long milli)
-        {
-            return NumberFormat.Compact(milli / EconomyDefinition.MilliPerUnit);
         }
 
         private void OnNameChanged(ChangeEvent<string> change)
@@ -433,41 +340,26 @@ namespace GeoWar.Game
         private void OnIcon(string key)
         {
             _draft.Icon = key;
-            CloseList();
+            CloseLists();
             Refresh();
         }
 
         private void OpenTypes()
         {
-            _typeList.style.width = _typeButton.worldBound.width;
-            OpenList(_typeList, _typeButton);
+            _typeList.Content.style.width = _typeButton.worldBound.width;
+            _typeList.Open(_typeButton);
         }
 
-        // Liste, düğmenin hemen altında açılır.
-        private void OpenList(VisualElement list, VisualElement button)
+        private void CloseLists()
         {
-            CloseList();
-            Rect bounds = button.worldBound;
-            Vector2 corner = _screen.Root.WorldToLocal(new Vector2(bounds.xMin, bounds.yMax));
-            list.style.left = corner.x;
-            list.style.top = corner.y;
-            list.style.display = DisplayStyle.Flex;
-            _listScrim.style.display = DisplayStyle.Flex;
-            _openList = list;
-        }
-
-        private void CloseList()
-        {
-            _openList = null;
-            _listScrim.style.display = DisplayStyle.None;
-            _iconList.style.display = DisplayStyle.None;
-            _typeList.style.display = DisplayStyle.None;
+            _iconList.Close();
+            _typeList.Close();
         }
 
         private void OnType(int type)
         {
             _draft.Type = type;
-            CloseList();
+            CloseLists();
             Refresh();
         }
 

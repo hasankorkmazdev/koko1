@@ -20,11 +20,11 @@ namespace GeoWar.Tests
         private static MilitaryDefinition _small;
         private static Action<string, bool> _check;
 
-        public static void Run(Action<string, bool> check, MilitaryDefinition definition)
+        public static void Run(Action<string, bool> check, EconomyDefinition economy, MilitaryDefinition definition)
         {
             _check = check;
             _data = definition;
-            _small = SmallDefinition();
+            _small = SmallDefinition(economy);
 
             StatsAddUpAndSlowestPartSetsTheSpeed();
             EmptyTemplateHasNoStats();
@@ -110,7 +110,7 @@ namespace GeoWar.Tests
         private static void TemplateIsReplacedInPlace()
         {
             WorldState world = NewWorld();
-            UnitTemplateCommands.AddStarting(_small, world, Player);
+            UnitTemplateCommands.AddStarting(_small, world, Player, StartingTemplates());
             UnitTemplate draft = world.CountryTemplates[Player][1].Copy();
             draft.Name = "Komando";
             draft.Type = 1;
@@ -127,7 +127,7 @@ namespace GeoWar.Tests
         private static void GarrisonStaysTheOnlyOne()
         {
             WorldState world = NewWorld();
-            UnitTemplateCommands.AddStarting(_small, world, Player);
+            UnitTemplateCommands.AddStarting(_small, world, Player, StartingTemplates());
             UnitTemplate garrison = world.CountryTemplates[Player][0].Copy();
             _check("garnizon: ikincisi eklenmez", !UnitTemplateCommands.TryAdd(_small, world, Player, garrison));
 
@@ -158,10 +158,6 @@ namespace GeoWar.Tests
                 part.SpeedKmPerDay > 0 && part.Step > 0 && part.Max >= part.Step && part.AttackMilli >= 0 && part.DefenseMilli >= 0 && part.EnduranceMilli > 0));
             _check("askeri veri: parça anahtarları farklı", _data.Parts.Select(part => part.Key).Distinct().Count() == _data.Parts.Length);
 
-            List<UnitTemplate> starting = Enumerable.Range(0, _data.StartingTemplateCount).Select(_data.StartingTemplate).ToList();
-            _check("askeri veri: hazır şemalar geçerli", starting.Count > 0 && starting.All(template => UnitTemplateCommands.IsValid(_data, template)));
-            _check("askeri veri: tek garnizon şeması var", starting.Count(template => template.IsGarrison) == 1);
-
             UnitTemplate fresh = _data.NewTemplate();
             _check("askeri veri: yeni şema adsız başlar", !UnitTemplateCommands.HasName(fresh) && UnitTemplateCommands.HasParts(fresh));
             fresh.Name = "Dağ";
@@ -182,7 +178,7 @@ namespace GeoWar.Tests
             _check("askeri arayüz: parça simgeleri var", ui.UnitParts.All(part => part.Resource == "" || ui.Resources.Any(resource => resource.Key == part.Resource)));
             _check("askeri arayüz: birlik simgelerinin görseli var", ui.UnitIcons.All(icon =>
                 File.Exists(Path.Combine(ArtResourcesRoot, ui.UnitIconFolder, icon + ".png"))));
-            _check("askeri arayüz: şemaların simgesi seçilebilir", starting.Append(fresh).All(template => ui.UnitIcons.Contains(template.Icon)));
+            _check("askeri arayüz: yeni şemanın simgesi seçilebilir", ui.UnitIcons.Contains(fresh.Icon));
         }
 
         private static UnitTemplate Template(string name, int infantry, int vehicles)
@@ -200,7 +196,7 @@ namespace GeoWar.Tests
             return keys.Select(key => new UnitPartAmount { Key = key, Amount = 1 }).ToList();
         }
 
-        private static MilitaryDefinition SmallDefinition()
+        private static MilitaryDefinition SmallDefinition(EconomyDefinition economy)
         {
             return new MilitaryDefinition(new MilitaryData
             {
@@ -211,13 +207,17 @@ namespace GeoWar.Tests
                 {
                     new UnitPartData { Key = "soldier", AttackMilli = 20, DefenseMilli = 40, EnduranceMilli = 50, SpeedKmPerDay = 30, FoodMilli = 4, AmmoMilli = 5, Step = 100, Max = 1000, Equipment = Items("rifle", "infantryKit") },
                     new UnitPartData { Key = "tank", AttackMilli = 1000, DefenseMilli = 500, EnduranceMilli = 600, SpeedKmPerDay = 60, FuelMilli = 400, AmmoMilli = 300, Step = 5, Max = 20, Equipment = Items("tank", "rifle") }
-                },
-                StartingTemplates = new List<UnitTemplateData>
-                {
-                    new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } },
-                    new UnitTemplateData { Name = "Piyade", Type = "brigade", Icon = "infantry", Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 800 } } }
                 }
-            });
+            }, economy);
+        }
+
+        private static List<UnitTemplateData> StartingTemplates()
+        {
+            return new List<UnitTemplateData>
+            {
+                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } },
+                new UnitTemplateData { Name = "Piyade", Type = "brigade", Icon = "infantry", Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 800 } } }
+            };
         }
     }
 }

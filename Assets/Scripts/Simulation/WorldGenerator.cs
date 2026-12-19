@@ -24,6 +24,8 @@ namespace GeoWar.Simulation
         public int ReadyPercent = 15;
         public int MinPopulation = 100000;
         public int MaxPopulation = 2000000;
+
+        // Stok ve para 1'lik değerle verilir, dünya kurulurken QuantityBase ile çarpılır.
         public long StartingStockUnits = 2000000;
         public long StartingMoney = 500000000;
         public int MaxStartingLevel = 3;
@@ -41,6 +43,7 @@ namespace GeoWar.Simulation
         private const int LatitudeSouth = -50;
         private const int LongitudeSpan = 360;
         private const int LongitudeWest = -180;
+        private const int SampleNeighborKm = 100;
 
         private static readonly int[] StateShares = { 0, 250, 500 };
 
@@ -92,7 +95,7 @@ namespace GeoWar.Simulation
                 world.CountryCityStart[country] = nextCity;
                 world.CountryFacilityStart[country] = nextSlot;
                 world.RandomState[country] = DeterministicRandom.Next(ref random);
-                world.Money[country] = settings.StartingMoney;
+                world.Money[country] = settings.StartingMoney * definition.QuantityBase;
                 EnergyCommands.SetGridLevel(definition, world, country, EnergyCommands.FirstGridLevel);
                 world.EnergyPeoplePermille[country] = EconomyDefinition.Permille;
                 world.EnergyFactoryPermille[country] = EconomyDefinition.Permille;
@@ -107,7 +110,7 @@ namespace GeoWar.Simulation
                 for (int resource = 0; resource < definition.ResourceCount; resource++)
                 {
                     long startingUnits = definition.ResourceStartsEmpty[resource] ? 0 : settings.StartingStockUnits;
-                    world.Stock[country * definition.ResourceCount + resource] = startingUnits * EconomyDefinition.MilliPerUnit;
+                    world.Stock[country * definition.ResourceCount + resource] = startingUnits * definition.ResourceScale[resource] * EconomyDefinition.MilliPerUnit;
                 }
 
                 // Liste yoksa şehirler ülkelere eşit dağıtılır, kalan son ülkelere geçer.
@@ -184,7 +187,7 @@ namespace GeoWar.Simulation
             return world;
         }
 
-        // Örnek komşuluk: şehirler sırayla zincir gibi bağlıdır.
+        // Örnek komşuluk: şehirler sırayla, eşit aralıklı bir zincir gibi bağlıdır.
         private static void SetSampleCityNeighbors(WorldState world)
         {
             int cityCount = world.CityCount;
@@ -206,7 +209,9 @@ namespace GeoWar.Simulation
             }
 
             start[cityCount] = next;
-            CityOwnership.SetCityNeighbors(world, start, neighbors);
+            var km = new int[neighbors.Length];
+            Array.Fill(km, SampleNeighborKm);
+            CityOwnership.SetCityNeighbors(world, start, neighbors, km);
         }
 
         private static void ApplyCityList(WorldGeneratorSettings settings)

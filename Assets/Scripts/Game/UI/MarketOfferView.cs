@@ -378,7 +378,7 @@ namespace GeoWar.Game
         private void FillTransitRow(TransitRow row, Shipment shipment)
         {
             WorldState world = _session.World;
-            long trip = _session.Definition.TransportTripMilli[shipment.Transport];
+            long trip = _session.Definition.TripMilli(shipment.Transport, shipment.Resource);
             int days = shipment.ArrivalDay - world.Day;
 
             string note = _session.TransportName(shipment.Transport) + " · " + (days <= 0 ? "bugün" : days + " gün");

@@ -9,9 +9,6 @@ namespace GeoWar.Game
     public sealed class CityInfoParts
     {
         private const float DepositIconStroke = 2f;
-
-        // Bir şehirde en fazla bu kadar kaynak olur: docs/RESOURCES.md 2.
-        private const int MaxCityDeposits = 3;
         private const string UnknownDeposit = "???";
 
         private readonly GameSession _session;
@@ -95,7 +92,7 @@ namespace GeoWar.Game
                 UiBuilder.Text(chip, density == EconomyDefinition.Permille ? name : name + " ×" + NumberFormat.Milli(density), "gw-f-600");
             }
 
-            for (int i = _depositBuildings.Count; _showsUnknown && i < MaxCityDeposits; i++)
+            for (int i = _depositBuildings.Count; _showsUnknown && i < definition.Balance.MaxCityDeposits; i++)
             {
                 VisualElement chip = UiBuilder.Passive(_deposits, "gw-chip");
                 UiBuilder.Text(chip, UnknownDeposit, "gw-f-600", "gw-muted");

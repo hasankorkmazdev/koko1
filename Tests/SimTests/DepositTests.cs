@@ -336,7 +336,7 @@ namespace GeoWar.Tests
             return count;
         }
 
-        private static DepositData LoadData()
+        internal static DepositData LoadData()
         {
             string json = File.ReadAllText(FindFile(DepositFile));
             return JsonSerializer.Deserialize<DepositData>(json, new JsonSerializerOptions { IncludeFields = true });

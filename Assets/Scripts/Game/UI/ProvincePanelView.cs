@@ -38,6 +38,7 @@ namespace GeoWar.Game
         private readonly Label _satisfaction;
         private readonly VisualElement _satisfactionFill;
         private readonly Label _tax;
+        private Label _taxIncome;
         private Label _taxPending;
         private readonly Label _slotCaption;
         private readonly ScrollView _tiles;
@@ -59,6 +60,7 @@ namespace GeoWar.Game
         private readonly Label _status;
         private readonly MetalPanel _product;
         private readonly MetalPanel _upgrade;
+        private readonly Label _survey;
 
         private readonly List<MetalPanel> _tileViews = new List<MetalPanel>();
         private readonly List<Label> _tileLevels = new List<Label>();
@@ -67,7 +69,7 @@ namespace GeoWar.Game
         private int _city = -1;
         private int _selectedSlot = -1;
 
-        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade)
+        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade, Action<int> openSurvey)
         {
             _session = session;
             _text = text;
@@ -103,12 +105,12 @@ namespace GeoWar.Game
 
             VisualElement resources = UiBuilder.Passive(row, "gw-city-box", "gw-city-resources");
             _info.AddDeposits(resources, "gw-deposit-list", showsUnknown: true);
-            MetalPanel survey = UiBuilder.MetalButton().WithClick(UiBuilder.NoAction);
+            MetalPanel survey = UiBuilder.MetalButton().WithClick(() => openSurvey(_city));
             survey.AddToClassList("gw-city-survey");
             VisualElement surveyIcon = session.Icons.CreateSurveyIcon();
             surveyIcon.AddToClassList("gw-survey-icon");
             survey.Add(surveyIcon);
-            UiBuilder.Text(survey, "Ara", "gw-f-600");
+            _survey = UiBuilder.Text(survey, "", "gw-f-600");
             resources.Add(survey);
 
             VisualElement slots = UiBuilder.Passive(_panel, "gw-slots");
@@ -213,6 +215,11 @@ namespace GeoWar.Game
             _satisfactionFill.style.backgroundColor = satisfactionColor;
             RefreshUnrest();
 
+            // Arama sürerken düğmede kalan gün yazar.
+            int surveyDays = world.CitySurveyDays[_city];
+            _survey.text = surveyDays > 0 ? surveyDays + " gün" : "Ara";
+            _survey.style.color = surveyDays > 0 ? UiColors.Gold : UiColors.Text;
+
             _slotCaption.text = "Slot " + FacilityCommands.UsedSlots(world, _city) + "/" + FacilityCommands.SlotCount(world, _city);
             RefreshTiles();
             RefreshDetail();
@@ -229,9 +236,13 @@ namespace GeoWar.Game
                 : concessionDays > 0 ? "Taviz · " + concessionDays + " gün"
                 : _session.Map.ProvinceIds[_city];
             _sub.style.color = rebellionDays > 0 ? UiColors.Warn : concessionDays > 0 ? UiColors.Gold : DisabledText;
-            _tax.text = "%" + TaxCommands.EffectivePercent(world, _city);
+            int percent = TaxCommands.EffectivePercent(world, _city);
+            long income = TaxCommands.DailyIncomeMilli(_session.Definition.Balance, world.Population[_city], percent);
+            _tax.text = "%" + percent;
+            _taxIncome.text = (income > 0 ? "+" : "") + NumberFormat.Amount(income) + " / gün";
+            _taxIncome.style.color = income > 0 ? UiColors.Good : DisabledText;
 
-            // İkinci satır yalnızca bekleyen karar varsa görünür: oran ocakta değişecek.
+            // Son satır yalnızca bekleyen karar varsa görünür: oran ocakta değişecek.
             int next = world.CityNextTaxPercent[_city];
             bool isPending = next != world.CityTaxPercent[_city];
             _taxPending.style.display = isPending ? DisplayStyle.Flex : DisplayStyle.None;
@@ -249,6 +260,7 @@ namespace GeoWar.Game
             parent.Add(button);
 
             Label value = AddDataLine(button, "Vergi");
+            _taxIncome = UiBuilder.Text(button, "", "gw-city-income", "gw-f-600");
             _taxPending = UiBuilder.Text(button, "", "gw-stat-caption");
             return value;
         }

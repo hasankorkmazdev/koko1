@@ -1,4 +1,4 @@
-1. Başlangıç tesisleri gerçek değil. `WorldGenerator.cs` oyun başındaki tesisleri rastgele dağıtıyor, şehir paneli gerçekmiş gibi gösteriyor.
+1. Başlangıç tesisleri gerçek değil. `InitialData` içinde tesis listesi yazılmamış ülkelerin tesislerini `WorldGenerator.cs` rastgele dağıtıyor, şehir paneli gerçekmiş gibi gösteriyor. Şu an yalnızca Türkiye'nin listesi var.
 2. Bayrağa basınca görsel tepki yok. Basılma rengi görünmez dokunma kutusuna uygulanıyor, görünen düğme kararmıyor (`CityInfoParts.cs`). Kod okunarak bulundu, ekranda görülmedi.
 3. Diplomasi verisi kurallarla uyuşmuyor. `DIPLOMACY.md` 2 tüm ülkelerin barışla başladığını söylüyor, `ui.json` Azerbaycan'ı ittifakla başlatıyor. `DIPLOMACY.md` 7 her ülke çifti için doğal ilişki değeri istiyor, `ui.json` yalnızca Azerbaycan'a puan veriyor (+80), diğer ülkeler 0 görünüyor.
 4. Nüfus artışı her ülkede aynı. `economy.json` tüm ülkelere günde milyonda 40 veriyor (yılda yaklaşık %1,5), `MECHANICS.md` 12.3 her ülke için gerçek veriden gelen bir oran istiyor. Türkiye'nin 2025 artışı yaklaşık %0,5.
@@ -19,3 +19,4 @@
 19. Küçük ülkelerin adları uzak zoomda sıkışıyor. "KKTC", "KIBRIS" ve "AKDENİZ" ile "FİLİSTİN" ve "İSRAİL" açılış görünümünde üst üste yakın duruyor (`ui.json`, `Lon`, `Lat`). Windows test görüntüsünde görüldü.
 20. Titanyum, altın ve askeri ürünler pazarda alıcı bulmuyor. AI ülkeleri yalnızca tükettiği kaynağı alıyor (`EconomySimulator.cs`, `TradeForCountry`: hedef stok günlük tüketimden çıkıyor); bunları kimse tüketmediği için oyuncunun teklifi satılmadan bekliyor. `RESOURCES.md` 11 ise altının pazarda satıldığını söylüyor. Kod okunarak bulundu.
 21. İsyancı devletin adı uzak zoomda ülkenin üstüne taşıyor. "TÜRKİYE İŞÇİ EMEKÇİ DEVLETİ" tek satır yazılıyor ve il adlarının üstüne biniyor (`MapLabelsView.cs`, `RefreshOwners`). Emülatörde üç şehir isyancı devlete geçince görüldü.
+22. Başlangıç verisine liman ve havaalanı yazılamıyor. Üretimi olmayan tesis "tesis geçersiz" hatası verip oyunu açılışta durduruyor (`InitialData.cs`, `SetFacilities`: ürünü olmayan tesis reddediliyor). Bu yüzden Türkiye limansız başlıyor. Kod okunarak bulundu.

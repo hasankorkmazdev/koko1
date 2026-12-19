@@ -200,13 +200,13 @@ namespace GeoWar.Tests
             return count;
         }
 
-        private static PopulationData LoadData()
+        internal static PopulationData LoadData()
         {
             string json = File.ReadAllText(FindFile(PopulationFile));
             return JsonSerializer.Deserialize<PopulationData>(json, new JsonSerializerOptions { IncludeFields = true });
         }
 
-        private static MapData LoadMap()
+        internal static MapData LoadMap()
         {
             using (FileStream stream = File.OpenRead(FindFile(RegionFile)))
             {

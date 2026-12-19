@@ -17,7 +17,6 @@ namespace GeoWar.Tests
             _definition = definition;
 
             SlotsFollowPopulation();
-            RecipeResourcesAreListedOnce();
             BuildSpendsMoneyAndMaterials();
             BuildNeedsTimeBeforeWorking();
             BuildIsBlockedWithReasons();
@@ -40,41 +39,13 @@ namespace GeoWar.Tests
         private static void SlotsFollowPopulation()
         {
             int machineRecipe = _definition.RecipeIndex("machine");
-            _check("reçete: 3 günde 1 yuvarlanmadan saklanır", _definition.OutputMilliPerCycle[_definition.OutputStart[machineRecipe]] == Unit);
             _check("reçete: günlük miktar kesilir", _definition.OutputMilliPerDay[_definition.OutputStart[machineRecipe]] == 333);
-            _check("reçete: enerji miktarı saklanır", _definition.EnergyMilliPerCycle[_definition.RecipeIndex("coal_plant")] == 2 * Unit);
+            _check("reçete: enerji miktarı saklanır", _definition.EnergyMilliPerDay[_definition.RecipeIndex("coal_plant")] == 2 * Unit);
 
             BalanceData balance = _definition.Balance;
             _check("slot: küçük şehir en az sınırında", FacilityCommands.CitySlots(balance, 100000) == balance.MinCitySlots);
             _check("slot: nüfus artırır", FacilityCommands.CitySlots(balance, balance.PopulationPerSlot * 3) == balance.MinCitySlots + 3);
             _check("slot: en çok sınırı aşılmaz", FacilityCommands.CitySlots(balance, 500000000) == balance.MaxCitySlots);
-        }
-
-        private static void RecipeResourcesAreListedOnce()
-        {
-            int gas = _definition.ResourceIndex("gas");
-            int chemicalPlant = _definition.BuildingIndex("chemical_plant");
-            var chemicalInputs = _definition.BuildingInputResources(chemicalPlant);
-            var chemicalOutputs = _definition.BuildingOutputResources(chemicalPlant);
-            _check("tesis kaynağı: iki reçetenin ortak girdisi bir kez yazılır", chemicalInputs.Count == 2
-                && chemicalInputs.FindAll(resource => resource == gas).Count == 1);
-            _check("tesis kaynağı: her reçetenin ürünü yazılır", chemicalOutputs.Count == 2
-                && chemicalOutputs[0] == _definition.ResourceIndex("chemical")
-                && chemicalOutputs[1] == _definition.ResourceIndex("fertilizer"));
-
-            var steelInputs = _definition.BuildingInputResources(_definition.BuildingIndex("steel_factory"));
-            _check("tesis kaynağı: girdiler reçete sırasında kalır", steelInputs.Count == 3
-                && steelInputs[0] == _definition.ResourceIndex("iron")
-                && steelInputs[1] == _definition.ResourceIndex("coal")
-                && steelInputs[2] == _definition.ResourceIndex("chrome"));
-
-            int coalPlant = _definition.BuildingIndex("coal_plant");
-            _check("tesis kaynağı: santralin yakıtı girdidir", _definition.BuildingInputResources(coalPlant).Contains(_definition.ResourceIndex("coal")));
-            _check("tesis kaynağı: enerji kaynak sayılmaz", _definition.BuildingOutputResources(coalPlant).Count == 0);
-
-            int port = _definition.BuildingIndex("port");
-            _check("tesis kaynağı: reçetesiz tesiste girdi yok", _definition.BuildingInputResources(port).Count == 0);
-            _check("tesis kaynağı: reçetesiz tesiste ürün yok", _definition.BuildingOutputResources(port).Count == 0);
         }
 
         private static void BuildSpendsMoneyAndMaterials()
@@ -89,7 +60,7 @@ namespace GeoWar.Tests
             int slot = FacilityCommands.TryBuild(_definition, world, 0, 0, building);
 
             _check("kurma: slot döner", slot == 0);
-            _check("kurma: para düşer", world.Money[0] == money - _definition.BuildingMoneyMilli[building]);
+            _check("kurma: para düşer", world.Money[0] == money - OrderCosts.BuildMoneyMilli(_definition, world, 0, building));
             _check("kurma: çelik düşer", Stock(world, "steel") == 40 * Unit);
             _check("kurma: çimento düşer", Stock(world, "cement") == 20 * Unit);
             _check("kurma: makine düşer", Stock(world, "machine") == 2 * Unit);
@@ -254,12 +225,12 @@ namespace GeoWar.Tests
             SetStock(world, "steel", 1000);
             SetStock(world, "cement", 1000);
             long money = world.Money[0];
-            long cost = FacilityCommands.UpgradeMoneyMilli(_definition, building, 1);
-            int days = FacilityCommands.UpgradeDays(_definition, building, 1);
-            long steelCost = UpgradeMaterialCost(building, "steel", 1);
+            long cost = OrderCosts.UpgradeMoneyMilli(_definition, world, 0, building, 1);
+            int days = OrderCosts.UpgradeDays(_definition, world, 0, building, 1);
+            long steelCost = UpgradeMaterialCost(world, building, "steel", 1);
             long steel = Stock(world, "steel");
 
-            _check("yükseltme: bedeli seviyeyle artar", FacilityCommands.UpgradeMoneyMilli(_definition, building, 2) > cost);
+            _check("yükseltme: bedeli seviyeyle artar", OrderCosts.UpgradeMoneyMilli(_definition, world, 0, building, 2) > cost);
             _check("yükseltme: başlar", FacilityCommands.TryUpgrade(_definition, world, 0, 0));
             _check("yükseltme: para düşer", world.Money[0] == money - cost);
             _check("yükseltme: gösterilen malzeme düşer", steelCost > 0 && Stock(world, "steel") == steel - steelCost);
@@ -280,14 +251,14 @@ namespace GeoWar.Tests
             _check("yükseltme: deneyim yeni seviyeden başlar", world.FacilityExperience[0] == EconomyDefinition.Permille);
         }
 
-        private static long UpgradeMaterialCost(int building, string resource, int level)
+        private static long UpgradeMaterialCost(WorldState world, int building, string resource, int level)
         {
             int wanted = _definition.ResourceIndex(resource);
             for (int i = _definition.BuildingMaterialStart[building]; i < _definition.BuildingMaterialStart[building + 1]; i++)
             {
                 if (_definition.BuildingMaterialResource[i] == wanted)
                 {
-                    return FacilityCommands.UpgradeMaterialMilli(_definition, i, level);
+                    return OrderCosts.UpgradeMaterialMilli(_definition, world, 0, i, level);
                 }
             }
 
@@ -318,7 +289,7 @@ namespace GeoWar.Tests
 
             SetStock(poor, "steel", 1000);
             SetStock(poor, "cement", 1000);
-            poor.Money[0] = FacilityCommands.UpgradeMoneyMilli(_definition, building, 1);
+            poor.Money[0] = OrderCosts.UpgradeMoneyMilli(_definition, poor, 0, building, 1);
             _check("toplu: para yettiği kadar", FacilityCommands.UpgradeAllReady(_definition, poor, 0, building) == 1);
             _check("toplu: para biter", poor.Money[0] == 0);
         }

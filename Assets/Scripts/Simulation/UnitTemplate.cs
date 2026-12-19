@@ -11,9 +11,12 @@ namespace GeoWar.Simulation
         public bool IsGarrison;
         public int[] Counts;
 
+        // Bu şemadan en son kurulan birliğin numarası; yeni birlik bir sonrakini alır.
+        public int LastNumber;
+
         public UnitTemplate Copy()
         {
-            return new UnitTemplate { Name = Name, Type = Type, Icon = Icon, IsGarrison = IsGarrison, Counts = (int[])Counts.Clone() };
+            return new UnitTemplate { Name = Name, Type = Type, Icon = Icon, IsGarrison = IsGarrison, Counts = (int[])Counts.Clone(), LastNumber = LastNumber };
         }
     }
 

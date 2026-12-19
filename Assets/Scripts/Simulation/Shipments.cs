@@ -50,7 +50,7 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                long trip = Math.Min(shipment.RemainingMilli, definition.TransportTripMilli[shipment.Transport]);
+                long trip = Math.Min(shipment.RemainingMilli, definition.TripMilli(shipment.Transport, shipment.Resource));
                 int index = shipment.Buyer * world.ResourceCount + shipment.Resource;
                 world.Stock[index] += trip;
                 world.InTransitMilli[index] -= trip;

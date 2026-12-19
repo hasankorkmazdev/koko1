@@ -26,3 +26,6 @@
     6. Tarım arazisi: günde 20 gıda
 11. Titanyum tank üretiminde kullanılır; altın yalnızca pazarda satılır.
 12. Sayılar denge aşamasında ayarlanır.
+13. Dokümanlardaki ve veri dosyalarındaki miktar ve paralar 1'lik yazılır; oyun hepsini tek çarpanla büyütür (`economy.json`, QuantityBase: 100).
+    1. Çarpılanlar: üretim, tüketim, inşaat, stok, enerji, vergi, hazine ve bütün bedeller. Süreler, oranlar ve nüfus çarpılmaz.
+    2. Makine, silah, mühimmat, teçhizat ve araçlar tane ile sayılır: miktarları çarpılmaz, birim fiyatları çarpılır.

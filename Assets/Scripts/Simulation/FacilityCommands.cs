@@ -20,6 +20,10 @@ namespace GeoWar.Simulation
     {
         private const int Permille = EconomyDefinition.Permille;
 
+        // Malzeme hesabında yükseltme değil yeni kurulum olduğunu belirtir.
+        private const int NewFacility = 0;
+        private const int FirstLevel = 1;
+
         public static int CitySlots(BalanceData balance, long population)
         {
             long slots = balance.MinCitySlots + population / balance.PopulationPerSlot;
@@ -100,12 +104,12 @@ namespace GeoWar.Simulation
                 return BuildBlock.NoSlot;
             }
 
-            if (world.Money[country] < definition.BuildingMoneyMilli[building])
+            if (world.Money[country] < OrderCosts.BuildMoneyMilli(definition, world, city, building))
             {
                 return BuildBlock.NoMoney;
             }
 
-            return HasMaterials(definition, world, country, building, Permille) ? BuildBlock.None : BuildBlock.NoMaterials;
+            return HasMaterials(definition, world, country, city, building, NewFacility) ? BuildBlock.None : BuildBlock.NoMaterials;
         }
 
         // Kurulan tesisin slotunu döndürür; kurulamazsa -1. Ürün seçilmemişse tesis ilk ürünüyle kurulur.
@@ -125,22 +129,60 @@ namespace GeoWar.Simulation
                 return -1;
             }
 
-            world.Money[country] -= definition.BuildingMoneyMilli[building];
-            TakeMaterials(definition, world, country, building, Permille);
+            world.Money[country] -= OrderCosts.BuildMoneyMilli(definition, world, city, building);
+            TakeMaterials(definition, world, country, city, building, NewFacility);
 
             int slot = FindEmptySlot(world, city);
+            Fill(definition, world, slot, building, recipe, FirstLevel);
+            world.FacilityBuildDays[slot] = Math.Max(1, OrderCosts.BuildDays(definition, world, city, building));
+            return slot;
+        }
+
+        // Oyun başındaki devlet tesisi: bedelsizdir, kurulmuş ve çalışır haldedir. Kombina sonradan hesaplanır.
+        public static BuildBlock PlaceReady(EconomyDefinition definition, WorldState world, int city, int building, int recipe, int level)
+        {
+            BuildBlock block = CheckPlacement(definition, world, city, building);
+            if (block != BuildBlock.None)
+            {
+                return block;
+            }
+
+            int slot = FindEmptySlot(world, city);
+            if (slot < 0)
+            {
+                return BuildBlock.NoSlot;
+            }
+
+            Fill(definition, world, slot, building, recipe, level);
+            world.RoutesDirty |= definition.BuildingIsTransport[building];
+            return BuildBlock.None;
+        }
+
+        private static void Fill(EconomyDefinition definition, WorldState world, int slot, int building, int recipe, int level)
+        {
+            ClearSlot(definition, world, slot);
             world.FacilityBuilding[slot] = building;
             world.FacilityRecipe[slot] = recipe;
-            world.FacilityLevel[slot] = 1;
-            world.FacilityExperience[slot] = 0;
-            world.FacilityBuildDays[slot] = Math.Max(1, definition.BuildingDays[building]);
-            world.FacilityUpgradeDays[slot] = 0;
+            world.FacilityLevel[slot] = level;
             world.FacilityMachineDays[slot] = definition.Balance.MachineLifeDays;
+        }
+
+        // Slotu içindeki tesisle birlikte boşaltır.
+        public static void ClearSlot(EconomyDefinition definition, WorldState world, int slot)
+        {
+            int building = world.FacilityBuilding[slot];
+            world.RoutesDirty |= building != WorldState.NoBuilding && definition.BuildingIsTransport[building];
+            world.FacilityBuilding[slot] = WorldState.NoBuilding;
+            world.FacilityRecipe[slot] = WorldState.NoRecipe;
+            world.FacilityLevel[slot] = 0;
+            world.FacilityExperience[slot] = 0;
+            world.FacilityBuildDays[slot] = 0;
+            world.FacilityUpgradeDays[slot] = 0;
+            world.FacilityMachineDays[slot] = 0;
             world.FacilityKombinaPermille[slot] = 0;
             world.FacilityPrivate[slot] = false;
             world.FacilityStateSharePermille[slot] = 0;
             world.FacilityAlarm[slot] = WorldState.AlarmNone;
-            return slot;
         }
 
         // Çok ürünlü tesisin ürününü değiştirir; bedelsizdir, seviye ve deneyim kalır. Şirketin ürününü devlet seçemez.
@@ -181,35 +223,13 @@ namespace GeoWar.Simulation
             return need > 0 && world.FacilityExperience[slot] >= need;
         }
 
-        // Yükseltme maliyeti kurulum maliyetinin seviyeyle büyüyen payıdır.
-        public static int UpgradeScalePermille(BalanceData balance, int level)
-        {
-            return level * balance.UpgradeCostPermillePerLevel;
-        }
-
-        public static int UpgradeDays(EconomyDefinition definition, int building, int level)
-        {
-            long days = definition.BuildingDays[building] * (long)level * definition.Balance.UpgradeDaysPermillePerLevel / Permille;
-            return (int)Math.Max(1, days);
-        }
-
-        public static long UpgradeMoneyMilli(EconomyDefinition definition, int building, int level)
-        {
-            return definition.BuildingMoneyMilli[building] * UpgradeScalePermille(definition.Balance, level) / Permille;
-        }
-
-        // Malzeme satırı (BuildingMaterialStart aralığındaki sıra) için yükseltmede harcanan miktar.
-        public static long UpgradeMaterialMilli(EconomyDefinition definition, int material, int level)
-        {
-            return definition.BuildingMaterialMilli[material] * UpgradeScalePermille(definition.Balance, level) / Permille;
-        }
-
         public static bool CanPayUpgrade(EconomyDefinition definition, WorldState world, int country, int slot)
         {
             int building = world.FacilityBuilding[slot];
+            int city = world.FacilityCity[slot];
             int level = world.FacilityLevel[slot];
-            return world.Money[country] >= UpgradeMoneyMilli(definition, building, level)
-                && HasMaterials(definition, world, country, building, UpgradeScalePermille(definition.Balance, level));
+            return world.Money[country] >= OrderCosts.UpgradeMoneyMilli(definition, world, city, building, level)
+                && HasMaterials(definition, world, country, city, building, level);
         }
 
         public static bool TryUpgrade(EconomyDefinition definition, WorldState world, int country, int slot)
@@ -220,10 +240,11 @@ namespace GeoWar.Simulation
             }
 
             int building = world.FacilityBuilding[slot];
+            int city = world.FacilityCity[slot];
             int level = world.FacilityLevel[slot];
-            world.Money[country] -= UpgradeMoneyMilli(definition, building, level);
-            TakeMaterials(definition, world, country, building, UpgradeScalePermille(definition.Balance, level));
-            world.FacilityUpgradeDays[slot] = UpgradeDays(definition, building, level);
+            world.Money[country] -= OrderCosts.UpgradeMoneyMilli(definition, world, city, building, level);
+            TakeMaterials(definition, world, country, city, building, level);
+            world.FacilityUpgradeDays[slot] = OrderCosts.UpgradeDays(definition, world, city, building, level);
             return true;
         }
 
@@ -252,16 +273,7 @@ namespace GeoWar.Simulation
                 return false;
             }
 
-            world.RoutesDirty |= definition.BuildingIsTransport[world.FacilityBuilding[slot]];
-            world.FacilityBuilding[slot] = WorldState.NoBuilding;
-            world.FacilityRecipe[slot] = WorldState.NoRecipe;
-            world.FacilityLevel[slot] = 0;
-            world.FacilityExperience[slot] = 0;
-            world.FacilityBuildDays[slot] = 0;
-            world.FacilityUpgradeDays[slot] = 0;
-            world.FacilityMachineDays[slot] = 0;
-            world.FacilityKombinaPermille[slot] = 0;
-            world.FacilityAlarm[slot] = WorldState.AlarmNone;
+            ClearSlot(definition, world, slot);
             RecomputeKombina(definition, world, world.FacilityCity[slot]);
             return true;
         }
@@ -328,12 +340,13 @@ namespace GeoWar.Simulation
             return -1;
         }
 
-        private static bool HasMaterials(EconomyDefinition definition, WorldState world, int country, int building, int scalePermille)
+        private static bool HasMaterials(EconomyDefinition definition, WorldState world, int country, int city, int building, int level)
         {
+            int stockBase = country * world.ResourceCount;
             int end = definition.BuildingMaterialStart[building + 1];
             for (int i = definition.BuildingMaterialStart[building]; i < end; i++)
             {
-                if (Missing(definition, world, country, i, scalePermille) > 0)
+                if (world.Stock[stockBase + definition.BuildingMaterialResource[i]] < MaterialNeed(definition, world, city, i, level))
                 {
                     return false;
                 }
@@ -342,21 +355,21 @@ namespace GeoWar.Simulation
             return true;
         }
 
-        private static void TakeMaterials(EconomyDefinition definition, WorldState world, int country, int building, int scalePermille)
+        private static void TakeMaterials(EconomyDefinition definition, WorldState world, int country, int city, int building, int level)
         {
             int stockBase = country * world.ResourceCount;
             int end = definition.BuildingMaterialStart[building + 1];
             for (int i = definition.BuildingMaterialStart[building]; i < end; i++)
             {
-                world.Stock[stockBase + definition.BuildingMaterialResource[i]] -= definition.BuildingMaterialMilli[i] * scalePermille / Permille;
+                world.Stock[stockBase + definition.BuildingMaterialResource[i]] -= MaterialNeed(definition, world, city, i, level);
             }
         }
 
-        private static long Missing(EconomyDefinition definition, WorldState world, int country, int material, int scalePermille)
+        private static long MaterialNeed(EconomyDefinition definition, WorldState world, int city, int material, int level)
         {
-            long need = definition.BuildingMaterialMilli[material] * scalePermille / Permille;
-            long have = world.Stock[country * world.ResourceCount + definition.BuildingMaterialResource[material]];
-            return Math.Max(0, need - have);
+            return level == NewFacility
+                ? OrderCosts.BuildMaterialMilli(definition, world, city, material)
+                : OrderCosts.UpgradeMaterialMilli(definition, world, city, material, level);
         }
     }
 }

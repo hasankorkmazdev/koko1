@@ -33,7 +33,7 @@
    11. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Hiçbir iki ülkenin rengi birbirine yakın olmaz, testler denetler. Koyu zeminli ülkede yazı açık renktir. Savaş ve ittifak renkleri henüz belirlenmedi.
 5. Arayüz sırası (UI Toolkit, ölçüler onaylanan ekran tasarımından):
    1. Üst bar, hız kutusu, uyarı şeridi, alt şerit, renk açıklaması ve harita görünümü: hazır; düğmelerin açacağı pencereler sonraki adımlarda.
-   2. İl paneli, ülke paneli ve Tesis Kur: hazır; Kaynak ara ve diplomasi düğmeleri henüz bir şey yapmaz.
+   2. İl paneli, ülke paneli ve Tesis Kur: hazır; diplomasi düğmesi henüz bir şey yapmaz. Kaynak ara onay penceresi açar, parayı alır ve süreyi işletir; gizli yatak verisi olmadığı için henüz kaynak bulmaz.
       1. Vergi ayarı: il panelindeki kutudan açılan pencere; seçilen oran 1 Ocak'ta yürürlüğe girer, tek düğme aynı kararı tüm şehirlere yazar. Penceredeki terazi seçilen orana göre eğilir; dengesi, verginin memnuniyeti tek başına düşük memnuniyet sınırına indirdiği orandır. Takvim simülasyondadır (`WorldState.StartDate`), başlangıç tarihi `ui.json`'dan gelir.
       2. Onay bekleyen varsayımlar: oran %0-100 arasında 5'er 5'er değişir (economy.json), başlangıç %20; karar 1 Ocak'a kadar değiştirilebilir; şehir el değiştirince yürürlükteki oran şehirle gider, eski sahibin kararı düşer; tavizdeki şehirde vergi alınmaz, süre bitince yürürlükteki oran geri gelir; AI vergisini değiştirmez.
    3. Kaynak penceresi, raptiyeyle üst bara taşıma ve kaynak kartından açılan bilgi penceresi (fiyat, reçete, kullanım yerleri, şehir bazında üretim): hazır.
@@ -44,26 +44,32 @@
       5. Tesis Kur'daki "Eksiği al" düğmesi yeni pazar kuralına uymadığı için şimdilik kaldırıldı.
    4. Şirket teklifi ve olay pencereleri. İsyan penceresi hazır; askeri bastırma düğmesi ordu gelene kadar kapalıdır.
    5. Enerji ekranı (üretim ve talep, dağıtım önceliği, şebeke geliştirme, santraller): hazır. Diplomasi sırada.
-   6. Askeri ekranı: şema listesi, yeni şema ve şema düzenleme hazır. Birlikler sekmesi Kara, Hava ve Deniz diye ayrılır; birlik kurma koda geçene kadar boştur.
+   6. Askeri ekranı: şema listesi, yeni şema ve şema düzenleme hazır. Birlikler sekmesi Kara, Hava ve Deniz diye ayrılır; Kara sekmesinde birlik kurulur ve kurulmuş birlikler eğitimi, gücü ve ekipman doluluğuyla listelenir. Haritadaki birlik kutuları hazır (`UnitPlaces.cs`, `MapLabelsView.cs`): birbirine yakın iki şehrin kutusu uzak zoomda üst üste binebilir. Kutunun açtığı tabloda (`CityUnitsView.cs`) birlik seçilir; seçili birlikler haritadan hedef alır (`MarchPopupView.cs`, `MarchLinesView.cs`). Satırdaki üç noktanın işi henüz belirlenmedi.
    7. Ana menü, ülke seçimi, kayıt ve ayarlar.
 6. Mekaniklerin koda geçiş sırası:
    1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ürün Tesis Kur'da ve şehir panelindeki ÜRÜN penceresinde seçilir. Ekranda kapatma henüz yok.
       1. Slot sayısı oyun başında bir kez hesaplanır: 3 + nüfus / 1,5 milyon, en çok 14. Ülkenin zenginliği henüz katılmadı.
       2. Tesisler slot dizisinde sabit durur; boş slot bellek ve hesap maliyeti getirmez.
       3. Onay bekleyen varsayımlar: AR-GE sırasında tesis çalışır, en yüksek seviye 5, yükseltme bedeli kurulum bedelinin seviye başına %50'si, devlet şirket tesisini kapatamaz, liman kıyı ister.
+      4. Kurulum, yükseltme, kaynak arama, eğitim ve şebekenin bedeli ile süresi tek yerden okunur (`OrderCosts.cs`); ülke ve şehir bonusları geldiğinde yalnızca oraya eklenir.
+      5. Miktar ve para çarpanı veri yüklenirken bir kez uygulanır (`QuantityScaler.cs`); günlük hesap çarpanı bilmez. Yeni bir para veya miktar alanı eklenirse oraya da yazılır.
+      6. Ülkelerin başlangıç parası, stoğu, şemaları, birlikleri ve tesisleri `InitialData` klasöründen okunur (`InitialData.cs`); kurallar `docs/INITIAL_DATA.md` dosyasındadır.
    2. Şirketler ve kasaları.
    3. Olaylar ve isyan: isyan mantığı ve şehir sahipliği hazır, testli; olaylar henüz yok.
       1. Şehirler dizide sabit durur, sahibi CityOwner'dan okunur; ülkenin şehir ve slot listeleri yalnızca şehir el değiştirince yeniden kurulur. Fetih de bunu kullanacak.
       2. İsyancı devletler için dizilerin sonunda boş ülke yerleri ayrılır (economy.json, RebelStateSlots). Yer kalmazsa isyan söner, şehir ülkede kalır.
       3. Onay bekleyen varsayımlar: isyancı devlete şehrin nüfus payı kadar stok ve şebeke kapasitesi geçer, para geçmez; isyancı devlet ana ülkeyle savaşta başlar ve mesafeleri ana ülkeden kopyalanır; hazine vergilerden dolar.
-      4. Ordu olmadığı için askerlerin geçmesi ve şehri geri alma yoktur. AI yalnızca pazarda alım satım yapar ve isyana cevap verir.
+      4. Askerlerin isyancı devlete geçmesi ve şehri geri alma henüz yoktur; şehri elden çıkan birlik başkente çekilir. AI yalnızca pazarda alım satım yapar ve isyana cevap verir.
       5. Onay bekleyen varsayım: isyan penceresi kendiliğinden açıldıktan sonra 30 gün yeniden açılmaz (economy.json, RebellionAlertGapDays). Bu süre olmazsa kıtlıkta cevap verilen isyanın yerine hemen yenisi çıkar ve pencere arka arkaya açılır.
       6. Kararma 16 kademelidir ve memnuniyet %40'ın altına inince başlar; renkler yalnızca kademe değişince gönderilir.
    4. Diplomasi.
    5. AI kararları.
    6. Ordu ve savaş: kurallar `docs/MILITARY.md` dosyasındadır.
-      1. Birlik şemaları hazır, testli: ülke başına `WorldState.CountryTemplates`; parça değerleri, türler ve garnizon şeması `military.json` dosyasından okunur. Oyun yalnızca garnizon şemasıyla başlar, kalanını oyuncu kurar. Değerler örnektir, denge ayarı yapılmadı.
-      2. Ekipman üretimi hazır, testli: üç savunma fabrikası yedi ürünü genel stoğa koyar. Birlik kurma, hareket ve savaş henüz yok.
+      1. Birlik şemaları hazır, testli: ülke başına `WorldState.CountryTemplates`; parça değerleri ve türler `military.json` dosyasından okunur. Oyun garnizon ve piyade şemasıyla başlar, kalanını oyuncu kurar. Değerler örnektir, denge ayarı yapılmadı.
+      2. Ekipman üretimi hazır, testli: üç savunma fabrikası yedi ürünü genel stoğa koyar.
+      3. Birlik kurma hazır, testli (`UnitCommands.cs`): ülke başına `WorldState.CountryUnits`. Eğitim ve ekipman tamamlama, gün kapanınca oyun saatinden çağrılır. Günlük sarf ve savaş henüz yok; AI birlik kurmaz.
+      4. Hareket ülke içinde hazır, testli (`UnitRoutes.cs`, `UnitMarchCommands.cs`): ülke başına `WorldState.CountryMarches`. Müttefik ve düşman toprağına giriş savaşla birlikte gelir.
+      5. Onay bekleyen varsayımlar: eğitim 7 gün, bir seferde en çok 20 birlik, kurulmuş birlik şema değişikliğini izlemez, şehri elden çıkan birlik başkente çekilir.
 7. Telefon:
    1. APK üretiliyor (IL2CPP, ARM64, 26,4 MB, motor kodu kırpması kapalı); üst sınıf telefonda çalıştı, orta seviye telefonda ölçülecek.
    2. Sonuçlar hedefi tutmazsa önce Burst ve Job System devreye alınır.

@@ -25,6 +25,11 @@ namespace GeoWar.Simulation
         public const int Permille = 1000;
         public const long Million = 1000000;
 
+        public int QuantityBase;
+
+        // Kaynağın miktar çarpanı: tane ile sayılanda 1, diğerlerinde QuantityBase.
+        public int[] ResourceScale;
+
         public int ResourceCount;
         public int RecipeCount;
         public string[] ResourceKeys;
@@ -49,11 +54,6 @@ namespace GeoWar.Simulation
         public int[] GridMaterialResource;
         public long[] GridMaterialMilli;
 
-        // Reçetede yazan miktar: 3 günde 1 makine için 1000. Günlük miktar yuvarlandığı için ekran bunu kullanır.
-        public long[] InputMilliPerCycle;
-        public long[] OutputMilliPerCycle;
-        public long[] EnergyMilliPerCycle;
-        public int[] RecipeDays;
         public int[] RecipeBuilding;
 
         // Tesis türleri
@@ -122,11 +122,20 @@ namespace GeoWar.Simulation
             return _recipeIndex[key];
         }
 
-        public static EconomyDefinition Build(EconomyData data)
+        // Bir seferde taşınan miktar. Kapasite tane ile sayılan ürün için de veri dosyasındaki sayıdır.
+        public long TripMilli(int transport, int resource)
         {
+            return TransportTripMilli[transport] * ResourceScale[resource];
+        }
+
+        public static EconomyDefinition Build(EconomyData source)
+        {
+            EconomyData data = QuantityScaler.Apply(source);
             var definition = new EconomyDefinition
             {
                 Balance = data.Balance,
+                QuantityBase = data.QuantityBase,
+                ResourceScale = new int[data.Resources.Count],
                 ResourceCount = data.Resources.Count,
                 RecipeCount = data.Recipes.Count,
                 ResourceKeys = new string[data.Resources.Count],
@@ -137,8 +146,6 @@ namespace GeoWar.Simulation
                 InputStart = new int[data.Recipes.Count + 1],
                 OutputStart = new int[data.Recipes.Count + 1],
                 EnergyMilliPerDay = new long[data.Recipes.Count],
-                EnergyMilliPerCycle = new long[data.Recipes.Count],
-                RecipeDays = new int[data.Recipes.Count],
                 RecipeBuilding = new int[data.Recipes.Count],
                 _resourceIndex = new Dictionary<string, int>(StringComparer.Ordinal),
                 _recipeIndex = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -149,15 +156,14 @@ namespace GeoWar.Simulation
                 definition.ResourceKeys[i] = data.Resources[i].Key;
                 definition.BasePriceMilli[i] = data.Resources[i].BasePrice * MilliPerUnit;
                 definition.ResourceStartsEmpty[i] = data.Resources[i].StartsEmpty;
+                definition.ResourceScale[i] = QuantityScaler.ScaleOf(data, data.Resources[i]);
                 definition._resourceIndex.Add(data.Resources[i].Key, i);
             }
 
             var inputResources = new List<int>();
             var inputAmounts = new List<long>();
-            var inputCycles = new List<long>();
             var outputResources = new List<int>();
             var outputAmounts = new List<long>();
-            var outputCycles = new List<long>();
 
             for (int i = 0; i < data.Recipes.Count; i++)
             {
@@ -166,38 +172,19 @@ namespace GeoWar.Simulation
                 definition._recipeIndex.Add(recipe.Key, i);
                 definition.Kinds[i] = ParseKind(recipe.Kind);
                 definition.EnergyMilliPerDay[i] = PerDay(recipe.EnergyOutput, recipe.Days);
-                definition.EnergyMilliPerCycle[i] = recipe.EnergyOutput * (long)MilliPerUnit;
-                definition.RecipeDays[i] = recipe.Days;
 
                 definition.InputStart[i] = inputResources.Count;
                 AddAmounts(definition, recipe.Inputs, recipe.Days, inputResources, inputAmounts);
-                if (recipe.Inputs != null)
-                {
-                    foreach (RecipeAmount input in recipe.Inputs)
-                    {
-                        inputCycles.Add(input.Amount * (long)MilliPerUnit);
-                    }
-                }
-
                 definition.OutputStart[i] = outputResources.Count;
                 AddAmounts(definition, recipe.Outputs, recipe.Days, outputResources, outputAmounts);
-                if (recipe.Outputs != null)
-                {
-                    foreach (RecipeAmount output in recipe.Outputs)
-                    {
-                        outputCycles.Add(output.Amount * (long)MilliPerUnit);
-                    }
-                }
             }
 
             definition.InputStart[data.Recipes.Count] = inputResources.Count;
             definition.OutputStart[data.Recipes.Count] = outputResources.Count;
             definition.InputResource = inputResources.ToArray();
             definition.InputMilliPerDay = inputAmounts.ToArray();
-            definition.InputMilliPerCycle = inputCycles.ToArray();
             definition.OutputResource = outputResources.ToArray();
             definition.OutputMilliPerDay = outputAmounts.ToArray();
-            definition.OutputMilliPerCycle = outputCycles.ToArray();
 
             definition.Food = definition.ResourceIndex("food");
             definition.Medicine = definition.ResourceIndex("medicine");
@@ -379,48 +366,6 @@ namespace GeoWar.Simulation
         {
             int recipe = BuildingDefaultRecipe(building);
             return recipe != WorldState.NoRecipe && Kinds[recipe] == RecipeKind.Factory;
-        }
-
-        // Tesisin tüm reçetelerindeki girdiler, her kaynak bir kez. Ekran içindir; günlük hesapta çağrılmaz.
-        public List<int> BuildingInputResources(int building)
-        {
-            return CollectResources(building, InputStart, InputResource);
-        }
-
-        // Tesisin tüm reçetelerindeki ürünler, her kaynak bir kez. Ekran içindir; günlük hesapta çağrılmaz.
-        public List<int> BuildingOutputResources(int building)
-        {
-            return CollectResources(building, OutputStart, OutputResource);
-        }
-
-        // Tek reçetenin girdileri. Ekran içindir; günlük hesapta çağrılmaz.
-        public List<int> RecipeInputResources(int recipe)
-        {
-            var found = new List<int>();
-            for (int entry = InputStart[recipe]; entry < InputStart[recipe + 1]; entry++)
-            {
-                found.Add(InputResource[entry]);
-            }
-
-            return found;
-        }
-
-        private List<int> CollectResources(int building, int[] starts, int[] resources)
-        {
-            var found = new List<int>();
-            for (int i = BuildingRecipeStart[building]; i < BuildingRecipeStart[building + 1]; i++)
-            {
-                int recipe = BuildingRecipes[i];
-                for (int entry = starts[recipe]; entry < starts[recipe + 1]; entry++)
-                {
-                    if (!found.Contains(resources[entry]))
-                    {
-                        found.Add(resources[entry]);
-                    }
-                }
-            }
-
-            return found;
         }
 
         private bool Feeds(int from, int to)

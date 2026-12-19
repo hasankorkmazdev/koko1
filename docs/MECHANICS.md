@@ -22,9 +22,8 @@
 6. Bina türleri:
    1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, tarla
    2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası
-   3. Savunma sanayi: her askeri ürün grubu için ayrı bina (silah ve ekipman, paletli araç, tekerlekli araç; uçak fabrikası sonra)
-   4. Askeri: hava savunma, radar
-   5. Ulaşım: liman, havaalanı
+   3. Askeri: her askeri ürün grubu için ayrı bina (silah ve ekipman, paletli araç, tekerlekli araç); uçak fabrikası, hava savunma ve radar sonra
+   4. Ulaşım: liman, havaalanı
 7. Kaynaklar: [RESOURCES.md](RESOURCES.md)
 8. Diplomasi: [DIPLOMACY.md](DIPLOMACY.md)
 9. Ekonomi: [ECONOMY.md](ECONOMY.md)

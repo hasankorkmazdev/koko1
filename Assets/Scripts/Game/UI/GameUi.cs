@@ -25,7 +25,9 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly IPanel _panel;
         private readonly HudView _hud;
+        private readonly MarchLinesView _marchLines;
         private readonly MapLabelsView _labels;
+        private readonly MarchPopupView _marchPopup;
         private readonly ProvincePanelView _provincePanel;
         private readonly ForeignPanelView _foreignPanel;
         private readonly CountryPanelView _countryPanel;
@@ -40,6 +42,8 @@ namespace GeoWar.Game
         private readonly TaxView _tax;
         private readonly ProductView _product;
         private readonly UpgradeView _upgrade;
+        private readonly SurveyView _survey;
+        private readonly CityUnitsView _cityUnits;
         private readonly PanelSettings _panelSettings;
         private readonly VisualElement _frame;
         private readonly VisualElement _safeTopBar;
@@ -49,6 +53,9 @@ namespace GeoWar.Game
         private int _screenWidth;
         private int _screenHeight;
         private int _selectedOwner;
+
+        // Seçili birlikler için haritada dokunulan hedef; yoksa MapHitTest.NotFound.
+        private int _marchTarget = MapHitTest.NotFound;
 
         // İsyan penceresi oyunu durdurur; pencere kapanınca oyun bu hızla devam eder.
         private int _speedBeforeRebellions;
@@ -80,7 +87,9 @@ namespace GeoWar.Game
             vignette.AddToClassList("gw-layer");
             root.Add(vignette);
 
+            _marchLines = new MarchLinesView(root, session);
             _labels = new MapLabelsView(root, session);
+            _marchPopup = new MarchPopupView(root, session, SendMarch);
 
             VisualElement frame = UiBuilder.Passive(root, "gw-layer");
             _frame = frame;
@@ -101,7 +110,7 @@ namespace GeoWar.Game
                 ToggleEnergy,
                 ToggleMilitary);
 
-            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade);
+            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
             _countryPanel = new CountryPanelView(frame, session, CloseCountry);
             _builder = new BuilderView(frame, session, text, OnFacilityBuilt, OnStateChanged);
@@ -110,11 +119,13 @@ namespace GeoWar.Game
             _stock = new StockView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock));
             _market = new MarketView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
-            _military = new MilitaryView(frame, session, () => _hud.SetActiveDock(HudView.NoDock));
+            _military = new MilitaryView(frame, session, OnMilitaryClosed);
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
             _product = new ProductView(frame, session, text, OnFacilityChanged);
             _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
+            _survey = new SurveyView(frame, session, OnFacilityChanged);
+            _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -123,7 +134,8 @@ namespace GeoWar.Game
             ApplySafeArea();
 
             _labels.RefreshAlarms(cameraController.Center, cameraController.Zoom);
-            _labels.UpdatePositions(cameraController.Center, cameraController.Zoom);
+            RefreshUnits();
+            UpdateMapLayers();
             cameraController.Changed = false;
         }
 
@@ -139,6 +151,117 @@ namespace GeoWar.Game
         public void SelectProvince(int province)
         {
             Select(province, NoSlot);
+        }
+
+        // Birlik seçiliyken haritaya dokunmak şehir panelini açmaz, birliklerin gideceği şehri seçer.
+        // Gidilemeyen yere veya denize dokunmak vazgeçmektir; uyarı yazılmaz.
+        // Yürüyen grubun ve açık tablonun kendi kutusu hedef sayılmaz.
+        public bool TryPickMarchTarget(Vector2 worldPoint)
+        {
+            if (!_cityUnits.HasSelection)
+            {
+                return false;
+            }
+
+            int city;
+            UnitMarch march;
+            if (!_labels.TryUnitsAt(worldPoint, _camera.Zoom, out city, out march))
+            {
+                city = MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y);
+            }
+            else if (march != null || _cityUnits.IsOpenFor(city, null))
+            {
+                return false;
+            }
+
+            if (city == MapHitTest.NotFound && _marchTarget == MapHitTest.NotFound)
+            {
+                return false;
+            }
+
+            _marchTarget = city;
+            RefreshMarchTarget();
+            return true;
+        }
+
+        // Seçim, gün veya hedef değişince yol yeniden hesaplanır; ok ve balon ona göre çizilir.
+        private void RefreshMarchTarget()
+        {
+            MarchPlan plan = _marchTarget != MapHitTest.NotFound && _cityUnits.HasSelection
+                ? _session.PlanMarch(_cityUnits.Selection(), _marchTarget)
+                : null;
+            if (plan == null || plan.Block != MarchBlock.None)
+            {
+                _marchTarget = MapHitTest.NotFound;
+                _marchLines.HidePlan();
+                _marchPopup.Hide();
+                return;
+            }
+
+            _marchLines.ShowPlan(plan);
+            _marchPopup.Show(plan, _marchTarget);
+            _marchPopup.UpdatePosition(_camera.Center, _camera.Zoom, CityUnitsView.CoveredWidth);
+            Debug.Log("GeoWarUi march target city=" + _marchTarget + " km=" + plan.Km + " days=" + plan.Days);
+        }
+
+        private void SendMarch()
+        {
+            if (!_session.StartMarch(_cityUnits.Selection(), _marchTarget))
+            {
+                RefreshMarchTarget();
+                return;
+            }
+
+            Debug.Log("GeoWarUi march start city=" + _marchTarget + " marches=" + _session.Marches.Count);
+            _cityUnits.Close();
+            RefreshUnits();
+        }
+
+        private void RefreshUnits()
+        {
+            _labels.RefreshUnits(_camera.Center, _camera.Zoom);
+            _marchLines.Refresh();
+        }
+
+        // Kamera oynayınca haritanın üstündeki her şey onunla kayar.
+        private void UpdateMapLayers()
+        {
+            _labels.UpdatePositions(_camera.Center, _camera.Zoom);
+            _marchLines.UpdateView(_camera.Center, _camera.Zoom);
+            _marchPopup.UpdatePosition(_camera.Center, _camera.Zoom, CityUnitsView.CoveredWidth);
+        }
+
+        // Haritadaki birlik kutusuna dokunulduysa o birlikleri solda listeler; aynı kutuya tekrar dokununca kapatır.
+        public bool TryOpenUnitsAt(Vector2 worldPoint)
+        {
+            int city;
+            UnitMarch march;
+            if (!_labels.TryUnitsAt(worldPoint, _camera.Zoom, out city, out march))
+            {
+                return false;
+            }
+
+            bool wasOpen = _cityUnits.IsOpenFor(city, march);
+            ClearSelection();
+            if (!wasOpen)
+            {
+                _cityUnits.Open(city, march);
+                ShowRightOfUnits(worldPoint.x);
+            }
+
+            return true;
+        }
+
+        // Tablonun altında kalacak birlikler haritanın sağda açık kalan kısmına kayar.
+        private void ShowRightOfUnits(float unitsX)
+        {
+            float halfView = MapLayout.ViewWidth * 0.5f;
+            float freeCenter = (CityUnitsView.CoveredWidth + MapLayout.ViewWidth) * 0.5f;
+            float screenX = halfView + (unitsX - _camera.Center.x) * _camera.Zoom;
+            if (screenX < CityUnitsView.CoveredWidth + MapLabelsView.UnitTouchHalfWidth)
+            {
+                _camera.AnimateTo(new Vector2(unitsX + (halfView - freeCenter) / _camera.Zoom, _camera.Center.y), _camera.Zoom);
+            }
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -295,7 +418,11 @@ namespace GeoWar.Game
             _tax.Refresh();
             _product.Refresh();
             _upgrade.Refresh();
+            _survey.Refresh();
+            _cityUnits.Refresh();
+            RefreshMarchTarget();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
+            RefreshUnits();
             ShowRebellionNews();
         }
 
@@ -416,8 +543,16 @@ namespace GeoWar.Game
             }
         }
 
+        // Kurulan birlikler haritaya dönünce hemen görünür.
+        private void OnMilitaryClosed()
+        {
+            _hud.SetActiveDock(HudView.NoDock);
+            RefreshUnits();
+        }
+
         private void CloseScreens()
         {
+            _cityUnits.Close();
             _builder.Close();
             _resourceWindow.Close();
             _stock.Close();
@@ -428,6 +563,7 @@ namespace GeoWar.Game
             _tax.Close();
             _product.Close();
             _upgrade.Close();
+            _survey.Close();
         }
 
         // Telefonun geri hareketi: yalnızca en üstte açık olanı kapatır. Haritada açık bir şey yoksa oyundan çıkmaz.
@@ -456,6 +592,19 @@ namespace GeoWar.Game
             else if (_upgrade.IsOpen)
             {
                 _upgrade.Close();
+            }
+            else if (_survey.IsOpen)
+            {
+                _survey.Close();
+            }
+            else if (_marchTarget != MapHitTest.NotFound)
+            {
+                _marchTarget = MapHitTest.NotFound;
+                RefreshMarchTarget();
+            }
+            else if (_cityUnits.IsOpen)
+            {
+                _cityUnits.Close();
             }
             else if (_builder.IsOpen)
             {
@@ -498,6 +647,8 @@ namespace GeoWar.Game
             _tax.Close();
             _product.Close();
             _upgrade.Close();
+            _survey.Close();
+            _cityUnits.Close();
             _resourceWindow.Open(cell);
             _hud.SetOpenCell(cell);
         }
@@ -511,10 +662,15 @@ namespace GeoWar.Game
 
             _hud.SetDayProgress(_session.DayProgress);
 
+            if (_marchLines.Advance(_camera.Zoom))
+            {
+                _labels.MoveMarches(_camera.Center, _camera.Zoom);
+            }
+
             if (_camera.Changed)
             {
                 _camera.Changed = false;
-                _labels.UpdatePositions(_camera.Center, _camera.Zoom);
+                UpdateMapLayers();
             }
         }
 
@@ -549,6 +705,8 @@ namespace GeoWar.Game
             _tax.Close();
             _product.Close();
             _upgrade.Close();
+            _survey.Close();
+            _cityUnits.Close();
 
             bool hasSelection = province != MapHitTest.NotFound;
             _hud.SetHintVisible(!hasSelection);
@@ -639,6 +797,11 @@ namespace GeoWar.Game
         private void OpenUpgrade(int slot)
         {
             _upgrade.Open(slot);
+        }
+
+        private void OpenSurvey(int city)
+        {
+            _survey.Open(city);
         }
 
         private void OnFacilityChanged()

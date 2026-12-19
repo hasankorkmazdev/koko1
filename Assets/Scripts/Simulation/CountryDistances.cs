@@ -2,7 +2,7 @@ using System;
 
 namespace GeoWar.Simulation
 {
-    // Başkentler arası mesafe tablosu. Oyun başında bir kez hesaplanır, sonra yalnızca tam sayılar okunur.
+    // Başkentler ve komşu şehirler arası mesafeler. Oyun başında bir kez hesaplanır, sonra yalnızca tam sayılar okunur.
     public static class CountryDistances
     {
         private const double EarthRadiusKm = 6371.0;
@@ -17,6 +17,21 @@ namespace GeoWar.Simulation
             double a = Math.Sin(halfLat) * Math.Sin(halfLat)
                 + Math.Cos(phiA) * Math.Cos(phiB) * Math.Sin(halfLon) * Math.Sin(halfLon);
             return (int)Math.Round(2.0 * EarthRadiusKm * Math.Asin(Math.Min(1.0, Math.Sqrt(a))));
+        }
+
+        // Komşu şehirlerin merkezleri arası; sıra komşuluk dizisiyle aynıdır. İç içe iki il bile en az 1 km uzaktır.
+        public static int[] NeighborKm(int[] start, int[] neighbors, double[] lat, double[] lon)
+        {
+            var km = new int[neighbors.Length];
+            for (int city = 0; city < start.Length - 1; city++)
+            {
+                for (int i = start[city]; i < start[city + 1]; i++)
+                {
+                    km[i] = Math.Max(1, Km(lat[city], lon[city], lat[neighbors[i]], lon[neighbors[i]]));
+                }
+            }
+
+            return km;
         }
 
         // Başkentlerin enlem ve boylamından mesafeleri ve her ülkenin en yakından uzağa sırasını yazar.

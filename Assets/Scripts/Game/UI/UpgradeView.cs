@@ -136,13 +136,14 @@ namespace GeoWar.Game
             }
 
             int building = world.FacilityBuilding[_slot];
+            int city = world.FacilityCity[_slot];
             int level = world.FacilityLevel[_slot];
             _level.text = level + ChangeArrow + (level + 1);
-            _days.text = FacilityCommands.UpgradeDays(definition, building, level) + " gün";
+            _days.text = OrderCosts.UpgradeDays(definition, world, city, building, level) + " gün";
             RefreshRate(building, level);
 
             long money = world.Money[_session.Player];
-            long moneyNeed = FacilityCommands.UpgradeMoneyMilli(definition, building, level);
+            long moneyNeed = OrderCosts.UpgradeMoneyMilli(definition, world, city, building, level);
             ShowCost(0, moneyNeed, money);
 
             int stockBase = _session.Player * world.ResourceCount;
@@ -150,7 +151,7 @@ namespace GeoWar.Game
             for (int i = first; i < definition.BuildingMaterialStart[building + 1]; i++)
             {
                 long have = world.Stock[stockBase + definition.BuildingMaterialResource[i]];
-                ShowCost(i - first + 1, FacilityCommands.UpgradeMaterialMilli(definition, i, level), have);
+                ShowCost(i - first + 1, OrderCosts.UpgradeMaterialMilli(definition, world, city, i, level), have);
             }
 
             bool canPay = FacilityCommands.CanPayUpgrade(definition, world, _session.Player, _slot);
@@ -174,7 +175,7 @@ namespace GeoWar.Game
 
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_slot], building);
             _rateCaption.text = _text.RateCaption(recipe);
-            _rate.text = _text.CycleAmount(recipe, level, deposit) + ChangeArrow + _text.CycleAmount(recipe, level + 1, deposit);
+            _rate.text = _text.DailyAmount(recipe, level, deposit) + ChangeArrow + _text.DailyAmount(recipe, level + 1, deposit);
         }
 
         private void BuildRateIcon()
