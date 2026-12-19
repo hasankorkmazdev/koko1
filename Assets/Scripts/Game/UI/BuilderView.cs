@@ -383,7 +383,7 @@ namespace GeoWar.Game
             }
             else
             {
-                _produces.ShowText(view.ProducesIcon, view.Produces);
+                _produces.ShowText(view.ProducesFrom, view.ProducesIcon, view.Produces);
             }
 
             _inputs.ShowResources(definition.BuildingInputResources(_picked));
@@ -521,10 +521,11 @@ namespace GeoWar.Game
         }
     }
 
-    // Tesis Kur'daki "Üretir" ve "Girdi" satırı: başlık ve yanında ikonlu kaynaklar. Sığmayan alt satıra iner.
+    // Tesis Kur'daki "Üretir" ve "Girdi" bölümü: başlık ve yanında alt alta ikonlu kaynaklar.
     public sealed class RecipeLine
     {
         private const float IconStroke = 2f;
+        private const string SourceArrow = "→";
 
         private readonly GameSession _session;
         private readonly Color _textColor;
@@ -555,11 +556,12 @@ namespace GeoWar.Game
         }
 
         // Ürünü kaynak olmayan tesis: enerji, sevkiyat veya henüz tasarlanmamış. İkon verilmemişse yalnızca yazı durur.
-        public void ShowText(string iconKey, string text)
+        // Harcanan yakıt simgeden önce yazılır; simge üretilenin yanında kalır.
+        public void ShowText(string from, string iconKey, string text)
         {
             _items.Clear();
             bool hasIcon = !string.IsNullOrEmpty(iconKey);
-            AddItem(hasIcon ? new IconElement(_session.Icons.Get(iconKey), UiColors.Gold, IconStroke) : null, text);
+            AddItem(hasIcon ? new IconElement(_session.Icons.Get(iconKey), UiColors.Gold, IconStroke) : null, text, from);
             _root.style.display = DisplayStyle.Flex;
         }
 
@@ -568,17 +570,30 @@ namespace GeoWar.Game
             _root.style.display = DisplayStyle.None;
         }
 
-        private void AddItem(VisualElement icon, string text)
+        private void AddItem(VisualElement icon, string text, string from = null)
         {
             VisualElement item = UiBuilder.Passive(_items, "gw-builder-recipe-item");
+            if (!string.IsNullOrEmpty(from))
+            {
+                // Ok yedek yazı tipinden gelir ve satırı aşağı iter; ayrı durunca yazıların hizası bozulmaz.
+                AddText(item, from).AddToClassList("gw-builder-recipe-from");
+                AddText(item, SourceArrow).AddToClassList("gw-builder-recipe-from");
+            }
+
             if (icon != null)
             {
                 icon.AddToClassList("gw-builder-recipe-icon");
                 item.Add(icon);
             }
 
-            Label name = UiBuilder.Text(item, text, "gw-builder-recipe-name");
-            name.style.color = _textColor;
+            AddText(item, text);
+        }
+
+        private Label AddText(VisualElement item, string text)
+        {
+            Label label = UiBuilder.Text(item, text, "gw-builder-recipe-name");
+            label.style.color = _textColor;
+            return label;
         }
     }
 }

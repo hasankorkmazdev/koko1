@@ -76,7 +76,7 @@ namespace GeoWar.Game
     }
 
     // Tesis türünün görünümü. Üretir yazısı boşsa reçetelerden çıkarılır.
-    // ProducesIcon, ürünü kaynak olmayan tesisin (enerji, sevkiyat) yazısının yanında durur.
+    // ProducesIcon, ürünü kaynak olmayan tesisin (enerji, sevkiyat) yazısının önünde durur; ProducesFrom ondan önce, okla ayrılarak yazılır.
     [Serializable]
     public sealed class BuildingViewData
     {
@@ -84,6 +84,7 @@ namespace GeoWar.Game
         public string Name;
         public string Icon;
         public string Deposit;
+        public string ProducesFrom;
         public string Produces;
         public string ProducesIcon;
         public string Note;

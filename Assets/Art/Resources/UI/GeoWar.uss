@@ -1075,7 +1075,7 @@
     -unity-font-definition: resource("Fonts/CourierPrime-400");
 }
 
-/* Üretir ve Girdi satırları: başlık solda durur, ikonlu kaynaklar sığmazsa alt satıra iner. */
+/* Üretir ve Girdi: başlık solda durur, ikonlu kaynaklar alt alta dizilir. Başlıklar eş genişliktedir, kaynaklar aynı hizadan başlar. */
 .gw-builder-recipe {
     flex-direction: row;
     align-items: flex-start;
@@ -1084,16 +1084,15 @@
 
 .gw-builder-recipe-caption {
     flex-shrink: 0;
+    width: 52px;
     height: 16px;
-    margin-right: 5px;
     font-size: 11px;
     -unity-text-align: middle-left;
     -unity-font-definition: resource("Fonts/CourierPrime-400");
 }
 
 .gw-builder-recipe-items {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
@@ -1104,7 +1103,7 @@
     align-items: center;
     flex-shrink: 0;
     height: 16px;
-    margin-right: 7px;
+    margin-bottom: 2px;
 }
 
 .gw-builder-recipe-icon {
@@ -1117,6 +1116,10 @@
 .gw-builder-recipe-name {
     font-size: 11px;
     -unity-font-definition: resource("Fonts/CourierPrime-400");
+}
+
+.gw-builder-recipe-from {
+    margin-right: 5px;
 }
 
 .gw-builder-kombina {
