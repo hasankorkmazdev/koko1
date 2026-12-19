@@ -24,6 +24,7 @@ namespace GeoWar.Game
         private readonly Label _cityName;
         private readonly Label _schedule;
         private readonly Label _rate;
+        private readonly TaxScale _scale;
         private readonly Label _minusLabel;
         private readonly Label _plusLabel;
         private readonly Label _income;
@@ -63,8 +64,10 @@ namespace GeoWar.Game
             _rate = UiBuilder.Text(stepper, "", "gw-tax-rate", "gw-f-oswald-700");
             _plusLabel = AddStepButton(stepper, PlusSign, true);
 
-            _income = AddEffectRow(body, "Günlük gelir", true);
-            _penalty = AddEffectRow(body, "Memnuniyet etkisi", false);
+            _scale = new TaxScale(body, session.Icons);
+            VisualElement effects = UiBuilder.Passive(body, "gw-tax-effects");
+            _income = AddEffect(effects, "Günlük gelir");
+            _penalty = AddEffect(effects, "Memnuniyet etkisi");
             _note = UiBuilder.Text(body, "", "gw-info-text", "gw-tax-note");
 
             _allButton = UiBuilder.GoldButton().WithClick(OnApplyAll);
@@ -81,18 +84,12 @@ namespace GeoWar.Game
             return UiBuilder.Text(button, text, "gw-f-oswald-700");
         }
 
-        private Label AddEffectRow(VisualElement parent, string caption, bool isMoney)
+        // Kefesinin altında durur: solda gelir, sağda memnuniyet.
+        private static Label AddEffect(VisualElement parent, string caption)
         {
-            VisualElement row = UiBuilder.Passive(parent, "gw-tax-row");
-            UiBuilder.Text(row, caption, "gw-tax-row-caption", "gw-muted");
-            if (isMoney)
-            {
-                VisualElement icon = _session.Icons.CreateMoneyIcon();
-                icon.AddToClassList("gw-market-price-icon");
-                row.Add(icon);
-            }
-
-            return UiBuilder.Text(row, "", "gw-f-700");
+            VisualElement box = UiBuilder.Passive(parent, "gw-tax-effect");
+            UiBuilder.Text(box, caption, "gw-stat-caption");
+            return UiBuilder.Text(box, "", "gw-tax-effect-value", "gw-f-700");
         }
 
         public bool IsOpen
@@ -139,6 +136,7 @@ namespace GeoWar.Game
 
             _schedule.text = "Şu an %" + effective + " · Yeni oranın başlangıcı: 1 " + _session.Ui.Months[0] + " " + TaxCommands.NextChangeYear(world);
             _rate.text = "%" + percent;
+            _scale.Show(TaxCommands.ScaleTiltPermille(balance, percent));
             _minusLabel.style.color = percent > 0 ? UiColors.Text : Muted;
             _plusLabel.style.color = percent < balance.TaxMaxPercent ? UiColors.Text : Muted;
 

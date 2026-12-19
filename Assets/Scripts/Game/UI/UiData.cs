@@ -18,6 +18,9 @@ namespace GeoWar.Game
         public string SatisfactionHighIcon;
         public string SatisfactionLowIcon;
         public string SurveyIcon;
+        public string ScaleStandIcon;
+        public string ScaleBeamIcon;
+        public string ScalePanIcon;
         public string BuildingIconFolder;
         public List<IconData> Icons;
         public List<ResourceGroupData> ResourceGroups;

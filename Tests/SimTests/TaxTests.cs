@@ -31,6 +31,7 @@ namespace GeoWar.Tests
             BadRequestsAreRejected();
             SetAllCoversOnlyOwnCities();
             StepsStayInsideLimits();
+            ScaleLeansWithTheRate();
             IncomeWaitsForJanuary();
             NewRateStartsOnFirstOfJanuary();
             DecisionCanChangeUntilJanuary();
@@ -98,6 +99,23 @@ namespace GeoWar.Tests
             _check("adım: aşağı", TaxCommands.Stepped(_balance, StartRate, false) == StartRate - step);
             _check("adım: sıfırın altına inmez", TaxCommands.Stepped(_balance, 0, false) == 0);
             _check("adım: sınırı aşmaz", TaxCommands.Stepped(_balance, _balance.TaxMaxPercent, true) == _balance.TaxMaxPercent);
+        }
+
+        private static void ScaleLeansWithTheRate()
+        {
+            int previous = TaxCommands.ScaleTiltPermille(_balance, 0);
+            bool isRising = true;
+            for (int percent = _balance.TaxStepPercent; percent <= _balance.TaxMaxPercent; percent += _balance.TaxStepPercent)
+            {
+                int tilt = TaxCommands.ScaleTiltPermille(_balance, percent);
+                isRising &= tilt > previous;
+                previous = tilt;
+            }
+
+            _check("terazi: vergisizken memnuniyet en yüksekte", TaxCommands.ScaleTiltPermille(_balance, 0) == -1000);
+            _check("terazi: en yüksek vergide gelir en yüksekte", TaxCommands.ScaleTiltPermille(_balance, _balance.TaxMaxPercent) == 1000);
+            _check("terazi: her adımda gelir yükselir", isRising);
+            _check("terazi: başlangıç oranında memnuniyet yukarıda", TaxCommands.ScaleTiltPermille(_balance, StartRate) < 0);
         }
 
         private static void IncomeWaitsForJanuary()

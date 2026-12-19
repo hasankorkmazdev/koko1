@@ -1594,6 +1594,79 @@
     font-size: 28px;
 }
 
+/* Terazi üç görselden kurulur; ölçüler aynı resmin parçalarıdır (1 birim = kaynaktaki 4,55 piksel), tek tek değiştirilmez. */
+.gw-scale {
+    width: 188px;
+    height: 188px;
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.gw-scale-stand {
+    position: absolute;
+    left: 47px;
+    top: 0;
+    width: 94px;
+    height: 188px;
+}
+
+.gw-scale-beam {
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 188px;
+    height: 23.5px;
+}
+
+/* Dönme noktası halkanın kola oturduğu yerdir. */
+.gw-scale-pan {
+    position: absolute;
+    top: 1.3px;
+    width: 94px;
+    height: 188px;
+    transform-origin: 50% 6.1%;
+}
+
+.gw-scale-pan-left { left: -18px; }
+
+.gw-scale-pan-right { left: 112px; }
+
+.gw-scale-beam, .gw-scale-pan {
+    transition-property: rotate;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-in-out;
+}
+
+.gw-scale-load {
+    position: absolute;
+    left: 27px;
+    top: 61px;
+    width: 40px;
+    height: 40px;
+}
+
+.gw-tax-effects {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+.gw-tax-effect {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    align-items: center;
+    margin: 0 1px;
+    padding: 4px 3px;
+    background-color: #14130C;
+}
+
+/* Yükseklik sabittir: ok işaretinin yedek yazı tipi daha uzundur, yoksa oran değişince pencere zıplar. */
+.gw-tax-effect-value {
+    height: 20px;
+    -unity-text-align: middle-center;
+    font-size: 13px;
+}
+
 .gw-tax-row {
     flex-direction: row;
     align-items: center;

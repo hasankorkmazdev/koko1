@@ -20,6 +20,7 @@ namespace GeoWar.EditorTools
             var importer = (TextureImporter)assetImporter;
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
         }
     }

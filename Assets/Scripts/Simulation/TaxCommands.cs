@@ -9,6 +9,7 @@ namespace GeoWar.Simulation
     public static class TaxCommands
     {
         private const long Million = 1000000;
+        private const int Permille = 1000;
         private const int January = 1;
         private const int FirstDay = 1;
 
@@ -109,6 +110,16 @@ namespace GeoWar.Simulation
         public static int SatisfactionPenaltyPermille(BalanceData balance, int percent)
         {
             return percent * balance.TaxSatisfactionPenaltyPerPercent;
+        }
+
+        // Vergi terazisi: -1000 memnuniyet, +1000 gelir en yüksektedir. Denge, verginin memnuniyeti
+        // tek başına düşük memnuniyet sınırına indirdiği orandadır; üstünde üretim de düşer.
+        public static int ScaleTiltPermille(BalanceData balance, int percent)
+        {
+            int penalty = SatisfactionPenaltyPermille(balance, percent);
+            int balanced = balance.BaseSatisfactionPermille - balance.LowSatisfactionPermille;
+            int range = penalty <= balanced ? balanced : SatisfactionPenaltyPermille(balance, balance.TaxMaxPercent) - balanced;
+            return range > 0 ? (penalty - balanced) * Permille / range : 0;
         }
 
         public static long DailyIncomeMilli(BalanceData balance, long people, int percent)
