@@ -10,13 +10,17 @@ namespace GeoWar.Game
     {
         private const float DepositIconStroke = 2f;
 
+        // Bir şehirde en fazla bu kadar kaynak olur: docs/RESOURCES.md 2.
+        private const int MaxCityDeposits = 3;
+        private const string UnknownDeposit = "???";
+
         private readonly GameSession _session;
         private readonly List<int> _depositBuildings = new List<int>();
 
         private FlagElement _flag;
         private Label _brief;
         private VisualElement _deposits;
-        private string _noDepositsText;
+        private bool _showsUnknown;
 
         public CityInfoParts(GameSession session)
         {
@@ -46,10 +50,11 @@ namespace GeoWar.Game
         }
 
         // Rezervler yan yana kutucuk veya alt alta satır olarak dizilir; görünüşü stil sınıfı belirler.
-        public void AddDeposits(VisualElement parent, string className = "gw-chips", string noDepositsText = null)
+        // showsUnknown, bilinmeyen yerleri soru işaretiyle doldurur.
+        public void AddDeposits(VisualElement parent, string className = "gw-chips", bool showsUnknown = false)
         {
             _deposits = UiBuilder.Passive(parent, className);
-            _noDepositsText = noDepositsText;
+            _showsUnknown = showsUnknown;
         }
 
         // Şehir seçilince bir kez: bayrak ve rezervler gün içinde değişmez.
@@ -78,11 +83,6 @@ namespace GeoWar.Game
             _deposits.Clear();
             EconomyDefinition definition = _session.Definition;
             CountryReport.CollectDeposits(definition, _session.World, city, _depositBuildings);
-            if (_depositBuildings.Count == 0 && _noDepositsText != null)
-            {
-                UiBuilder.Text(_deposits, _noDepositsText, "gw-stat-caption");
-            }
-
             foreach (int building in _depositBuildings)
             {
                 ResourceViewData resource = _session.ResourceViews[CountryReport.DepositResource(definition, building)];
@@ -93,6 +93,12 @@ namespace GeoWar.Game
                 string name = _session.BuildingViews[building].Deposit;
                 int density = FacilityCommands.DepositPermille(_session.World, city, building);
                 UiBuilder.Text(chip, density == EconomyDefinition.Permille ? name : name + " ×" + NumberFormat.Milli(density), "gw-f-600");
+            }
+
+            for (int i = _depositBuildings.Count; _showsUnknown && i < MaxCityDeposits; i++)
+            {
+                VisualElement chip = UiBuilder.Passive(_deposits, "gw-chip");
+                UiBuilder.Text(chip, UnknownDeposit, "gw-f-600", "gw-muted");
             }
         }
     }

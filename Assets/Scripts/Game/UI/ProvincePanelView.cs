@@ -101,7 +101,7 @@ namespace GeoWar.Game
             _tax = AddTaxButton(row);
 
             VisualElement resources = UiBuilder.Passive(row, "gw-city-box", "gw-city-resources");
-            _info.AddDeposits(resources, "gw-deposit-list", "Bilinen kaynak yok");
+            _info.AddDeposits(resources, "gw-deposit-list", showsUnknown: true);
             MetalPanel survey = UiBuilder.MetalButton().WithClick(UiBuilder.NoAction);
             survey.AddToClassList("gw-city-survey");
             VisualElement surveyIcon = session.Icons.CreateSurveyIcon();
