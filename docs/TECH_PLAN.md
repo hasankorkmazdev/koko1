@@ -30,7 +30,7 @@
    8. 18 ülke ve 376 şehirle dolgu 99.571 köşe, 90.838 üçgen; çizgilerle toplam 411.755 köşe, 246.930 üçgen. Rusya 133.158 ham köşeden 0,02 derecelik sadeleştirmeyle yaklaşık 21.600 köşeye indi; komşu iller ortak sınırda aynı köşeleri kullanır (`Tools/Shared/RingSimplifier.cs`). Bu harita telefonda henüz ölçülmedi.
    9. Sınır politikası: tek kaynak Natural Earth, fiili kontrol geçerlidir. Kırım Rusya'da, Golan'ın çoğu ve Kudüs'ün tamamı İsrail'de, Kuzey Kıbrıs ayrı ülkedir (KKTC). Akrotiri ve Dhekelia Kıbrıs'ın illerine katılır. İsrail'in başkenti Tel Aviv'dir.
    10. Toprağı tartışmalı ülke çiftleri savaşta başlar (`ui.json`, `StartingWars`): İsrail-Filistin, İsrail-Suriye, İsrail-Lübnan. Ukrayna oyunda olmadığı için Kırım'ın savaşı yoktur.
-   11. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Komşu iki ülke aynı rengi almaz, testler denetler. Savaş ve ittifak renkleri henüz belirlenmedi.
+   11. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Hiçbir iki ülkenin rengi birbirine yakın olmaz, testler denetler. Koyu zeminli ülkede yazı açık renktir. Savaş ve ittifak renkleri henüz belirlenmedi.
 5. Arayüz sırası (UI Toolkit, ölçüler onaylanan ekran tasarımından):
    1. Üst bar, hız kutusu, uyarı şeridi, alt şerit, renk açıklaması ve harita görünümü: hazır; düğmelerin açacağı pencereler sonraki adımlarda.
    2. İl paneli, ülke paneli ve Tesis Kur: hazır; Kaynak ara ve diplomasi düğmeleri henüz bir şey yapmaz.

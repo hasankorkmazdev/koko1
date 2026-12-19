@@ -14,7 +14,7 @@ namespace GeoWar.Tests
         private const float LonScale = 30f;
         private const float LatScale = 38.6f;
         private const int AzerbaijanRegions = 14;
-        private const double MinNeighborColorDistance = 12;
+        private const double MinColorDistance = 12;
         private const int RussianRegions = 84;
 
         public static void Run(Action<string, bool> check)
@@ -183,7 +183,7 @@ namespace GeoWar.Tests
             NewCountriesArePlacedRight(check, map);
             CountryBordersComeFromTheMap(check, map);
             CityNeighborsComeFromTheMap(check, map);
-            NeighborCountriesHaveDifferentColors(check, map);
+            CountriesHaveDifferentColors(check, map);
             check("harita: kıyı kenarları var", map.CoastLines.Length > 0 && map.CoastLines.Length % 2 == 0);
             check("harita: kıyı il sınırlarından az", map.CoastLines.Length < (map.ProvinceBorderLines.Length + map.CountryBorderLines.Length) * 4);
             SlicesJoinTheirNeighbors(check, map);
@@ -545,8 +545,8 @@ namespace GeoWar.Tests
             check("komşuluk: Ankara ile İstanbul komşu değil", !IsAnkaraNeighbor("TR-34"));
         }
 
-        // Komşu iki ülke aynı rengi almaz. Fark, gözün algısına yakın olan Lab renk uzayında ölçülür.
-        private static void NeighborCountriesHaveDifferentColors(Action<string, bool> check, MapData map)
+        // Hiçbir iki ülkenin rengi birbirine yakın olmaz. Fark, gözün algısına yakın olan Lab renk uzayında ölçülür.
+        private static void CountriesHaveDifferentColors(Action<string, bool> check, MapData map)
         {
             UiData ui = LoadUi();
             var colors = new double[map.Countries.Length][];
@@ -555,28 +555,16 @@ namespace GeoWar.Tests
             {
                 string key = map.Countries[country];
                 colors[country] = Lab(ui.Countries.Find(item => item.Key == key).MapColor);
-                check("ülke rengi: " + key + " isyancı devletten ayrılır", ColorDistance(colors[country], rebel) >= MinNeighborColorDistance);
+                check("ülke rengi: " + key + " isyancı devletten ayrılır", ColorDistance(colors[country], rebel) >= MinColorDistance);
             }
 
-            int cityCount = CityCount(map);
-            MapRoutes.CityNeighbors(map, cityCount, out int[] start, out int[] cities);
-            var checkedPairs = new HashSet<(int, int)>();
-            for (int city = 0; city < cityCount; city++)
+            for (int a = 0; a < colors.Length; a++)
             {
-                for (int i = start[city]; i < start[city + 1]; i++)
+                for (int b = a + 1; b < colors.Length; b++)
                 {
-                    int a = map.ProvinceCountry[city];
-                    int b = map.ProvinceCountry[cities[i]];
-                    if (a < b && checkedPairs.Add((a, b)))
-                    {
-                        check(
-                            "ülke rengi: " + map.Countries[a] + " ile " + map.Countries[b] + " farklı",
-                            ColorDistance(colors[a], colors[b]) >= MinNeighborColorDistance);
-                    }
+                    check("ülke rengi: " + map.Countries[a] + " ile " + map.Countries[b] + " farklı", ColorDistance(colors[a], colors[b]) >= MinColorDistance);
                 }
             }
-
-            check("ülke rengi: komşu çiftleri bulundu", checkedPairs.Count > 0);
         }
 
         private static double ColorDistance(double[] a, double[] b)

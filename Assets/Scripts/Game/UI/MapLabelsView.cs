@@ -226,10 +226,10 @@ namespace GeoWar.Game
             return anchor;
         }
 
-        // İsyancı devlet siyahtır; hangi ülkeden ayrılırsa ayrılsın adı açık renkle yazılır.
+        // Koyu renkli ülkenin ve siyah isyancı devletin adı, ilişkisi ne olursa olsun açık renkle yazılır.
         private string LabelClass(int country)
         {
-            if (_session.CountryColors.IsRebel(country))
+            if (_session.CountryColors.IsDark(country))
             {
                 return "gw-label-dark";
             }
