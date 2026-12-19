@@ -26,6 +26,7 @@ namespace GeoWar.Game
         private const float DockGap = 4f;
         private const float OpenCellBorder = 2f;
         private const int LowSatisfactionPercent = 50;
+        private const string EnergyIcon = "bolt";
         private const string StockWarningClass = "gw-stock-warning";
         private const string StockWarningDimClass = "gw-stock-warning-dim";
 
@@ -170,8 +171,9 @@ namespace GeoWar.Game
             _satisfactionIcon = _session.Icons.CreateSatisfactionIcon();
             _satisfaction = AddIconCell(cells, "Memnuniyet", CellGap, _satisfactionIcon);
             AddMoneyCell(cells);
-            _energy = AddCell(cells, "Enerji", CellGap);
-            _energy.parent.AddToClassList("gw-cell-narrow");
+            var energyIcon = new IconElement(_session.Icons.Get(EnergyIcon), UiColors.Gold, 0f, true);
+            energyIcon.AddToClassList("gw-cell-icon-bolt");
+            _energy = AddIconCell(cells, "Enerji", CellGap, energyIcon, "gw-cell-narrow");
 
             // Bitmek üzere olan kaynakların çerçeveleri birlikte atar; uyarı yokken saat durur.
             _warningPulse = header.schedule.Execute(PulseWarnings).Every(WarningPulseMs);
@@ -194,18 +196,14 @@ namespace GeoWar.Game
             }
         }
 
-        private static Label AddCell(VisualElement parent, string caption, float marginLeft)
+        private static Label AddIconCell(VisualElement parent, string caption, float marginLeft, VisualElement icon, params string[] classes)
         {
             VisualElement cell = UiBuilder.Box(parent, "gw-cell");
-            cell.pickingMode = PickingMode.Ignore;
-            cell.style.marginLeft = marginLeft;
-            UiBuilder.Text(cell, caption, "gw-cell-caption");
-            return UiBuilder.Text(cell, "", "gw-cell-value", "gw-f-700");
-        }
+            foreach (string name in classes)
+            {
+                cell.AddToClassList(name);
+            }
 
-        private static Label AddIconCell(VisualElement parent, string caption, float marginLeft, VisualElement icon)
-        {
-            VisualElement cell = UiBuilder.Box(parent, "gw-cell");
             cell.pickingMode = PickingMode.Ignore;
             cell.style.marginLeft = marginLeft;
             UiBuilder.Text(cell, caption, "gw-cell-caption");
@@ -465,7 +463,7 @@ namespace GeoWar.Game
 
             AddDockButton(dock, "box", "Stok", 0f, _openStock);
             AddDockButton(dock, "chart", "Pazar", DockGap, _openMarket);
-            AddDockButton(dock, "bolt", "Enerji", DockGap, _openEnergy);
+            AddDockButton(dock, EnergyIcon, "Enerji", DockGap, _openEnergy);
             AddDockButton(dock, "building", "Şirketler", DockGap, UiBuilder.NoAction);
             AddDockButton(dock, "flag", "Diplomasi", DockGap, UiBuilder.NoAction);
         }

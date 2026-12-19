@@ -147,6 +147,12 @@
     margin: -2px 3px -2px 0;
 }
 
+/* Şimşek, kutusunun ortasında dar durur; yanlardaki boşluk kırpılınca dar Enerji kutusuna %100 de sığar. */
+.gw-cell-icon-bolt {
+    margin-left: -4px;
+    margin-right: -3px;
+}
+
 .gw-stock-row {
     flex-direction: row;
     height: 20px;
