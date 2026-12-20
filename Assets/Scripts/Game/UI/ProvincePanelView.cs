@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Oyuncunun iline dokununca açılan panel: bayrak, kısa bilgi, rezervler, slotlar ve seçili tesis.
-    public sealed class ProvincePanelView
+    public sealed class ProvincePanelView : WindowBase
     {
         private const float StrokeBold = 2.4f;
         private const float StrokeTile = 1.8f;
@@ -31,9 +31,6 @@ namespace GeoWar.Game
         private readonly Action<int> _openUpgrade;
         private readonly CityInfoParts _info;
 
-        private readonly MetalPanel _panel;
-        private readonly Label _name;
-        private readonly Label _sub;
         private readonly Label _population;
         private readonly Label _satisfaction;
         private readonly VisualElement _satisfactionFill;
@@ -69,7 +66,8 @@ namespace GeoWar.Game
         private int _city = -1;
         private int _selectedSlot = -1;
 
-        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action close, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade, Action<int> openSurvey)
+        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action exit, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade, Action<int> openSurvey)
+            : base(frame, session, WindowKind.Panel, "", "gw-province-panel", exit)
         {
             _session = session;
             _text = text;
@@ -78,23 +76,13 @@ namespace GeoWar.Game
             _openUpgrade = openUpgrade;
             _info = new CityInfoParts(session);
 
-            _panel = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _panel.AddToClassList("gw-panel");
-            _panel.AddToClassList("gw-province-panel");
-            _panel.style.display = DisplayStyle.None;
-            frame.Add(_panel);
+            Title.RemoveFromClassList("gw-tag-small");
+            _info.AddFlagButton(Lead, openCountry);
 
-            VisualElement header = UiBuilder.Passive(_panel, "gw-panel-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            _info.AddFlagButton(title, openCountry);
-            _name = UiBuilder.Text(title, "", "gw-tag");
-            _sub = UiBuilder.Text(title, "", "gw-panel-sub");
-            UiBuilder.CloseButton(header, session, close);
-
-            _info.AddBrief(_panel);
+            _info.AddBrief(Root);
 
             // Tek sıra: nüfus ve memnuniyet, vergi düğmesi, kaynaklar.
-            VisualElement row = UiBuilder.Passive(_panel, "gw-city-row");
+            VisualElement row = UiBuilder.Passive(Root, "gw-city-row");
             VisualElement data = UiBuilder.Passive(row, "gw-city-box", "gw-city-data");
             _population = AddDataLine(data, "Nüfus");
             _satisfaction = AddDataLine(data, "Memnuniyet");
@@ -113,14 +101,14 @@ namespace GeoWar.Game
             _survey = UiBuilder.Text(survey, "", "gw-f-600");
             resources.Add(survey);
 
-            VisualElement slots = UiBuilder.Passive(_panel, "gw-slots");
+            VisualElement slots = UiBuilder.Passive(Root, "gw-slots");
             _slotCaption = UiBuilder.Text(slots, "", "gw-slots-caption");
             _tiles = UiBuilder.HorizontalScroll(slots, "gw-slot-scroll");
 
             _detailCard = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well);
             _detailCard.pickingMode = PickingMode.Ignore;
             _detailCard.AddToClassList("gw-detail-card");
-            _panel.Add(_detailCard);
+            Root.Add(_detailCard);
 
             _emptyDetail = UiBuilder.Passive(_detailCard, "gw-detail");
             BuildEmptyDetail(_emptyDetail);
@@ -163,31 +151,30 @@ namespace GeoWar.Game
             experienceRow.Add(_upgrade);
         }
 
-        public void Show(int city, int preferredSlot)
+        public void Open(int city, int preferredSlot)
         {
             _city = city;
             int first = _session.World.CitySlotStart[city];
             _selectedSlot = preferredSlot >= 0 ? preferredSlot : first;
-            _panel.style.display = DisplayStyle.Flex;
+            Show();
 
             WorldState world = _session.World;
-            _name.text = NumberFormat.Upper(_session.Map.ProvinceNames[city]);
+            Title.text = NumberFormat.Upper(_session.Map.ProvinceNames[city]);
 
             _info.Show(city);
             BuildTiles();
             Refresh();
         }
 
-        public void Hide()
+        protected override void OnClosing()
         {
             _city = -1;
-            _panel.style.display = DisplayStyle.None;
         }
 
         // Yeni tesis kurulunca paneli o tesise getirir.
         public void ShowSlot(int slot)
         {
-            if (_city >= 0)
+            if (IsOpen)
             {
                 _selectedSlot = slot;
                 BuildTiles();
@@ -196,13 +183,8 @@ namespace GeoWar.Game
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_city < 0)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
             _info.Refresh(_city);
             _population.text = NumberFormat.Compact(world.Population[_city]);
@@ -232,10 +214,10 @@ namespace GeoWar.Game
             int rebellionDays = world.CityRebellionDays[_city];
             int concessionDays = world.CityConcessionDays[_city];
 
-            _sub.text = rebellionDays > 0 ? "İsyan · " + rebellionDays + " gün"
+            SetSubtitle(rebellionDays > 0 ? "İsyan · " + rebellionDays + " gün"
                 : concessionDays > 0 ? "Taviz · " + concessionDays + " gün"
-                : _session.Map.ProvinceIds[_city];
-            _sub.style.color = rebellionDays > 0 ? UiColors.Warn : concessionDays > 0 ? UiColors.Gold : DisabledText;
+                : _session.Map.ProvinceIds[_city]);
+            Subtitle.style.color = rebellionDays > 0 ? UiColors.Warn : concessionDays > 0 ? UiColors.Gold : DisabledText;
             int percent = TaxCommands.EffectivePercent(world, _city);
             long income = TaxCommands.DailyIncomeMilli(_session.Definition.Balance, world.Population[_city], percent);
             _tax.text = "%" + percent;
@@ -420,7 +402,7 @@ namespace GeoWar.Game
     }
 
     // Başka ülkenin iline dokununca açılan panel: bayrak, kısa bilgi ve rezervler. İlişki ve savaş bayraktan açılan ülke panelindedir.
-    public sealed class ForeignPanelView
+    public sealed class ForeignPanelView : WindowBase
     {
         private const int NoProvince = -1;
 
@@ -429,61 +411,43 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly CityInfoParts _info;
-        private readonly MetalPanel _panel;
-        private readonly Label _name;
-        private readonly Label _sub;
 
         private int _province = NoProvince;
 
-        public ForeignPanelView(VisualElement frame, GameSession session, Action close, Action openCountry)
+        public ForeignPanelView(VisualElement frame, GameSession session, Action exit, Action openCountry)
+            : base(frame, session, WindowKind.Panel, "", "gw-foreign-panel", exit)
         {
             _session = session;
             _info = new CityInfoParts(session);
 
-            _panel = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _panel.AddToClassList("gw-panel");
-            _panel.AddToClassList("gw-foreign-panel");
-            _panel.style.display = DisplayStyle.None;
-            frame.Add(_panel);
+            _info.AddFlagButton(Lead, openCountry);
 
-            VisualElement header = UiBuilder.Passive(_panel, "gw-panel-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            _info.AddFlagButton(title, openCountry);
-            VisualElement column = UiBuilder.Passive(title, "gw-panel-title-column");
-            _name = UiBuilder.Text(column, "", "gw-tag", "gw-tag-small");
-            _sub = UiBuilder.Text(column, "", "gw-panel-sub-below");
-            UiBuilder.CloseButton(header, session, close);
+            _info.AddBrief(Root);
 
-            _info.AddBrief(_panel);
-
-            VisualElement resources = UiBuilder.Passive(_panel, "gw-resources");
+            VisualElement resources = UiBuilder.Passive(Root, "gw-resources");
             _info.AddDeposits(resources);
         }
 
-        public void Show(int province)
+        public void Open(int province)
         {
             _province = province;
+            Show();
+            Title.text = NumberFormat.Upper(_session.Map.ProvinceNames[province]);
+            Title.EnableInClassList("gw-tag-long", Title.text.Length > LongNameLength);
             int country = _session.ProvinceOwner[province];
-            _name.text = NumberFormat.Upper(_session.Map.ProvinceNames[province]);
-            _name.EnableInClassList("gw-tag-long", _name.text.Length > LongNameLength);
-            _sub.text = _session.CountryTitle(country) + " · " + CountryPanelView.RelationName(_session.Relations[country]);
+            SetSubtitle(_session.CountryTitle(country) + " · " + CountryPanelView.RelationName(_session.Relations[country]));
             _info.Show(province);
-            _panel.style.display = DisplayStyle.Flex;
         }
 
-        public void Hide()
+        protected override void OnClosing()
         {
             _province = NoProvince;
-            _panel.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_province != NoProvince)
-            {
-                _info.Refresh(_province);
-            }
+            _info.Refresh(_province);
         }
     }
 }

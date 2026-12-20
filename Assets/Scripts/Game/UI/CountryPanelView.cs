@@ -8,11 +8,10 @@ namespace GeoWar.Game
 {
     // Şehir panelindeki bayrağa dokununca açılan panel: ilişki, savaş durumu, ittifaklar ve ülkenin genel bilgileri.
     // Diplomasi mekaniği geldiğinde düğmeler bağlanacak.
-    public sealed class CountryPanelView
+    public sealed class CountryPanelView : WindowBase
     {
         private const int NoCountry = -1;
         private const int ScoreRange = 100;
-        private const float StrokeBack = 2.4f;
         private const float StrokeChip = 2.4f;
         private const float StatGap = 4f;
         private const float ActionGap = 6f;
@@ -33,11 +32,9 @@ namespace GeoWar.Game
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
 
         private readonly GameSession _session;
-        private readonly MetalPanel _panel;
+        private readonly Action _returned;
         private readonly ScrollView _scroll;
         private readonly FlagElement _flag;
-        private readonly Label _name;
-        private readonly Label _sub;
         private readonly VisualElement _status;
         private readonly VisualElement _scoreCell;
         private readonly Label _score;
@@ -58,33 +55,17 @@ namespace GeoWar.Game
 
         private int _country = NoCountry;
 
-        public CountryPanelView(VisualElement frame, GameSession session, Action close)
+        public CountryPanelView(VisualElement frame, GameSession session, Action exit, Action returned)
+            : base(frame, session, WindowKind.Panel, "", "gw-country-panel", exit, hasBack: true)
         {
             _session = session;
-
-            _panel = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _panel.AddToClassList("gw-panel");
-            _panel.AddToClassList("gw-country-panel");
-            _panel.style.display = DisplayStyle.None;
-            frame.Add(_panel);
-
-            VisualElement header = UiBuilder.Passive(_panel, "gw-country-header");
-            MetalPanel back = UiBuilder.MetalButton().WithHitOutset(UiBuilder.SmallButtonHitOutset, UiBuilder.SmallButtonHitOutset).WithClick(close);
-            back.AddToClassList("gw-icon-button");
-            var backIcon = new IconElement(session.Icons.Get("back"), UiColors.Text, StrokeBack);
-            backIcon.AddToClassList("gw-back-icon");
-            back.Add(backIcon);
-            header.Add(back);
+            _returned = returned;
 
             _flag = new FlagElement(null);
             _flag.AddToClassList("gw-country-flag");
-            header.Add(_flag);
+            Lead.Add(_flag);
 
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title-column");
-            _name = UiBuilder.Text(title, "", "gw-tag", "gw-tag-small");
-            _sub = UiBuilder.Text(title, "", "gw-panel-sub-below");
-
-            _scroll = UiBuilder.VerticalScroll(_panel, "gw-country-scroll");
+            _scroll = UiBuilder.VerticalScroll(Root, "gw-country-scroll");
             VisualElement content = _scroll.contentContainer;
 
             VisualElement relationRow = UiBuilder.Passive(content, "gw-stats");
@@ -118,7 +99,7 @@ namespace GeoWar.Game
             _route = AddStat(infoRow, "Ticaret yolu", StatGap);
             _routeCell = _route.parent;
 
-            _actions = UiBuilder.Passive(_panel, "gw-foreign-actions");
+            _actions = UiBuilder.Passive(Root, "gw-foreign-actions");
         }
 
         public static string RelationName(CountryRelation relation)
@@ -132,15 +113,10 @@ namespace GeoWar.Game
             }
         }
 
-        public bool IsOpen
-        {
-            get { return _country != NoCountry; }
-        }
-
         public void Open(int country)
         {
             _country = country;
-            _panel.style.display = DisplayStyle.Flex;
+            Show();
             _scroll.scrollOffset = Vector2.zero;
 
             bool isOwn = country == _session.Player;
@@ -148,8 +124,8 @@ namespace GeoWar.Game
             WorldState world = _session.World;
 
             _flag.SetFlag(_session.CountryFlag(country));
-            _name.text = NumberFormat.Upper(_session.CountryTitle(country));
-            _sub.text = "Başkent: " + _session.CapitalName(country) + " · " + CountryReport.CityCount(world, country) + " şehir";
+            Title.text = NumberFormat.Upper(_session.CountryTitle(country));
+            SetSubtitle("Başkent: " + _session.CapitalName(country) + " · " + CountryReport.CityCount(world, country) + " şehir");
 
             BuildStatus(relation);
             ShowScore(country, isOwn);
@@ -169,20 +145,21 @@ namespace GeoWar.Game
             Debug.Log("GeoWarUi country=" + _session.CountryKey(country));
         }
 
-        public void Close()
+        // Ok ve geri hareketi alttaki şehir paneline döner, kapatma düğmesi haritaya.
+        public override void GoBack()
+        {
+            base.GoBack();
+            _returned();
+        }
+
+        protected override void OnClosing()
         {
             _country = NoCountry;
-            _panel.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_country == NoCountry)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
             _population.text = NumberFormat.Compact(world.CountryPopulation[_country]);
             if (_country == _session.Player)

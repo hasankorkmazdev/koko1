@@ -7,13 +7,12 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Tesis Kur ekranı: türe göre sekmeler, tesis kartları, reçete ve maliyet, KUR.
-    public sealed class BuilderView
+    public sealed class BuilderView : WindowBase
     {
         private const int ItemsPerRow = 3;
         private const float TabGap = 3f;
         private const float ItemGap = 4f;
         private const float CostGap = 3f;
-        private const float StrokeBold = 2.4f;
         private const float StrokeItem = 1.8f;
         private const float StrokeCost = 2f;
         private const string BuildIcon = "factory";
@@ -33,8 +32,6 @@ namespace GeoWar.Game
         private readonly Action<int> _built;
         private readonly Action _changed;
 
-        private readonly MetalPanel _root;
-        private readonly Label _subtitle;
         private readonly List<MetalPanel> _tabViews = new List<MetalPanel>();
         private readonly List<Label> _tabLabels = new List<Label>();
         private readonly ScrollView _items;
@@ -64,33 +61,16 @@ namespace GeoWar.Game
         // Üretim satırının gösterdiği tesis: reçete değişmez, satır yalnızca seçim veya şehir değişince kurulur.
         private int _recipeBuilding = WorldState.NoBuilding;
 
-        public BuilderView(VisualElement frame, GameSession session, FacilityText text, Action<int> built, Action changed)
+        public BuilderView(VisualElement frame, GameSession session, FacilityText text, Action exit, Action<int> built, Action changed)
+            : base(frame, session, WindowKind.Screen, "TESİS KUR", exit: exit, hasBack: true)
         {
             _session = session;
             _text = text;
             _built = built;
             _changed = changed;
+            SetIcon(BuildIcon, filled: true);
 
-            _root = new MetalPanel().WithGradient(UiBuilder.PanelBottom, UiBuilder.PanelBottom).WithRivets();
-            _root.AddToClassList("gw-builder");
-            _root.style.display = DisplayStyle.None;
-            frame.Add(_root);
-
-            MetalPanel header = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiColors.HeaderBottom);
-            header.AddToClassList("gw-builder-header");
-            _root.Add(header);
-            MetalPanel back = UiBuilder.MetalButton().WithHitOutset(UiBuilder.SmallButtonHitOutset, UiBuilder.SmallButtonHitOutset).WithClick(Close);
-            back.AddToClassList("gw-icon-button");
-            back.style.marginRight = 8f;
-            var backIcon = new IconElement(session.Icons.Get("back"), UiColors.Text, StrokeBold);
-            backIcon.AddToClassList("gw-back-icon");
-            back.Add(backIcon);
-            header.Add(back);
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title-column");
-            UiBuilder.Text(title, "TESİS KUR", "gw-tag", "gw-tag-small");
-            _subtitle = UiBuilder.Text(title, "", "gw-panel-sub-below");
-
-            VisualElement tabs = UiBuilder.Passive(_root, "gw-builder-tabs");
+            VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
             for (int i = 0; i < session.Ui.Tabs.Count; i++)
             {
                 int index = i;
@@ -102,11 +82,11 @@ namespace GeoWar.Game
                 _tabLabels.Add(UiBuilder.Text(tab, session.Ui.Tabs[i].Label, "gw-f-700"));
             }
 
-            _items = UiBuilder.VerticalScroll(_root, "gw-builder-scroll");
+            _items = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
 
             MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiColors.HeaderBottom);
             footer.AddToClassList("gw-builder-footer");
-            _root.Add(footer);
+            Root.Add(footer);
 
             VisualElement nameRow = UiBuilder.Passive(footer, "gw-detail-row");
             _detailName = UiBuilder.Text(nameRow, "", "gw-builder-name", "gw-f-oswald-700");
@@ -137,15 +117,10 @@ namespace GeoWar.Game
             actions.Add(_buildButton);
         }
 
-        public bool IsOpen
-        {
-            get { return _city >= 0; }
-        }
-
         public void Open(int city)
         {
             _city = city;
-            _root.style.display = DisplayStyle.Flex;
+            Show();
             _tab = 0;
             _picked = -1;
             _recipeBuilding = WorldState.NoBuilding;
@@ -153,22 +128,16 @@ namespace GeoWar.Game
             Refresh();
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
             _city = -1;
-            _root.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_city < 0)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
-            _subtitle.text = _session.Map.ProvinceNames[_city] + " · Slot " + FacilityCommands.UsedSlots(world, _city) + "/" + FacilityCommands.SlotCount(world, _city);
+            SetSubtitle(_session.Map.ProvinceNames[_city] + " · Slot " + FacilityCommands.UsedSlots(world, _city) + "/" + FacilityCommands.SlotCount(world, _city));
             RefreshTabs();
             RefreshItems();
             RefreshDetail();

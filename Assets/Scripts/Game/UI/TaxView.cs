@@ -8,7 +8,7 @@ namespace GeoWar.Game
     // İl panelindeki vergi kutusundan açılan pencere: docs/ECONOMY.md 1.2.
     // Seçilen oran 1 Ocak'ta yürürlüğe girer; o güne kadar değiştirilebilir. Tek düğme aynı oranı tüm şehirlere yazar,
     // büyük ülkede şehirler tek tek ayarlanmaz.
-    public sealed class TaxView
+    public sealed class TaxView : WindowBase
     {
         private const int PercentDivisor = 10;
         private const string MinusSign = "−";
@@ -19,9 +19,6 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Action _changed;
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
-        private readonly Label _cityName;
         private readonly Label _schedule;
         private readonly Label _rate;
         private readonly TaxScale _scale;
@@ -36,27 +33,13 @@ namespace GeoWar.Game
         private int _city = WorldState.NoCity;
 
         public TaxView(VisualElement frame, GameSession session, Action changed)
+            : base(frame, session, WindowKind.Popup, "VERGİ", "gw-tax")
         {
             _session = session;
             _changed = changed;
+            SetIcon(session.Icons.CreateMoneyIcon());
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-tax");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            VisualElement header = UiBuilder.Passive(_window, "gw-info-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            UiBuilder.Text(title, "VERGİ", "gw-tag", "gw-tag-small");
-            _cityName = UiBuilder.Text(title, "", "gw-panel-sub");
-            UiBuilder.CloseButton(header, session, Close);
-
-            VisualElement body = UiBuilder.Passive(_window, "gw-tax-body");
+            VisualElement body = UiBuilder.Passive(Root, "gw-tax-body");
             _schedule = UiBuilder.Text(body, "", "gw-info-text", "gw-muted", "gw-tax-schedule");
 
             VisualElement stepper = UiBuilder.Passive(body, "gw-tax-stepper");
@@ -92,43 +75,23 @@ namespace GeoWar.Game
             return UiBuilder.Text(box, "", "gw-tax-effect-value", "gw-f-700");
         }
 
-        public bool IsOpen
-        {
-            get { return _city != WorldState.NoCity; }
-        }
-
         public void Open(int city)
         {
             _city = city;
-            _cityName.text = _session.Map.ProvinceNames[city];
-            _scrim.BringToFront();
-            _window.BringToFront();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            SetSubtitle(_session.Map.ProvinceNames[city]);
+            Show();
             Refresh();
             Debug.Log("GeoWarUi tax open city=" + _session.Map.ProvinceIds[city]);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_city == WorldState.NoCity)
-            {
-                return;
-            }
-
             _city = WorldState.NoCity;
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
         }
 
         // Gün bitince ve oran değişince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_city == WorldState.NoCity)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
             BalanceData balance = _session.Definition.Balance;
             int percent = world.CityNextTaxPercent[_city];

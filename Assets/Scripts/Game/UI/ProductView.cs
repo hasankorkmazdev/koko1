@@ -7,7 +7,7 @@ namespace GeoWar.Game
 {
     // Şehir panelindeki ÜRÜN düğmesinden açılan küçük pencere: çok ürünlü fabrikanın ne üreteceği buradan seçilir.
     // Satıra dokununca ürün hemen değişir ve pencere kapanır.
-    public sealed class ProductView
+    public sealed class ProductView : WindowBase
     {
         private const int NoSlot = -1;
         private const float IconStroke = 2f;
@@ -18,41 +18,18 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly FacilityText _text;
         private readonly Action _changed;
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
-        private readonly Label _name;
         private readonly VisualElement _rows;
 
         private int _slot = NoSlot;
 
         public ProductView(VisualElement frame, GameSession session, FacilityText text, Action changed)
+            : base(frame, session, WindowKind.Popup, "ÜRÜN", "gw-tax")
         {
             _session = session;
             _text = text;
             _changed = changed;
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-tax");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            VisualElement header = UiBuilder.Passive(_window, "gw-info-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            UiBuilder.Text(title, "ÜRÜN", "gw-tag", "gw-tag-small");
-            _name = UiBuilder.Text(title, "", "gw-panel-sub");
-            UiBuilder.CloseButton(header, session, Close);
-
-            _rows = UiBuilder.Passive(_window, "gw-tax-body");
-        }
-
-        public bool IsOpen
-        {
-            get { return _slot != NoSlot; }
+            _rows = UiBuilder.Passive(Root, "gw-tax-body");
         }
 
         public void Open(int slot)
@@ -63,27 +40,24 @@ namespace GeoWar.Game
             }
 
             _slot = slot;
-            _name.text = _session.BuildingViews[_session.World.FacilityBuilding[slot]].Name;
+            int building = _session.World.FacilityBuilding[slot];
+            SetBuildingIcon(building);
+            SetSubtitle(_session.BuildingViews[building].Name);
             BuildRows();
 
-            _scrim.BringToFront();
-            _window.BringToFront();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            Show();
             Debug.Log("GeoWarUi product open slot=" + slot);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
             _slot = NoSlot;
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır: şehir isyanla elden çıkarsa pencere kapanır.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_slot != NoSlot && !_session.CanChooseProduct(_slot))
+            if (!_session.CanChooseProduct(_slot))
             {
                 Close();
             }

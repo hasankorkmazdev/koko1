@@ -7,12 +7,13 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Birlik kurma ekranı: docs/MILITARY.md 6. Oyuncu şemayı, şehri ve kaç birlik kurulacağını seçer.
-    public sealed class UnitRaiseView
+    public sealed class UnitRaiseView : WindowBase
     {
+        private const string HeaderIcon = "infantry";
+
         private readonly GameSession _session;
         private readonly MilitaryDefinition _military;
         private readonly Action _raised;
-        private readonly ScreenFrame _screen;
 
         private readonly Label _cityNote;
         private readonly MetalPanel _cityButton;
@@ -40,17 +41,16 @@ namespace GeoWar.Game
         private int _city = WorldState.NoCity;
         private int _count = 1;
 
-        public bool IsOpen { get; private set; }
-
-        public UnitRaiseView(VisualElement frame, GameSession session, Action raised)
+        public UnitRaiseView(VisualElement frame, GameSession session, Action exit, Action raised)
+            : base(frame, session, WindowKind.Screen, "BİRLİK KUR", exit: exit, hasBack: true)
         {
             _session = session;
             _military = session.Military;
             _raised = raised;
-            _screen = new ScreenFrame(frame, session, "BİRLİK KUR", Close);
-            _screen.Subtitle.text = "Şemayı, şehri ve sayıyı seç";
+            SetIcon(session.Icons.CreateUnitIcon(HeaderIcon));
+            SetSubtitle("Şemayı, şehri ve sayıyı seç");
 
-            VisualElement choices = UiBuilder.Passive(_screen.Root, "gw-raise-choices");
+            VisualElement choices = UiBuilder.Passive(Root, "gw-raise-choices");
             VisualElement cityRow = AddRow(choices, "Şehir", out _cityNote);
             _cityButton = UiBuilder.MetalButton().WithClick(OpenCities);
             _cityButton.AddToClassList("gw-raise-city");
@@ -64,11 +64,11 @@ namespace GeoWar.Game
             _countLabel = UiBuilder.Text(countRow, "", "gw-template-count", "gw-f-700");
             _plus = UnitUiParts.AddStepButton(countRow, UnitUiParts.PlusSign, () => SetCount(_count + 1));
 
-            _templatePage = UiBuilder.VerticalScroll(_screen.Root, "gw-unit-scroll").contentContainer;
+            _templatePage = UiBuilder.VerticalScroll(Root, "gw-unit-scroll").contentContainer;
 
             MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom);
             footer.AddToClassList("gw-builder-footer");
-            _screen.Root.Add(footer);
+            Root.Add(footer);
             UiBuilder.Text(footer, "Eksiksiz bir birliğin gücü", "gw-template-caption");
             VisualElement scores = UiBuilder.Passive(footer, "gw-template-stats");
             _attack = UnitUiParts.AddStat(scores, "Saldırı");
@@ -83,55 +83,29 @@ namespace GeoWar.Game
             footer.Add(_raiseButton);
             _raiseLabel = UiBuilder.Text(_raiseButton, "", "gw-f-oswald-700");
 
-            _cityDropdown = new DropdownPanel(_screen.Root, "gw-template-type-list", "gw-raise-city-list");
+            _cityDropdown = new DropdownPanel(Root, "gw-template-type-list", "gw-raise-city-list");
             _cityList = UiBuilder.VerticalScroll(_cityDropdown.Content, "gw-raise-city-scroll");
         }
 
         public void Open()
         {
-            IsOpen = true;
             RebuildTemplates();
-            KeepCityValid();
             _cityDropdown.Close();
+            Show();
             Refresh();
-            _screen.Root.BringToFront();
-            _screen.SetVisible(true);
             Debug.Log("GeoWarUi raise open templates=" + _cards.Count);
         }
 
-        public void Close()
+        // Önce şehir listesi, sonra ekran kapanır.
+        public override void GoBack()
         {
-            IsOpen = false;
-            _screen.SetVisible(false);
-        }
-
-        // Önce şehir listesi, sonra ekran kapanır. Kapatacak bir şey yoksa false döner.
-        public bool GoBack()
-        {
-            if (!IsOpen)
-            {
-                return false;
-            }
-
             if (_cityDropdown.IsOpen)
             {
                 _cityDropdown.Close();
             }
             else
             {
-                Close();
-            }
-
-            return true;
-        }
-
-        // Gün bitince çağrılır: stok ve nüfus değişir, şehir elden çıkabilir.
-        public void RefreshDay()
-        {
-            if (IsOpen)
-            {
-                KeepCityValid();
-                Refresh();
+                base.GoBack();
             }
         }
 
@@ -178,8 +152,10 @@ namespace GeoWar.Game
             }
         }
 
-        private void Refresh()
+        // Seçim değişince ve gün bitince: stok ve nüfus değişir, şehir elden çıkabilir.
+        protected override void RefreshContent()
         {
+            KeepCityValid();
             if (_cardTemplates.Count == 0)
             {
                 return;

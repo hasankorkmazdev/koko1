@@ -8,7 +8,7 @@ namespace GeoWar.Game
 {
     // Askeri ekranı: birlikler ve birlik şemaları kare kartlarla durur, ilk kart yenisini açar. Kurallar docs/MILITARY.md dosyasındadır.
     // Birlikler kara, hava ve deniz diye ayrılır; şimdilik yalnızca kara birliği vardır.
-    public sealed class MilitaryView
+    public sealed class MilitaryView : WindowBase
     {
         private const int UnitsTab = 0;
         private const int TemplatesTab = 1;
@@ -19,7 +19,6 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Action _closed;
-        private readonly ScreenFrame _screen;
         private readonly TemplateEditorView _editor;
         private readonly UnitRaiseView _raise;
         private readonly MetalPanel[] _tabButtons = new MetalPanel[TabNames.Length];
@@ -36,16 +35,15 @@ namespace GeoWar.Game
         private int _branch;
         private int _shownCities;
 
-        public bool IsOpen { get; private set; }
-
         public MilitaryView(VisualElement frame, GameSession session, Action closed)
+            : base(frame, session, WindowKind.Screen, "ASKERİ")
         {
             _session = session;
             _closed = closed;
-            _screen = new ScreenFrame(frame, session, "ASKERİ", Close);
+            SetIcon("swords");
 
-            VisualElement tabs = UiBuilder.Passive(_screen.Root, "gw-builder-tabs");
-            _branchRow = UiBuilder.Passive(_screen.Root, "gw-unit-branches");
+            VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
+            _branchRow = UiBuilder.Passive(Root, "gw-unit-branches");
             _branchButtons = new MetalPanel[session.Ui.UnitBranches.Count];
             _branchLabels = new Label[_branchButtons.Length];
             for (int i = 0; i < TabNames.Length; i++)
@@ -57,56 +55,48 @@ namespace GeoWar.Game
                 tabs.Add(button);
                 _tabButtons[i] = button;
                 _tabLabels[i] = UiBuilder.Text(button, TabNames[i], "gw-f-600");
-                _pages[i] = UiBuilder.VerticalScroll(_screen.Root, "gw-unit-scroll");
+                _pages[i] = UiBuilder.VerticalScroll(Root, "gw-unit-scroll");
             }
 
             BuildBranches();
-            _editor = new TemplateEditorView(frame, session, RebuildAll);
-            _raise = new UnitRaiseView(frame, session, RebuildAll);
+            _editor = new TemplateEditorView(frame, session, Close, RebuildAll);
+            _raise = new UnitRaiseView(frame, session, Close, RebuildAll);
         }
 
         public void Open()
         {
-            IsOpen = true;
-            _screen.SetVisible(true);
+            Show();
             RebuildTemplates();
             ShowBranch(_branch);
             ShowTab(_tab);
             Debug.Log("GeoWarUi military open templates=" + _session.Templates.Count + " units=" + _session.Units.Count);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
             _editor.Close();
             _raise.Close();
-            IsOpen = false;
-            _screen.SetVisible(false);
             _closed();
         }
 
         // Geri hareketi önce üstte açık olan ekranı kapatır.
-        public void GoBack()
+        public override void GoBack()
         {
-            if (!_editor.GoBack() && !_raise.GoBack())
+            WindowBase top = _editor.IsOpen ? _editor : _raise.IsOpen ? _raise : null;
+            if (top != null)
             {
-                Close();
+                top.GoBack();
+            }
+            else
+            {
+                base.GoBack();
             }
         }
 
         // Gün bitince çağrılır: eğitim ve ekipman ilerler, garnizon kartındaki şehir sayısı değişebilir.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            _raise.RefreshDay();
+            _raise.Refresh();
             foreach (UnitCardView card in _unitCards)
             {
                 card.Refresh();
@@ -123,7 +113,7 @@ namespace GeoWar.Game
             _tab = tab;
             for (int i = 0; i < _pages.Length; i++)
             {
-                ScreenFrame.StyleChoice(_tabButtons[i], _tabLabels[i], i == tab);
+                UiBuilder.StyleChoice(_tabButtons[i], _tabLabels[i], i == tab);
                 _pages[i].style.display = i == tab ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
@@ -133,7 +123,7 @@ namespace GeoWar.Game
 
         private void RefreshSubtitle()
         {
-            _screen.Subtitle.text = _tab == UnitsTab ? _session.Units.Count + " birlik" : _session.Templates.Count + " şema";
+            SetSubtitle(_tab == UnitsTab ? _session.Units.Count + " birlik" : _session.Templates.Count + " şema");
         }
 
         private void BuildBranches()

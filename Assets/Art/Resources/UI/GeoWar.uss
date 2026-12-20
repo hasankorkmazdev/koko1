@@ -358,26 +358,78 @@
 .gw-foreign-panel { height: 135px; }
 .gw-country-panel { height: 348px; }
 
-.gw-panel-header {
+/* Bütün pencerelerin ortak başlığı (WindowBase.cs): geri oku, bayrak veya simge, ad, alt yazı, kapatma düğmesi. */
+.gw-window-header {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    min-height: 34px;
     flex-shrink: 0;
 }
 
-.gw-panel-title {
+.gw-window-back { margin-right: 8px; }
+
+.gw-window-lead {
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
+}
+
+.gw-window-titles {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
 }
 
-.gw-panel-title-column {
-    flex-direction: column;
+.gw-window-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #B5AE92;
+}
+
+.gw-window-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.gw-window-lead-flag .gw-window-icon { width: 42px; }
+
+.gw-panel > .gw-window-header { min-height: 34px; }
+.gw-country-panel > .gw-window-header { min-height: 40px; }
+.gw-popup > .gw-window-header { padding: 8px 10px 0 10px; }
+
+.gw-units-table > .gw-window-header {
     align-items: flex-start;
-    flex-shrink: 1;
-    min-width: 0;
+    padding: 6px 2px 0 4px;
+}
+
+/* Dar tabloda simge, ad ve düğme yan yana sığsın. */
+.gw-units-table .gw-tag { font-size: 14px; }
+.gw-units-table .gw-icon-button { margin-right: 2px; }
+
+.gw-units-table .gw-window-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+}
+
+.gw-builder > .gw-window-header {
+    padding: 6px 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: #0A0906;
+}
+
+/* Küçük pencerede ve kendi şehrinde alt yazı adın yanında durur. */
+.gw-popup .gw-window-titles, .gw-province-panel .gw-window-titles {
+    flex-direction: row;
+    align-items: center;
+}
+
+.gw-popup .gw-window-subtitle, .gw-province-panel .gw-window-subtitle {
+    margin-top: 0;
+    margin-left: 8px;
 }
 
 .gw-tag {
@@ -393,18 +445,6 @@
 
 .gw-tag-small { font-size: 16px; }
 .gw-tag-long { font-size: 14px; }
-
-.gw-panel-sub {
-    margin-left: 8px;
-    font-size: 12px;
-    color: #B5AE92;
-}
-
-.gw-panel-sub-below {
-    margin-top: 2px;
-    font-size: 12px;
-    color: #B5AE92;
-}
 
 .gw-icon-button {
     width: 34px;
@@ -823,13 +863,6 @@
 }
 
 /* Ülke paneli */
-.gw-country-header {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    min-height: 40px;
-}
-
 .gw-country-flag {
     width: 54px;
     height: 36px;
@@ -969,15 +1002,6 @@
     top: 86px;
     bottom: 52px;
     flex-direction: column;
-}
-
-.gw-builder-header {
-    flex-direction: row;
-    align-items: center;
-    padding: 6px 10px;
-    border-bottom-width: 1px;
-    border-bottom-color: #0A0906;
-    flex-shrink: 0;
 }
 
 .gw-builder-tabs {
@@ -1235,27 +1259,6 @@
     flex-basis: 0;
     min-height: 0;
     padding: 8px 10px 10px 10px;
-}
-
-.gw-resource-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-}
-
-.gw-resource-title {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 1;
-    min-width: 0;
-}
-
-.gw-resource-title-icon {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    margin-right: 8px;
 }
 
 .gw-resource-stats {
@@ -1539,14 +1542,6 @@
     flex-direction: column;
     border-width: 2px;
     border-color: #A88A3A;
-}
-
-.gw-info-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 10px 0 10px;
-    flex-shrink: 0;
 }
 
 .gw-info-text {
@@ -2071,14 +2066,6 @@
     padding: 0 4px 5px 4px;
     border-width: 2px;
     border-color: #A88A3A;
-}
-
-.gw-units-header {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 6px 2px 0 4px;
-    flex-shrink: 0;
 }
 
 .gw-units-sub {

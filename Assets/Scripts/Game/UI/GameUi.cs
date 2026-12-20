@@ -44,6 +44,12 @@ namespace GeoWar.Game
         private readonly UpgradeView _upgrade;
         private readonly SurveyView _survey;
         private readonly CityUnitsView _cityUnits;
+
+        // Bütün pencereler, üstte duran önce: geri hareketi bu sırayla kapatır.
+        private readonly WindowBase[] _windows;
+
+        // Seçili şehre ait pencereler; seçim değişince kapanır.
+        private readonly WindowBase[] _cityWindows;
         private readonly PanelSettings _panelSettings;
         private readonly VisualElement _frame;
         private readonly VisualElement _safeTopBar;
@@ -112,8 +118,8 @@ namespace GeoWar.Game
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
-            _countryPanel = new CountryPanelView(frame, session, CloseCountry);
-            _builder = new BuilderView(frame, session, text, OnFacilityBuilt, OnStateChanged);
+            _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected);
+            _builder = new BuilderView(frame, session, text, ClearSelection, OnFacilityBuilt, OnStateChanged);
             _resourceDetail = new ResourceDetailView(frame, session);
             _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar());
             _stock = new StockView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock));
@@ -126,6 +132,12 @@ namespace GeoWar.Game
             _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
             _survey = new SurveyView(frame, session, OnFacilityChanged);
             _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
+            _windows = new WindowBase[]
+            {
+                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _cityUnits, _builder,
+                _military, _stock, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
+            };
+            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _cityUnits, _builder, _countryPanel };
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -404,22 +416,11 @@ namespace GeoWar.Game
 
             _mapView.RefreshUnrest();
             _hud.Refresh();
-            _provincePanel.Refresh();
-            _foreignPanel.Refresh();
-            _countryPanel.Refresh();
-            _builder.Refresh();
-            _resourceWindow.Refresh();
-            _resourceDetail.Refresh();
-            _stock.Refresh();
-            _market.Refresh();
-            _energy.Refresh();
-            _military.Refresh();
-            _rebellions.Refresh();
-            _tax.Refresh();
-            _product.Refresh();
-            _upgrade.Refresh();
-            _survey.Refresh();
-            _cityUnits.Refresh();
+            foreach (WindowBase window in _windows)
+            {
+                window.Refresh();
+            }
+
             RefreshMarchTarget();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
             RefreshUnits();
@@ -550,81 +551,30 @@ namespace GeoWar.Game
             RefreshUnits();
         }
 
+        // Şehir ve ülke paneli açık kalır; ekran kapanınca altından çıkar.
         private void CloseScreens()
         {
-            _cityUnits.Close();
-            _builder.Close();
-            _resourceWindow.Close();
-            _stock.Close();
-            _market.Close();
-            _energy.Close();
-            _military.Close();
-            _rebellions.Close();
-            _tax.Close();
-            _product.Close();
-            _upgrade.Close();
-            _survey.Close();
+            foreach (WindowBase window in _windows)
+            {
+                if (window.Kind != WindowKind.Panel)
+                {
+                    window.Close();
+                }
+            }
         }
 
         // Telefonun geri hareketi: yalnızca en üstte açık olanı kapatır. Haritada açık bir şey yoksa oyundan çıkmaz.
         public void GoBack()
         {
-            if (_resourceDetail.IsOpen)
-            {
-                _resourceDetail.Close();
-            }
-            else if (_market.IsOfferOpen)
-            {
-                _market.CloseOffer();
-            }
-            else if (_resourceWindow.IsOpen)
-            {
-                _resourceWindow.Close();
-            }
-            else if (_tax.IsOpen)
-            {
-                _tax.Close();
-            }
-            else if (_product.IsOpen)
-            {
-                _product.Close();
-            }
-            else if (_upgrade.IsOpen)
-            {
-                _upgrade.Close();
-            }
-            else if (_survey.IsOpen)
-            {
-                _survey.Close();
-            }
-            else if (_marchTarget != MapHitTest.NotFound)
+            WindowBase top = System.Array.Find(_windows, window => window.IsOpen);
+            if (_marchTarget != MapHitTest.NotFound)
             {
                 _marchTarget = MapHitTest.NotFound;
                 RefreshMarchTarget();
             }
-            else if (_cityUnits.IsOpen)
+            else if (top != null)
             {
-                _cityUnits.Close();
-            }
-            else if (_builder.IsOpen)
-            {
-                _builder.Close();
-            }
-            else if (_military.IsOpen)
-            {
-                _military.GoBack();
-            }
-            else if (_stock.IsOpen || _market.IsOpen || _energy.IsOpen || _rebellions.IsOpen)
-            {
-                CloseScreens();
-            }
-            else if (_countryPanel.IsOpen)
-            {
-                CloseCountry();
-            }
-            else if (SelectedProvince != MapHitTest.NotFound)
-            {
-                ClearSelection();
+                top.GoBack();
             }
 
             Debug.Log("GeoWarUi back");
@@ -639,16 +589,15 @@ namespace GeoWar.Game
                 return;
             }
 
-            _stock.Close();
-            _market.Close();
-            _energy.Close();
-            _military.Close();
-            _rebellions.Close();
-            _tax.Close();
-            _product.Close();
-            _upgrade.Close();
-            _survey.Close();
-            _cityUnits.Close();
+            // Tesis Kur açık kalır: malzemeye bakılıp kuruluma dönülür.
+            foreach (WindowBase window in _windows)
+            {
+                if (window.Kind != WindowKind.Panel && window != _builder)
+                {
+                    window.Close();
+                }
+            }
+
             _resourceWindow.Open(cell);
             _hud.SetOpenCell(cell);
         }
@@ -700,21 +649,18 @@ namespace GeoWar.Game
             SelectedProvince = province;
             _mapView.Select(province);
             _labels.SelectProvince(province);
-            _builder.Close();
-            _countryPanel.Close();
-            _tax.Close();
-            _product.Close();
-            _upgrade.Close();
-            _survey.Close();
-            _cityUnits.Close();
+            foreach (WindowBase window in _cityWindows)
+            {
+                window.Close();
+            }
 
             bool hasSelection = province != MapHitTest.NotFound;
             _hud.SetHintVisible(!hasSelection);
 
             if (!hasSelection)
             {
-                _provincePanel.Hide();
-                _foreignPanel.Hide();
+                _provincePanel.Close();
+                _foreignPanel.Close();
                 _labels.UpdatePositions(_camera.Center, _camera.Zoom);
                 return;
             }
@@ -723,13 +669,13 @@ namespace GeoWar.Game
             bool isOwn = _session.IsOwnProvince(province);
             if (isOwn)
             {
-                _foreignPanel.Hide();
-                _provincePanel.Show(province, preferredSlot);
+                _foreignPanel.Close();
+                _provincePanel.Open(province, preferredSlot);
             }
             else
             {
-                _provincePanel.Hide();
-                _foreignPanel.Show(province);
+                _provincePanel.Close();
+                _foreignPanel.Open(province);
             }
 
             FocusOn(province, CityPanelHeight(province));
@@ -745,7 +691,7 @@ namespace GeoWar.Game
             Select(MapHitTest.NotFound, NoSlot);
         }
 
-        // Ülke paneli şehir panelinin üstünde açılır; geri düğmesi yine o şehre döner.
+        // Ülke paneli şehir panelinin üstünde açılır; geri oku yine o şehre döner, kapatma düğmesi haritaya.
         private void OpenCountry()
         {
             if (SelectedProvince == MapHitTest.NotFound)
@@ -757,9 +703,8 @@ namespace GeoWar.Game
             FocusOn(SelectedProvince, CountryPanelHeight);
         }
 
-        private void CloseCountry()
+        private void FocusOnSelected()
         {
-            _countryPanel.Close();
             if (SelectedProvince != MapHitTest.NotFound)
             {
                 FocusOn(SelectedProvince, CityPanelHeight(SelectedProvince));

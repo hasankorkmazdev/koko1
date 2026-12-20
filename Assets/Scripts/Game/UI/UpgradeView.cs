@@ -8,7 +8,7 @@ namespace GeoWar.Game
 {
     // Şehir panelindeki YÜKSELT düğmesinden açılan küçük pencere: yeni seviye, üretim, süre ve harcanacaklar.
     // Yükseltme yalnızca buradaki düğmeyle başlar.
-    public sealed class UpgradeView
+    public sealed class UpgradeView : WindowBase
     {
         private const int NoSlot = -1;
         private const int NoResource = FacilityText.NoResource;
@@ -21,9 +21,6 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly FacilityText _text;
         private readonly Action _changed;
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
-        private readonly Label _name;
         private readonly Label _level;
         private readonly VisualElement _rateRow;
         private readonly Label _rateCaption;
@@ -42,28 +39,13 @@ namespace GeoWar.Game
         private int _slot = NoSlot;
 
         public UpgradeView(VisualElement frame, GameSession session, FacilityText text, Action changed)
+            : base(frame, session, WindowKind.Popup, "YÜKSELT", "gw-tax")
         {
             _session = session;
             _text = text;
             _changed = changed;
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-tax");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            VisualElement header = UiBuilder.Passive(_window, "gw-info-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            UiBuilder.Text(title, "YÜKSELT", "gw-tag", "gw-tag-small");
-            _name = UiBuilder.Text(title, "", "gw-panel-sub");
-            UiBuilder.CloseButton(header, session, Close);
-
-            VisualElement body = UiBuilder.Passive(_window, "gw-tax-body");
+            VisualElement body = UiBuilder.Passive(Root, "gw-tax-body");
             _level = AddRow(body, "Seviye");
 
             _rateRow = UiBuilder.Passive(body, "gw-tax-row");
@@ -81,11 +63,6 @@ namespace GeoWar.Game
             _confirmLabel = UiBuilder.Text(_confirm, "", "gw-f-oswald-700");
         }
 
-        public bool IsOpen
-        {
-            get { return _slot != NoSlot; }
-        }
-
         public void Open(int slot)
         {
             if (!FacilityCommands.IsReadyToUpgrade(_session.Definition, _session.World, slot))
@@ -95,38 +72,24 @@ namespace GeoWar.Game
 
             _slot = slot;
             int building = _session.World.FacilityBuilding[slot];
-            _name.text = _session.BuildingViews[building].Name;
+            SetBuildingIcon(building);
+            SetSubtitle(_session.BuildingViews[building].Name);
             BuildRateIcon();
             BuildCosts(building);
 
-            _scrim.BringToFront();
-            _window.BringToFront();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            Show();
             Refresh();
             Debug.Log("GeoWarUi upgrade open slot=" + slot);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_slot == NoSlot)
-            {
-                return;
-            }
-
             _slot = NoSlot;
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; stok ve hazine her gün değişir.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_slot == NoSlot)
-            {
-                return;
-            }
-
             EconomyDefinition definition = _session.Definition;
             WorldState world = _session.World;
             if (!FacilityCommands.IsReadyToUpgrade(definition, world, _slot))

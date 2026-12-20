@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Pazar ekranı: tüm kaynakların fiyatı ve pazardaki miktarı. Satıra dokununca teklif penceresi açılır.
-    public sealed class MarketView
+    public sealed class MarketView : WindowBase
     {
         private const int ColumnChange = 0;
         private const int ColumnOffered = 1;
@@ -23,27 +23,25 @@ namespace GeoWar.Game
         private readonly ResourceDetailView _detail;
         private readonly Action _closed;
         private readonly Action _changed;
-        private readonly ScreenFrame _screen;
         private readonly MarketOfferView _offers;
         private readonly List<ResourceRow> _rows = new List<ResourceRow>();
         private readonly IVisualElementScheduledItem _warningPulse;
 
         private bool _warningDim;
 
-        public bool IsOpen { get; private set; }
-
         public MarketView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed, Action changed)
+            : base(frame, session, WindowKind.Screen, "PAZAR")
         {
             _session = session;
             _detail = detail;
             _closed = closed;
             _changed = changed;
-            _screen = new ScreenFrame(frame, session, "PAZAR", Close);
+            SetIcon("chart");
             _offers = new MarketOfferView(frame, session, detail, OnTraded);
 
-            ResourceRow.AddHeader(_screen.Root, "Kaynak", "Değişim", "Pazarda", "Fiyat");
+            ResourceRow.AddHeader(Root, "Kaynak", "Değişim", "Pazarda", "Fiyat");
 
-            ScrollView scroll = UiBuilder.VerticalScroll(_screen.Root, "gw-builder-scroll");
+            ScrollView scroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
             foreach (ResourceGroupData group in session.Ui.ResourceGroups)
             {
                 UiBuilder.Text(scroll.contentContainer, group.Name, "gw-resource-group", "gw-f-oswald-600");
@@ -56,38 +54,33 @@ namespace GeoWar.Game
             }
 
             // Uyarılar hep birlikte atar; ekran kapalıyken saat durur.
-            _warningPulse = _screen.Root.schedule.Execute(PulseWarnings).Every(WarningPulseMs);
+            _warningPulse = Root.schedule.Execute(PulseWarnings).Every(WarningPulseMs);
             _warningPulse.Pause();
         }
 
-        public bool IsOfferOpen
+        // Önce teklif penceresi, sonra ekran kapanır.
+        public override void GoBack()
         {
-            get { return _offers.IsOpen; }
-        }
-
-        public void CloseOffer()
-        {
-            _offers.Close();
+            if (_offers.IsOpen)
+            {
+                _offers.GoBack();
+            }
+            else
+            {
+                base.GoBack();
+            }
         }
 
         public void Open()
         {
-            IsOpen = true;
-            _screen.SetVisible(true);
+            Show();
             _warningPulse.Resume();
             Refresh();
             Debug.Log("GeoWarUi market open");
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _screen.SetVisible(false);
             _warningPulse.Pause();
             _offers.Close();
             _detail.Close();
@@ -95,13 +88,8 @@ namespace GeoWar.Game
         }
 
         // Gün bitince ve her işlemden sonra çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
             int ownOffers = 0;
             foreach (ResourceRow row in _rows)
             {
@@ -113,7 +101,7 @@ namespace GeoWar.Game
             }
 
             int shipments = Shipments.CountFor(_session.World, _session.Player);
-            _screen.Subtitle.text = "Hazine " + NumberFormat.Compact(_session.PlayerMoney()) + " · " + ownOffers + " teklif · " + shipments + " sevkiyat yolda";
+            SetSubtitle("Hazine " + NumberFormat.Compact(_session.PlayerMoney()) + " · " + ownOffers + " teklif · " + shipments + " sevkiyat yolda");
             _offers.Refresh();
         }
 

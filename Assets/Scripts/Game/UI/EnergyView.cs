@@ -7,7 +7,7 @@ namespace GeoWar.Game
 {
     // Enerji ekranı: üretim ve talep, enerji dağıtımı, şebeke geliştirme ve santraller. Kurallar docs/ENERGY.md dosyasındadır.
     // Ayarlar ülke genelidir; büyük ülkede şehir şehir uğraştırmaz.
-    public sealed class EnergyView
+    public sealed class EnergyView : WindowBase
     {
         private const int PercentDivisor = 10;
         private const int FullPermille = EconomyDefinition.Permille;
@@ -45,7 +45,6 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly Action _closed;
         private readonly Action _changed;
-        private readonly ScreenFrame _screen;
 
         private readonly Label _ratio;
         private readonly VisualElement _fill;
@@ -76,16 +75,15 @@ namespace GeoWar.Game
         private readonly EnergyPlantRow[] _plantData;
         private readonly PlantRow[] _plantRows;
 
-        public bool IsOpen { get; private set; }
-
         public EnergyView(VisualElement frame, GameSession session, Action closed, Action changed)
+            : base(frame, session, WindowKind.Screen, "ENERJİ")
         {
             _session = session;
             _closed = closed;
             _changed = changed;
-            _screen = new ScreenFrame(frame, session, "ENERJİ", Close);
+            SetIcon("bolt", filled: true);
 
-            ScrollView scroll = UiBuilder.VerticalScroll(_screen.Root, "gw-builder-scroll");
+            ScrollView scroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
             VisualElement body = scroll.contentContainer;
 
             VisualElement status = UiBuilder.Passive(body, "gw-energy-status");
@@ -205,32 +203,19 @@ namespace GeoWar.Game
 
         public void Open()
         {
-            IsOpen = true;
-            _screen.SetVisible(true);
+            Show();
             Refresh();
             Debug.Log("GeoWarUi energy open");
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _screen.SetVisible(false);
             _closed();
         }
 
         // Gün bitince ve ayar değişince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
             RefreshStatus();
             RefreshFlow();
             RefreshPriority();
@@ -254,7 +239,7 @@ namespace GeoWar.Game
                 : "Enerji yetmiyor: fabrikalar %" + Percent(world.EnergyFactoryPermille[country])
                     + " hızla çalışıyor, halkın talebinin %" + Percent(world.EnergyPeoplePermille[country]) + " kadarı karşılanıyor.";
 
-            _screen.Subtitle.text = "Şebeke seviye " + world.GridLevel[country] + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]);
+            SetSubtitle("Şebeke seviye " + world.GridLevel[country] + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
         }
 
         private void RefreshFlow()
@@ -285,7 +270,7 @@ namespace GeoWar.Game
             int active = (int)_session.World.CountryEnergyPriority[_session.Player];
             for (int i = 0; i < _priorityButtons.Length; i++)
             {
-                ScreenFrame.StyleChoice(_priorityButtons[i], _priorityLabels[i], i == active);
+                UiBuilder.StyleChoice(_priorityButtons[i], _priorityLabels[i], i == active);
             }
 
             _priorityNote.text = PriorityNotes[active];

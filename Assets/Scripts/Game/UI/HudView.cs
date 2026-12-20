@@ -507,7 +507,7 @@ namespace GeoWar.Game
 
     public static class UiBuilder
     {
-        private const float CloseStroke = 2.4f;
+        private const float HeaderIconStroke = 2.4f;
 
         // Küçük düğmelerin dokunma alanı görünenden geniştir.
         public const float SmallButtonHitOutset = 6f;
@@ -581,14 +581,25 @@ namespace GeoWar.Game
             return element;
         }
 
-        public static void CloseButton(VisualElement parent, GameSession session, Action close)
+        // Pencere başlığının kapatma ve geri düğmesi.
+        public static MetalPanel HeaderButton(VisualElement parent, GameSession session, string iconKey, string iconClass, Action click)
         {
-            MetalPanel button = MetalButton().WithHitOutset(SmallButtonHitOutset, SmallButtonHitOutset).WithClick(close);
+            MetalPanel button = MetalButton().WithHitOutset(SmallButtonHitOutset, SmallButtonHitOutset).WithClick(click);
             button.AddToClassList("gw-icon-button");
             parent.Add(button);
-            var icon = new IconElement(session.Icons.Get("close"), UiColors.Text, CloseStroke);
-            icon.AddToClassList("gw-close-icon");
+            var icon = new IconElement(session.Icons.Get(iconKey), UiColors.Text, HeaderIconStroke);
+            icon.AddToClassList(iconClass);
             button.Add(icon);
+            return button;
+        }
+
+        // Sekme ve miktar düğmeleri: seçili olan altın görünür.
+        public static void StyleChoice(MetalPanel button, Label label, bool active)
+        {
+            button
+                .WithGradient(active ? UiColors.ActiveTop : UiColors.ButtonTop, active ? UiColors.ActiveBottom : UiColors.ButtonBottom)
+                .WithInsets(active ? UiColors.ActiveInset : UiColors.ButtonInset, UiColors.Clear);
+            label.style.color = active ? UiColors.DarkText : UiColors.Text;
         }
 
         public static ScrollView HorizontalScroll(VisualElement parent, string className)

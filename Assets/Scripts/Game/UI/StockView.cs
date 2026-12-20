@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Stok ekranı: ülkenin genel stoğu, günlük değişimi ve stoğun kaç gün yeteceği. Satıra dokununca bilgi penceresi açılır.
-    public sealed class StockView
+    public sealed class StockView : WindowBase
     {
         private const int TabAll = 0;
         private const int TabShrinking = 1;
@@ -23,7 +23,6 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly ResourceDetailView _detail;
         private readonly Action _closed;
-        private readonly ScreenFrame _screen;
         private readonly MetalPanel[] _tabs = new MetalPanel[TabNames.Length];
         private readonly Label[] _tabLabels = new Label[TabNames.Length];
         private readonly ScrollView _allScroll;
@@ -35,16 +34,15 @@ namespace GeoWar.Game
 
         private int _tab = TabAll;
 
-        public bool IsOpen { get; private set; }
-
         public StockView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed)
+            : base(frame, session, WindowKind.Screen, "GENEL STOK")
         {
             _session = session;
             _detail = detail;
             _closed = closed;
-            _screen = new ScreenFrame(frame, session, "GENEL STOK", Close);
+            SetIcon("box");
 
-            VisualElement tabs = UiBuilder.Passive(_screen.Root, "gw-builder-tabs");
+            VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int index = i;
@@ -56,9 +54,9 @@ namespace GeoWar.Game
                 _tabLabels[i] = UiBuilder.Text(tab, TabNames[i], "gw-f-700");
             }
 
-            ResourceRow.AddHeader(_screen.Root, "Kaynak", "Stok", "Net/gün", "Yeter");
+            ResourceRow.AddHeader(Root, "Kaynak", "Stok", "Net/gün", "Yeter");
 
-            _allScroll = UiBuilder.VerticalScroll(_screen.Root, "gw-builder-scroll");
+            _allScroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
             foreach (ResourceGroupData group in session.Ui.ResourceGroups)
             {
                 UiBuilder.Text(_allScroll.contentContainer, group.Name, "gw-resource-group", "gw-f-oswald-600");
@@ -70,47 +68,34 @@ namespace GeoWar.Game
                 }
             }
 
-            _shrinkingScroll = UiBuilder.VerticalScroll(_screen.Root, "gw-builder-scroll");
+            _shrinkingScroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
             _noneShrinking = UiBuilder.Text(_shrinkingScroll.contentContainer, "Azalan kaynak yok.", "gw-info-text", "gw-muted");
         }
 
         public void Open()
         {
-            IsOpen = true;
-            _screen.SetVisible(true);
+            Show();
             Refresh();
             Debug.Log("GeoWarUi stock open");
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _screen.SetVisible(false);
             _detail.Close();
             _closed();
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
             StockReport.CollectShrinking(world, _session.Player, _shrinking);
             long value = StockReport.TotalValueMilli(world, _session.Player) / EconomyDefinition.MilliPerUnit;
-            _screen.Subtitle.text = "Stok değeri " + NumberFormat.Compact(value) + " · " + _shrinking.Count + " kaynak azalıyor";
+            SetSubtitle("Stok değeri " + NumberFormat.Compact(value) + " · " + _shrinking.Count + " kaynak azalıyor");
 
             for (int i = 0; i < _tabs.Length; i++)
             {
-                ScreenFrame.StyleChoice(_tabs[i], _tabLabels[i], i == _tab);
+                UiBuilder.StyleChoice(_tabs[i], _tabLabels[i], i == _tab);
             }
 
             _allScroll.style.display = _tab == TabAll ? DisplayStyle.Flex : DisplayStyle.None;

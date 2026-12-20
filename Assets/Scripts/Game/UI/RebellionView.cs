@@ -8,7 +8,7 @@ namespace GeoWar.Game
 {
     // İsyan penceresi: süren isyanlar tek yerde toplanır, seçim hepsine veya dokunulan şehre uygulanır.
     // Kurallar docs/MECHANICS.md 11'dedir. Ordu kodda olmadığı için askeri bastırma kapalıdır.
-    public sealed class RebellionView
+    public sealed class RebellionView : WindowBase
     {
         private const int AllCities = WorldState.NoCity;
         private const int PercentDivisor = 10;
@@ -36,7 +36,6 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly Action _closed;
         private readonly Action _answered;
-        private readonly ScreenFrame _screen;
         private readonly Label _notice;
         private readonly Label _noRebellion;
         private readonly VisualElement _cityList;
@@ -48,16 +47,15 @@ namespace GeoWar.Game
 
         private int _selected = AllCities;
 
-        public bool IsOpen { get; private set; }
-
         public RebellionView(VisualElement frame, GameSession session, Action closed, Action answered)
+            : base(frame, session, WindowKind.Screen, "İSYAN")
         {
             _session = session;
             _closed = closed;
             _answered = answered;
-            _screen = new ScreenFrame(frame, session, "İSYAN", Close);
+            SetIcon("rebel", filled: true);
 
-            ScrollView scroll = UiBuilder.VerticalScroll(_screen.Root, "gw-builder-scroll");
+            ScrollView scroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
             VisualElement content = scroll.contentContainer;
 
             _notice = UiBuilder.Text(content, "", "gw-rebel-notice", "gw-f-600");
@@ -85,34 +83,21 @@ namespace GeoWar.Game
         // Pencere açıkken yeni kayıp olursa eski uyarının yerine geçer. Kayıp yoksa uyarı kapanır.
         public void Open(int lostCities)
         {
-            IsOpen = true;
-            _screen.SetVisible(true);
+            Show();
             _notice.text = lostCities > 0 ? LossText(lostCities) : "";
             _notice.style.display = lostCities > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             Refresh();
             Debug.Log("GeoWarUi rebellion open cities=" + _session.RebellionCities.Count + " lost=" + lostCities);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _screen.SetVisible(false);
             _closed();
         }
 
         // Gün bitince ve cevap verilince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!IsOpen)
-            {
-                return;
-            }
-
             List<int> cities = _session.RebellionCities;
             if (!cities.Contains(_selected))
             {
@@ -123,9 +108,9 @@ namespace GeoWar.Game
             _noRebellion.style.display = hasRebellion ? DisplayStyle.None : DisplayStyle.Flex;
             _cityList.style.display = hasRebellion ? DisplayStyle.Flex : DisplayStyle.None;
             _options.style.display = hasRebellion ? DisplayStyle.Flex : DisplayStyle.None;
-            _screen.Subtitle.text = hasRebellion
+            SetSubtitle(hasRebellion
                 ? cities.Count + " şehirde isyan · süre dolarsa şehir elden çıkar"
-                : "Ülke sakin";
+                : "Ülke sakin");
 
             RefreshRows(cities);
             RefreshAid();
@@ -240,7 +225,7 @@ namespace GeoWar.Game
 
         private static void StyleRow(CityRow row, bool isActive)
         {
-            ScreenFrame.StyleChoice(row.Root, row.Name, isActive);
+            UiBuilder.StyleChoice(row.Root, row.Name, isActive);
             row.Info.style.color = isActive ? UiColors.DarkText : Muted;
             row.Days.style.color = isActive ? UiColors.DarkText : UiColors.Warn;
         }

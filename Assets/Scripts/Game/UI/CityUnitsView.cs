@@ -7,7 +7,7 @@ namespace GeoWar.Game
 {
     // Haritadaki birlik kutusuna dokununca haritanın solunda açılan ince tablo: o şehirdeki veya o yürüyüşteki birlikler.
     // Satıra dokununca birlik seçilir; harita açık kalır ve seçili birlikler için haritadan hedef şehir seçilir.
-    public sealed class CityUnitsView
+    public sealed class CityUnitsView : WindowBase
     {
         private const float RowHeight = 30f;
 
@@ -16,6 +16,8 @@ namespace GeoWar.Game
 
         // Satırın sağında durur; ne işe yarayacağı henüz belirlenmedi, satırın kendisi gibi birliği seçer.
         private const string MoreText = "···";
+
+        private const string HeaderIcon = "infantry";
 
         private const string SelectedClass = "gw-units-line-on";
 
@@ -29,7 +31,6 @@ namespace GeoWar.Game
         }
 
         private readonly GameSession _session;
-        private readonly MetalPanel _window;
         private readonly Label _sub;
         private readonly MetalPanel _head;
         private readonly ScrollView _list;
@@ -37,7 +38,6 @@ namespace GeoWar.Game
         private readonly HashSet<MilitaryUnit> _selected = new HashSet<MilitaryUnit>();
 
         private readonly System.Action _selectionChanged;
-        private bool _isOpen;
         private int _city;
 
         // Şehirde duran birlikler listelenirken null.
@@ -45,30 +45,19 @@ namespace GeoWar.Game
 
         // Tablo kapanınca da seçim boşalır ve selectionChanged çağrılır.
         public CityUnitsView(VisualElement frame, GameSession session, System.Action selectionChanged)
+            : base(frame, session, WindowKind.Side, "BİRLİKLER", "gw-units-table")
         {
             _session = session;
             _selectionChanged = selectionChanged;
+            SetIcon(session.Icons.CreateUnitIcon(HeaderIcon));
 
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-units-table");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
+            _sub = UiBuilder.Text(Root, "", "gw-units-sub");
 
-            VisualElement header = UiBuilder.Passive(_window, "gw-units-header");
-            UiBuilder.Text(header, "BİRLİKLER", "gw-tag", "gw-tag-small");
-            UiBuilder.CloseButton(header, session, Close);
-            _sub = UiBuilder.Text(_window, "", "gw-units-sub");
-
-            _head = AddLine(_window, ToggleAll);
+            _head = AddLine(Root, ToggleAll);
             _head.AddToClassList("gw-units-head");
             UiBuilder.Text(_head, "Tümünü seç", "gw-units-name", "gw-f-600");
 
-            _list = UiBuilder.VerticalScroll(_window, "gw-units-list");
-        }
-
-        public bool IsOpen
-        {
-            get { return _isOpen; }
+            _list = UiBuilder.VerticalScroll(Root, "gw-units-list");
         }
 
         public bool HasSelection
@@ -93,48 +82,34 @@ namespace GeoWar.Game
 
         public bool IsOpenFor(int city, UnitMarch march)
         {
-            return _isOpen && _march == march && (march != null || _city == city);
+            return IsOpen && _march == march && (march != null || _city == city);
         }
 
         // Yürüyen birlikler için march verilir; o zaman city hedef şehirdir. Tablo bütün birlikler seçili açılır.
         public void Open(int city, UnitMarch march)
         {
-            _isOpen = true;
             _city = city;
             _march = march;
             _rows.Clear();
             _selected.Clear();
             _list.scrollOffset = Vector2.zero;
-            _window.BringToFront();
-            _window.style.display = DisplayStyle.Flex;
+            Show();
             Refresh();
             SelectAll();
             ShowSelection();
             Debug.Log("GeoWarUi units open city=" + city + " marching=" + (march != null) + " count=" + _rows.Count);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (!_isOpen)
-            {
-                return;
-            }
-
-            _isOpen = false;
             _march = null;
             _selected.Clear();
-            _window.style.display = DisplayStyle.None;
             _selectionChanged();
         }
 
         // Gün bitince çağrılır. Birlik gelip gidince satırlar yeniden dizilir; son birlik de gidince veya hedefe varınca tablo kapanır.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (!_isOpen)
-            {
-                return;
-            }
-
             List<MilitaryUnit> units = _session.Units.FindAll(unit => unit.March == _march && (_march != null || unit.City == _city));
             if (units.Count == 0)
             {

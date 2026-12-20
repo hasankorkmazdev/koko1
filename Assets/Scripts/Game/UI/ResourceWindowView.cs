@@ -7,11 +7,10 @@ namespace GeoWar.Game
 {
     // Üst bardaki bir kaynağa dokununca açılan pencere: seçili kaynağın stok akışı ve tüm kaynakların listesi.
     // Karta dokunmak bilgi penceresini açar; raptiye kaynağı açılan kutuya taşır.
-    public sealed class ResourceWindowView
+    public sealed class ResourceWindowView : WindowBase
     {
         private const int CardsPerRow = 3;
         private const float CardGap = 3f;
-        private const float StrokeTitle = 2f;
         private const float StrokeCard = 2f;
 
         private static readonly Color CardFill = UiColors.Hex("#14130C");
@@ -33,10 +32,6 @@ namespace GeoWar.Game
         private readonly Action _closed;
         private readonly Action _barChanged;
 
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
-        private readonly VisualElement _titleIconHolder;
-        private readonly Label _title;
         private readonly ResourceStats _stats;
         private readonly Label _outlook;
         private readonly ResourceDetailView _detail;
@@ -46,30 +41,15 @@ namespace GeoWar.Game
         private int _focus = -1;
 
         public ResourceWindowView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed, Action barChanged)
+            : base(frame, session, WindowKind.Popup, "", "gw-resource-window")
         {
             _session = session;
             _detail = detail;
             _closed = closed;
             _barChanged = barChanged;
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-resource-window");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            ScrollView scroll = UiBuilder.VerticalScroll(_window, "gw-resource-scroll");
+            ScrollView scroll = UiBuilder.VerticalScroll(Root, "gw-resource-scroll");
             VisualElement content = scroll.contentContainer;
-
-            VisualElement header = UiBuilder.Passive(content, "gw-resource-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-resource-title");
-            _titleIconHolder = UiBuilder.Passive(title, "gw-resource-title-icon");
-            _title = UiBuilder.Text(title, "", "gw-tag", "gw-tag-small");
-            UiBuilder.CloseButton(header, session, Close);
 
             _stats = new ResourceStats(content, session);
 
@@ -85,11 +65,6 @@ namespace GeoWar.Game
             }
         }
 
-        public bool IsOpen
-        {
-            get { return _cell >= 0; }
-        }
-
         public int OpenCell
         {
             get { return _cell; }
@@ -100,34 +75,21 @@ namespace GeoWar.Game
             _cell = cell;
             _focus = _session.Bar.Items[cell];
             _detail.Close();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            Show();
             Refresh();
             Debug.Log("GeoWarUi resource open=" + _session.Definition.ResourceKeys[_focus]);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_cell < 0)
-            {
-                return;
-            }
-
             _cell = -1;
             _detail.Close();
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
             _closed();
         }
 
         // Gün bitince çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_cell < 0)
-            {
-                return;
-            }
-
             RefreshFocus();
             RefreshCards();
         }
@@ -210,15 +172,7 @@ namespace GeoWar.Game
 
         private void RefreshFocus()
         {
-            ResourceViewData view = _session.ResourceViews[_focus];
-            _title.text = NumberFormat.Upper(view.Name);
-
-            _titleIconHolder.Clear();
-            VisualElement icon = _session.Icons.CreateResourceIcon(view, StrokeTitle);
-            icon.style.width = Length.Percent(100f);
-            icon.style.height = Length.Percent(100f);
-            _titleIconHolder.Add(icon);
-
+            ShowResourceTitle(_focus);
             _stats.Refresh(_focus);
 
             long net = _session.PlayerProducedMilli(_focus) - _session.PlayerConsumedMilli(_focus);

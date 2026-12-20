@@ -46,6 +46,10 @@
    5. Enerji ekranı (üretim ve talep, dağıtım önceliği, şebeke geliştirme, santraller): hazır. Diplomasi sırada.
    6. Askeri ekranı: şema listesi, yeni şema ve şema düzenleme hazır. Birlikler sekmesi Kara, Hava ve Deniz diye ayrılır; Kara sekmesinde birlik kurulur ve kurulmuş birlikler eğitimi, gücü ve ekipman doluluğuyla listelenir. Haritadaki birlik kutuları hazır (`UnitPlaces.cs`, `MapLabelsView.cs`): birbirine yakın iki şehrin kutusu uzak zoomda üst üste binebilir. Kutunun açtığı tabloda (`CityUnitsView.cs`) birlik seçilir; seçili birlikler haritadan hedef alır (`MarchPopupView.cs`, `MarchLinesView.cs`). Satırdaki üç noktanın işi henüz belirlenmedi.
    7. Ana menü, ülke seçimi, kayıt ve ayarlar.
+   8. Bütün pencereler ortak temelden türer (`WindowBase.cs`); çerçeve, başlık, kapatma, telefonun geri hareketi ve günlük yenileme oradadır, yeni pencere de oradan türetilir.
+      1. Kapatma düğmesi her pencerede sağ üsttedir.
+      2. Geri oku yalnızca başka bir pencerenin yerine açılanlarda vardır ve ona döner (ülke paneli, Tesis Kur, şema, Birlik Kur); bunlarda kapatma düğmesi öncekini de kapatır.
+      3. Adın solunda her pencerede bir simge durur; şehir ve ülke panelinde yerinde bayrak vardır.
 6. Mekaniklerin koda geçiş sırası:
    1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ürün Tesis Kur'da ve şehir panelindeki ÜRÜN penceresinde seçilir. Ekranda kapatma henüz yok.
       1. Slot sayısı oyun başında bir kez hesaplanır: 3 + nüfus / 1,5 milyon, en çok 14. Ülkenin zenginliği henüz katılmadı.

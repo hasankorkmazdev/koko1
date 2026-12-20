@@ -9,9 +9,8 @@ namespace GeoWar.Game
     // Pazarda bir kaynağa dokununca açılan pencere: ülkelerin teklifleri ve alım satım.
     // Oyuncu teklifi kendi seçer, en fazla o teklifin miktarı kadar alır. Sattığı mal teklif olur, para alıcı çıkınca gelir.
     // Satın alınan mal yola çıkar: pencere ulaşım türünü, süreyi ve yoldaki malları gösterir.
-    public sealed class MarketOfferView
+    public sealed class MarketOfferView : WindowBase
     {
-        private const float StrokeTitle = 2f;
         private const float AmountGap = 3f;
         private const float ActionGap = 6f;
         private const int NoResource = -1;
@@ -47,11 +46,7 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly ResourceDetailView _detail;
         private readonly Action _traded;
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
         private readonly ScrollView _scroll;
-        private readonly VisualElement _titleIconHolder;
-        private readonly Label _title;
         private readonly Label _marketPrice;
         private readonly Label _basePrice;
         private readonly Label _stock;
@@ -77,28 +72,13 @@ namespace GeoWar.Game
         private int _amountIndex;
 
         public MarketOfferView(VisualElement frame, GameSession session, ResourceDetailView detail, Action traded)
+            : base(frame, session, WindowKind.Popup, "", "gw-info")
         {
             _session = session;
             _detail = detail;
             _traded = traded;
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-info");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            VisualElement header = UiBuilder.Passive(_window, "gw-info-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-resource-title");
-            _titleIconHolder = UiBuilder.Passive(title, "gw-resource-title-icon");
-            _title = UiBuilder.Text(title, "", "gw-tag", "gw-tag-small");
-            UiBuilder.CloseButton(header, session, Close);
-
-            _scroll = UiBuilder.VerticalScroll(_window, "gw-resource-scroll");
+            _scroll = UiBuilder.VerticalScroll(Root, "gw-resource-scroll");
             VisualElement content = _scroll.contentContainer;
 
             VisualElement prices = UiBuilder.Passive(content, "gw-market-prices");
@@ -123,7 +103,7 @@ namespace GeoWar.Game
 
             MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiColors.HeaderBottom);
             footer.AddToClassList("gw-builder-footer");
-            _window.Add(footer);
+            Root.Add(footer);
 
             VisualElement amounts = UiBuilder.Passive(footer, "gw-market-amounts");
             int amountCount = session.Ui.MarketAmounts.Count;
@@ -169,53 +149,27 @@ namespace GeoWar.Game
             return UiBuilder.Text(parent, "", "gw-market-price-text", "gw-f-courier-700");
         }
 
-        public bool IsOpen
-        {
-            get { return _resource != NoResource; }
-        }
-
         public void Open(int resource)
         {
             _resource = resource;
             _seller = NoSeller;
-            _scrim.BringToFront();
-            _window.BringToFront();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            Show();
             _scroll.scrollOffset = Vector2.zero;
 
-            ResourceViewData view = _session.ResourceViews[resource];
-            _title.text = NumberFormat.Upper(view.Name);
-            _titleIconHolder.Clear();
-            VisualElement icon = _session.Icons.CreateResourceIcon(view, StrokeTitle);
-            icon.style.width = Length.Percent(100f);
-            icon.style.height = Length.Percent(100f);
-            _titleIconHolder.Add(icon);
+            ShowResourceTitle(resource);
 
             Refresh();
             Debug.Log("GeoWarUi market offers=" + _session.Definition.ResourceKeys[resource]);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_resource == NoResource)
-            {
-                return;
-            }
-
             _resource = NoResource;
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
         }
 
         // Gün bitince ve her işlemden sonra çağrılır; her karede değil.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_resource == NoResource)
-            {
-                return;
-            }
-
             WorldState world = _session.World;
             _marketPrice.text = NumberFormat.Amount(world.PriceMilli[_resource]);
             _basePrice.text = NumberFormat.Amount(_session.Definition.BasePriceMilli[_resource]);
@@ -396,7 +350,7 @@ namespace GeoWar.Game
         {
             for (int i = 0; i < _amountButtons.Length; i++)
             {
-                ScreenFrame.StyleChoice(_amountButtons[i], _amountLabels[i], i == _amountIndex);
+                UiBuilder.StyleChoice(_amountButtons[i], _amountLabels[i], i == _amountIndex);
             }
 
             RefreshBuy();

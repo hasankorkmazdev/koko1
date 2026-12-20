@@ -6,10 +6,11 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Şema kurma ve düzenleme ekranı: docs/MILITARY.md 3. Oyuncu taslağı değiştirir; kaydedince komutla oyuna yazılır, geri dönünce atılır.
-    public sealed class TemplateEditorView
+    public sealed class TemplateEditorView : WindowBase
     {
         public const int NewTemplate = -1;
 
+        private const string HeaderIcon = "crossed_rifles";
         private const string AmmoKey = "ammunition";
         private const int IconsPerRow = 4;
         private const string FoodKey = "food";
@@ -26,7 +27,6 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly MilitaryDefinition _military;
         private readonly Action _saved;
-        private readonly ScreenFrame _screen;
 
         private readonly MetalPanel _iconButton;
         private VisualElement _icon;
@@ -59,14 +59,15 @@ namespace GeoWar.Game
         private int _index;
         private UnitTemplate _draft;
 
-        public TemplateEditorView(VisualElement frame, GameSession session, Action saved)
+        public TemplateEditorView(VisualElement frame, GameSession session, Action exit, Action saved)
+            : base(frame, session, WindowKind.Screen, "", exit: exit, hasBack: true)
         {
             _session = session;
             _military = session.Military;
             _saved = saved;
-            _screen = new ScreenFrame(frame, session, "", Close);
+            SetIcon(session.Icons.CreateUnitIcon(HeaderIcon));
 
-            VisualElement body = UiBuilder.VerticalScroll(_screen.Root, "gw-unit-scroll").contentContainer;
+            VisualElement body = UiBuilder.VerticalScroll(Root, "gw-unit-scroll").contentContainer;
 
             VisualElement nameRow = UiBuilder.Passive(body, "gw-template-name-row");
             _iconButton = UiBuilder.MetalButton().WithClick(() => _iconList.Open(_iconButton));
@@ -94,7 +95,7 @@ namespace GeoWar.Game
 
             MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom);
             footer.AddToClassList("gw-builder-footer");
-            _screen.Root.Add(footer);
+            Root.Add(footer);
 
             VisualElement scores = UiBuilder.Passive(footer, "gw-template-stats");
             _attack = UnitUiParts.AddStat(scores, "Saldırı");
@@ -113,9 +114,9 @@ namespace GeoWar.Game
             footer.Add(_saveButton);
             _saveLabel = UiBuilder.Text(_saveButton, "", "gw-f-oswald-700");
 
-            _iconList = new DropdownPanel(_screen.Root, "gw-template-type-list", "gw-template-icon-list");
+            _iconList = new DropdownPanel(Root, "gw-template-type-list", "gw-template-icon-list");
             _iconCells = BuildIconCells(_iconList.Content);
-            _typeList = new DropdownPanel(_screen.Root, "gw-template-type-list");
+            _typeList = new DropdownPanel(Root, "gw-template-type-list");
             _typeItems = new MetalPanel[session.UnitTypeViews.Length];
             _typeItemLabels = new Label[_typeItems.Length];
             for (int i = 0; i < _typeItems.Length; i++)
@@ -128,19 +129,14 @@ namespace GeoWar.Game
             }
         }
 
-        public bool IsOpen
-        {
-            get { return _draft != null; }
-        }
-
         public void Open(int index)
         {
             _index = index;
             _draft = index == NewTemplate ? _military.NewTemplate() : _session.Templates[index].Copy();
-            _screen.Title.text = index == NewTemplate ? "YENİ ŞEMA" : _draft.IsGarrison ? "GARNİZON" : "ŞEMA";
-            _screen.Subtitle.text = _draft.IsGarrison
+            Title.text = index == NewTemplate ? "YENİ ŞEMA" : _draft.IsGarrison ? "GARNİZON" : "ŞEMA";
+            SetSubtitle(_draft.IsGarrison
                 ? _session.PlayerCityCount + " şehirde kullanılır"
-                : index == NewTemplate ? "Adını ve türünü seç" : _session.UnitCount(index) + " birlik kurdun · değişiklik yenilere işler";
+                : index == NewTemplate ? "Adını ve türünü seç" : _session.UnitCount(index) + " birlik kurdun · değişiklik yenilere işler");
 
             // Garnizonun adı ve türü değişmez, simgesi değişir.
             DisplayStyle named = _draft.IsGarrison ? DisplayStyle.None : DisplayStyle.Flex;
@@ -152,42 +148,28 @@ namespace GeoWar.Game
             _name.SetValueWithoutNotify(_draft.Name);
 
             CloseLists();
+            Show();
             Refresh();
-            _screen.Root.BringToFront();
-            _screen.SetVisible(true);
             Debug.Log("GeoWarUi template open index=" + index);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_draft == null)
-            {
-                return;
-            }
-
             _draft = null;
             _name.Blur();
-            _screen.SetVisible(false);
         }
 
-        // Önce açık liste, sonra ekran kapanır. Kapatacak bir şey yoksa false döner.
-        public bool GoBack()
+        // Önce açık liste, sonra ekran kapanır.
+        public override void GoBack()
         {
-            if (!IsOpen)
-            {
-                return false;
-            }
-
             if (_iconList.IsOpen || _typeList.IsOpen)
             {
                 CloseLists();
             }
             else
             {
-                Close();
+                base.GoBack();
             }
-
-            return true;
         }
 
         private MetalPanel[] BuildIconCells(VisualElement parent)
@@ -259,7 +241,7 @@ namespace GeoWar.Game
         }
 
         // Yalnızca taslak değişince çağrılır; her karede veya günde değil.
-        private void Refresh()
+        protected override void RefreshContent()
         {
             _typeLabel.text = _session.UnitTypeViews[_draft.Type].Name;
             for (int i = 0; i < _typeItems.Length; i++)

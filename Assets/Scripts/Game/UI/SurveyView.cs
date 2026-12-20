@@ -7,7 +7,7 @@ namespace GeoWar.Game
 {
     // Şehir panelindeki Ara düğmesinden açılan küçük onay penceresi: harcanacak para ve süre.
     // Arama yalnızca buradaki düğmeyle başlar.
-    public sealed class SurveyView
+    public sealed class SurveyView : WindowBase
     {
         private const int NoCity = -1;
         private const string ChangeArrow = " → ";
@@ -16,9 +16,6 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Action _changed;
-        private readonly VisualElement _scrim;
-        private readonly MetalPanel _window;
-        private readonly Label _name;
         private readonly Label _question;
         private readonly Label _treasury;
         private readonly Label _days;
@@ -28,27 +25,13 @@ namespace GeoWar.Game
         private int _city = NoCity;
 
         public SurveyView(VisualElement frame, GameSession session, Action changed)
+            : base(frame, session, WindowKind.Popup, "KAYNAK ARA", "gw-tax")
         {
             _session = session;
             _changed = changed;
+            SetIcon(session.Icons.CreateSurveyIcon());
 
-            _scrim = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(Close);
-            _scrim.AddToClassList("gw-scrim");
-            _scrim.style.display = DisplayStyle.None;
-            frame.Add(_scrim);
-
-            _window = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom).WithRivets();
-            _window.AddToClassList("gw-tax");
-            _window.style.display = DisplayStyle.None;
-            frame.Add(_window);
-
-            VisualElement header = UiBuilder.Passive(_window, "gw-info-header");
-            VisualElement title = UiBuilder.Passive(header, "gw-panel-title");
-            UiBuilder.Text(title, "KAYNAK ARA", "gw-tag", "gw-tag-small");
-            _name = UiBuilder.Text(title, "", "gw-panel-sub");
-            UiBuilder.CloseButton(header, session, Close);
-
-            VisualElement body = UiBuilder.Passive(_window, "gw-tax-body");
+            VisualElement body = UiBuilder.Passive(Root, "gw-tax-body");
             _question = UiBuilder.Text(body, "", "gw-survey-question");
             _treasury = AddRow(body, "Hazine");
             _days = AddRow(body, "Süre");
@@ -67,11 +50,6 @@ namespace GeoWar.Game
             _confirmLabel = UiBuilder.Text(_confirm, "", "gw-f-oswald-700");
         }
 
-        public bool IsOpen
-        {
-            get { return _city != NoCity; }
-        }
-
         // Arama sürerken pencere açılmaz; kalan gün düğmenin üstünde yazar.
         public void Open(int city)
         {
@@ -82,35 +60,20 @@ namespace GeoWar.Game
             }
 
             _city = city;
-            _name.text = _session.Map.ProvinceNames[city];
-            _scrim.BringToFront();
-            _window.BringToFront();
-            _scrim.style.display = DisplayStyle.Flex;
-            _window.style.display = DisplayStyle.Flex;
+            SetSubtitle(_session.Map.ProvinceNames[city]);
+            Show();
             Refresh();
             Debug.Log("GeoWarUi survey open city=" + city);
         }
 
-        public void Close()
+        protected override void OnClosing()
         {
-            if (_city == NoCity)
-            {
-                return;
-            }
-
             _city = NoCity;
-            _scrim.style.display = DisplayStyle.None;
-            _window.style.display = DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; hazine her gün değişir, şehir elden çıkabilir.
-        public void Refresh()
+        protected override void RefreshContent()
         {
-            if (_city == NoCity)
-            {
-                return;
-            }
-
             SurveyBlock block = _session.CheckSurvey(_city);
             if (block == SurveyBlock.NotOwnCity || block == SurveyBlock.InProgress)
             {
