@@ -8,7 +8,7 @@
    1. Çelik fabrikası: 3 demir + 2 kömür + 1 krom → 3 çelik, 1 gün
    2. Rafineri: 2 petrol → 2 yakıt, 1 gün
    3. Çimento fabrikası: 2 kireçtaşı → 2 çimento, 1 gün
-   4. İlaç fabrikası: 2 kimyasal → 1 ilaç, 2 gün
+   4. İlaç fabrikası: 1 kimyasal → 4 ilaç, 2 gün
    5. Kimya tesisi: 1 petrol + 1 doğalgaz → 2 kimyasal, 1 gün
    6. Kimya tesisi: 2 doğalgaz → 3 gübre, 1 gün
    7. Makine fabrikası: 2 çelik → 2 yedek parça, 1 gün

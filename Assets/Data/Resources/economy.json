@@ -39,7 +39,7 @@
     { "Key": "steel", "Kind": "factory", "Inputs": [{ "Key": "iron", "Amount": 3 }, { "Key": "coal", "Amount": 2 }, { "Key": "chrome", "Amount": 1 }], "Outputs": [{ "Key": "steel", "Amount": 3 }], "Days": 1 },
     { "Key": "fuel", "Kind": "factory", "Inputs": [{ "Key": "oil", "Amount": 2 }], "Outputs": [{ "Key": "fuel", "Amount": 2 }], "Days": 1 },
     { "Key": "cement", "Kind": "factory", "Inputs": [{ "Key": "limestone", "Amount": 2 }], "Outputs": [{ "Key": "cement", "Amount": 2 }], "Days": 1 },
-    { "Key": "medicine", "Kind": "factory", "Inputs": [{ "Key": "chemical", "Amount": 2 }], "Outputs": [{ "Key": "medicine", "Amount": 1 }], "Days": 2 },
+    { "Key": "medicine", "Kind": "factory", "Inputs": [{ "Key": "chemical", "Amount": 1 }], "Outputs": [{ "Key": "medicine", "Amount": 4 }], "Days": 2 },
     { "Key": "chemical", "Kind": "factory", "Inputs": [{ "Key": "oil", "Amount": 1 }, { "Key": "gas", "Amount": 1 }], "Outputs": [{ "Key": "chemical", "Amount": 2 }], "Days": 1 },
     { "Key": "fertilizer", "Kind": "factory", "Inputs": [{ "Key": "gas", "Amount": 2 }], "Outputs": [{ "Key": "fertilizer", "Amount": 3 }], "Days": 1 },
     { "Key": "spare", "Kind": "factory", "Inputs": [{ "Key": "steel", "Amount": 2 }], "Outputs": [{ "Key": "spare", "Amount": 2 }], "Days": 1 },
