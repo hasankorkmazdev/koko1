@@ -9,6 +9,12 @@
    5. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır. AI otomatik alıp satar, en yakın tekliften başlar.
    6. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
    7. Başkenti alınan ülkenin ticareti, başkent geri alınana kadar durur.
+   8. AI ülkesi yalnızca elinde tutacağından fazlasını satar; stoğu bunun altına inerse satılmamış malını geri çeker. Tuttuğu miktar:
+      1. Gıda ve yakıt: barışta 1 yıllık, savaşta 2 yıllık tüketimi.
+      2. Mühimmat: barışta bütün ordusunun 60 günlük savaş sarfı; savaşta hiç satmaz.
+      3. Tüfek, teçhizat ve araçlar: barışta ordusunu bir kez baştan donatacak kadarı; savaşta hiç satmaz.
+      4. Öbür ürünler: 9 aylık tüketimi.
+   9. AI ülkesi barışta 30, savaşta 90 günlük ihtiyacına kadar satın alır.
 3. Sevkiyat:
    1. Yalnızca ülkeler arası ticarette vardır; mal alıcının genel stoğuna gelir.
    2. Ulaşım türleri (hız yol süresini, kapasite sefer başına miktarı, maliyet yol ücretini belirler):

@@ -287,13 +287,13 @@ namespace GeoWar.Tests
             world.CountryManualTrade[1] = true;
             world.Population[0] = 10 * EconomyDefinition.Million;
             SetStock(world, 0, food, 100);
-            SetOffer(world, 0, food, 100000);
+            SetOffer(world, 0, food, 100000000);
             SetOffer(world, 1, food, 100000);
 
             EconomySimulator.AdvanceDay(_definition, world);
 
             _check("AI: önce kendi teklifini geri alır", world.Money[0] == StartMoney && MarketCommands.OfferMilli(world, 1, food) == 100000 * Unit);
-            _check("AI: geri alınca hedefe ulaşır", Stock(world, 0, food) == 10 * _definition.Balance.FoodMilliPerMillion * _definition.Balance.MarketTargetDays);
+            _check("AI: tutacağı stoğa kadar geri alır", Stock(world, 0, food) == 10 * _definition.Balance.FoodMilliPerMillion * _definition.Balance.MarketKeepSupplyDays);
         }
 
         private static void UnmetDemandRaisesPrice()

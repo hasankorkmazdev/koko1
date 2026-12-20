@@ -132,7 +132,12 @@ namespace GeoWar.Simulation
         public long GrowthPerMillionPerDay;
         public long StarvationPerMillionPerDay;
         public int MarketTargetDays;
-        public int MarketSellAboveTargetMultiplier;
+        public int MarketWarTargetDays;
+        public int MarketKeepDays;
+        public int MarketKeepSupplyDays;
+        public int MarketWarKeepSupplyDays;
+        public int MarketKeepAmmoBattleDays;
+        public int MarketKeepEquipmentSets;
         public int MarketSellDivisor;
         public int RoadFeeStepKm;
         public int RoadFeePermillePerStep;

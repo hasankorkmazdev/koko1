@@ -38,7 +38,7 @@ namespace GeoWar.Simulation
                 _nextCountry++;
                 if (_nextCountry == world.CountryCount)
                 {
-                    EconomySimulator.FinishDay(definition, world);
+                    EconomySimulator.FinishDay(definition, world, _military);
                     if (_military != null)
                     {
                         CityBattles.AdvanceDay(definition, _military, world);

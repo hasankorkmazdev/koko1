@@ -21,10 +21,11 @@ namespace GeoWar.Simulation
         }
 
         // Tüm ülkeler hesaplandıktan sonra günü kapatır: pazar kapanır, tarih ilerler.
-        public static void FinishDay(EconomyDefinition definition, WorldState world)
+        // Askeri veri verilmezse AI silahı ve mühimmatı da öbür ürünler gibi satar.
+        public static void FinishDay(EconomyDefinition definition, WorldState world, MilitaryDefinition military = null)
         {
             Shipments.DeliverArrivals(definition, world);
-            SettleMarket(definition, world);
+            SettleMarket(definition, world, military);
             SurveyCommands.AdvanceDay(world);
             Rebellions.AdvanceDay(definition, world);
             world.Day++;
@@ -529,7 +530,7 @@ namespace GeoWar.Simulation
             world.BestRecipe[country] = bestRecipe;
         }
 
-        private static void SettleMarket(EconomyDefinition definition, WorldState world)
+        private static void SettleMarket(EconomyDefinition definition, WorldState world, MilitaryDefinition military)
         {
             BalanceData balance = definition.Balance;
 
@@ -541,7 +542,7 @@ namespace GeoWar.Simulation
                 int country = (i + world.Day) % world.CountryCount;
                 if (!world.CountryManualTrade[country])
                 {
-                    TradeForCountry(definition, world, country);
+                    TradeForCountry(definition, world, military, country);
                 }
             }
 
@@ -578,17 +579,22 @@ namespace GeoWar.Simulation
             }
         }
 
-        // AI ülkesi hedef stoğun altındaysa satın alır, çok üstündeyse fazlasını teklif olarak pazara koyar.
-        private static void TradeForCountry(EconomyDefinition definition, WorldState world, int country)
+        // AI ülkesi hedef stoğun altındaysa satın alır, elinde tutacağından fazlasını teklif olarak pazara koyar.
+        // Elindeki tutacağının altına inerse önce kendi satılmamış malını geri alır.
+        private static void TradeForCountry(EconomyDefinition definition, WorldState world, MilitaryDefinition military, int country)
         {
             BalanceData balance = definition.Balance;
             int stockBase = country * world.ResourceCount;
+            bool atWar = WarCommands.IsAtWar(world, country);
+            int targetDays = atWar ? balance.MarketWarTargetDays : balance.MarketTargetDays;
 
             for (int resource = 0; resource < world.ResourceCount; resource++)
             {
                 int index = stockBase + resource;
+                long target = (world.DailyConsumed[index] + world.DailyShortage[index]) * targetDays;
+                long keep = Math.Max(target, MarketReserves.KeepMilli(definition, military, world, country, resource, atWar));
+                TakeBackOffer(world, index, resource, keep - world.Stock[index]);
                 long stock = world.Stock[index];
-                long target = (world.DailyConsumed[index] + world.DailyShortage[index]) * balance.MarketTargetDays;
 
                 // Yoldaki mal da sayılır. Hedefin yarısının altına inince sipariş verir: her gün küçük sevkiyat açılmaz.
                 long available = stock + world.InTransitMilli[index];
@@ -598,10 +604,9 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                long sellAbove = target * balance.MarketSellAboveTargetMultiplier;
-                if (stock > sellAbove)
+                if (stock > keep)
                 {
-                    long listed = (stock - sellAbove) / balance.MarketSellDivisor;
+                    long listed = (stock - keep) / balance.MarketSellDivisor;
                     world.Stock[index] -= listed;
                     world.OfferMilli[index] += listed;
                     world.MarketSupply[resource] += listed;
@@ -610,19 +615,20 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Önce kendi satılmamış malını geri alır, sonra en yakın tekliften başlayarak satın alır.
-        private static void BuyForCountry(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted)
+        private static void TakeBackOffer(WorldState world, int index, int resource, long wanted)
         {
-            int index = buyer * world.ResourceCount + resource;
             long reclaimed = Math.Min(world.OfferMilli[index], wanted);
             if (reclaimed > 0)
             {
                 world.OfferMilli[index] -= reclaimed;
                 world.Stock[index] += reclaimed;
                 world.MarketOfferTotal[resource] -= reclaimed;
-                wanted -= reclaimed;
             }
+        }
 
+        // En yakın tekliften başlayarak satın alır.
+        private static void BuyForCountry(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted)
+        {
             int count = world.CountryCount;
             int orderStart = buyer * count;
             for (int i = 0; i < count && wanted > 0 && world.MarketOfferTotal[resource] > 0; i++)
