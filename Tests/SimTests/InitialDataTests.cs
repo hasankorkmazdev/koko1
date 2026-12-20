@@ -75,6 +75,7 @@ namespace GeoWar.Tests
             SyriaGuardsTheTurkishBorder(world, map);
             SyriaStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "SY"), files["SY"]);
             TurkeyStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "TR"), files["TR"]);
+            EnergyPriorityIsARealChoiceForTurkey(world, Array.IndexOf(map.Countries, "TR"));
         }
 
         private static void SyriaGuardsTheTurkishBorder(WorldState world, MapData map)
@@ -102,6 +103,21 @@ namespace GeoWar.Tests
             EconomySimulator.AdvanceCountry(_economy, world, syria, _military);
             int food = syria * world.ResourceCount + _economy.Food;
             _check("başlangıç: Suriye ordusuyla birlikte yediğinden çok gıda üretir", world.DailyConsumed[food] > 0 && world.DailyProduced[food] > world.DailyConsumed[food]);
+        }
+
+        // Fabrikaların talebi küçük kalırsa "Önce fabrika" halka bir şey kaybettirmez: docs/ENERGY.md 4.
+        private static void EnergyPriorityIsARealChoiceForTurkey(WorldState world, int turkey)
+        {
+            EconomySimulator.AdvanceCountry(_economy, world, turkey, _military);
+            long delivered = world.EnergyDeliveredMilli[turkey];
+            long people = world.EnergyPeopleDemandMilli[turkey];
+            long factories = world.EnergyFactoryDemandMilli[turkey];
+            EnergyCommands.Share(EnergyPriority.Equal, delivered, people, factories, out int equalPeople, out int equalFactories);
+            EnergyCommands.Share(EnergyPriority.Factories, delivered, people, factories, out int lastPeople, out _);
+            EnergyCommands.Share(EnergyPriority.People, delivered, people, factories, out _, out int lastFactories);
+            _check("enerji dengesi: Türkiye'de talebin yarıya yakını fabrikaların", factories * 10 > (people + factories) * 4 && factories < people);
+            _check("enerji dengesi: önce fabrika halkın payını belirgin düşürür", equalPeople - lastPeople > 200);
+            _check("enerji dengesi: önce halk fabrikaları durdurmaz", lastFactories > 0 && lastFactories < equalFactories);
         }
 
         private static void TurkeyStartsWithItsOwnFacilities(WorldState world, int turkey, InitialCountryData file)

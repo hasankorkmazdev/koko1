@@ -5,9 +5,11 @@
    3. Güneş enerjisi santrali: yakıt gerektirmez
    4. Rüzgar enerjisi santrali: yakıt gerektirmez
 3. Güneş ve rüzgar santrallerinin üretimi şehre göre değişmez.
-4. Enerjiyi halk ve fabrikalar tüketir.
+4. Enerjiyi halk ve fabrikalar tüketir:
+   1. Halk: milyon kişi başına günde 1,2.
+   2. Fabrika: günde 1,7. Çıkarma tesisleri ve santraller enerji kullanmaz.
 5. Enerji yetmezse:
-   1. Halkın memnuniyeti düşer.
+   1. Halkın memnuniyeti düşer: karşılanmayan her %10 için 2,5 puan.
    2. Fabrikalar enerji ihtiyacının karşılanan oranı kadar hızla üretir (ör. enerjinin %60'ı varsa %60 hızla).
 6. Elektrik şebekesi:
    1. Şebeke hatları oyun başında hazırdır.

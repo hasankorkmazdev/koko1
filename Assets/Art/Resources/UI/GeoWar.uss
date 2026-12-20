@@ -1821,7 +1821,7 @@
 
 /* Enerji ekranı: alt şeritten açılan tam ekran. Satırlar vergi penceresiyle aynı görünür. */
 .gw-energy-status {
-    margin-top: 2px;
+    margin: 2px 6px 0 6px;
     padding: 6px 9px 8px 9px;
     background-color: #14130C;
     border-top-width: 1px;
@@ -1848,7 +1848,10 @@
     background-color: #2C2B20;
 }
 
-.gw-energy-effect { margin-top: 6px; }
+/* Kutunun kendi kenar boşluğu vardır; satırlar sayıyla aynı hizada durur. */
+.gw-energy-demand { margin: 4px -7px 0 -7px; }
+
+.gw-energy-effect { margin-top: 4px; }
 
 .gw-energy-row {
     flex-direction: row;

@@ -43,7 +43,7 @@
       4. Hava rotasının geçtiği ülkeler harita ile oyun başında hesaplanır: ülke sayısının küpü kadar yer tutar, tüm dünya haritasında yöntem değişmelidir.
       5. Tesis Kur'daki "Eksiği al" düğmesi yeni pazar kuralına uymadığı için şimdilik kaldırıldı.
    4. Şirket teklifi ve olay pencereleri. İsyan penceresi hazır; askeri bastırma düğmesi ordu gelene kadar kapalıdır.
-   5. Enerji ekranı (üretim ve talep, dağıtım önceliği, şebeke geliştirme, santraller): hazır. Diplomasi sırada.
+   5. Enerji ekranında talep üsttedir, altında iki sekme vardır: Altyapı (şebeke geliştirme, dağıtım önceliği) ve Üretim (günlük üretim, santraller); hazır. Diplomasi sırada.
    6. Askeri ekranı: şema listesi, yeni şema ve şema düzenleme hazır. Birlikler sekmesi Kara, Hava ve Deniz diye ayrılır; Kara sekmesinde birlik kurulur ve kurulmuş birlikler yeri, eğitimi, gücü ve ekipman doluluğuyla tabloda listelenir. Haritadaki birlik kutuları hazır (`UnitPlaces.cs`, `MapLabelsView.cs`): birbirine yakın iki şehrin kutusu uzak zoomda üst üste binebilir. Kutunun açtığı tabloda (`CityUnitsView.cs`) birlik seçilir; seçili birlikler haritadan hedef alır (`MarchPopupView.cs`, `MarchLinesView.cs`). Satırdaki üç noktanın işi henüz belirlenmedi.
    7. Ana menü, ülke seçimi, kayıt ve ayarlar.
    8. Bütün pencereler ortak temelden türer (`WindowBase.cs`); çerçeve, başlık, kapatma, telefonun geri hareketi ve günlük yenileme oradadır, yeni pencere de oradan türetilir.

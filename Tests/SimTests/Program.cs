@@ -126,9 +126,9 @@ namespace GeoWar.Tests
 
         private static void GridCapacityAppliesBeforeLoss()
         {
-            // 2 enerji üretilir, kapasite 1'dir, %20 kayıpla 0,8 ulaşır. Talep 1, oran %80 olur.
-            WorldState world = OneCity("solar_plant", "steel", "steel");
-            world.GridCapacityMilli[0] = Unit;
+            // Santraller kapasiteden çok üretir. Kapasite iki fabrikanın talebi kadardır, %20 kayıpla oran %80 olur.
+            WorldState world = OneCity("solar_plant", "solar_plant", "steel", "steel");
+            world.GridCapacityMilli[0] = 2 * _definition.Balance.FactoryEnergyNeedMilli;
             world.GridLossPermille[0] = 200;
             SetStock(world, "iron", 100);
             SetStock(world, "coal", 100);
