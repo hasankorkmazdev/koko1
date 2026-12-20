@@ -16,13 +16,42 @@ namespace GeoWar.Simulation
         // Yeni kurulan birliğin eğitim süresi ve bir seferde kurulabilecek en çok birlik.
         public int TrainingDays;
         public int MaxUnitsPerOrder;
+        public BattleData Battle;
         public List<UnitPartData> Parts;
 
         // Yeni şema ekranı bu değerlerle açılır.
         public UnitTemplateData NewTemplate;
     }
 
-    // Şemaya konan bir asker veya araç. Skorlar ve günlük ihtiyaçlar tek parça içindir, binde birimle yazılır.
+    // Şehir savaşının sayıları: docs/WAR.md 4.
+    [Serializable]
+    public sealed class BattleData
+    {
+        // Bir taraf her gün karşı tarafın skorunun bu kadarı dayanıklılık kaybeder.
+        public int DailyDamagePermille;
+
+        // Dayanıklılığı biten birliğin asker ve ekipman kaybı; yarısı gittiyse kaybı da yarısıdır.
+        public int DefeatLossPermille;
+
+        // Geri çekilen birliğin savaş boyunca toplam kaybı.
+        public int RetreatLossPermille;
+
+        // Kendi şehrinde duran birliğin her gün geri kazandığı dayanıklılık ve asker; garnizon da bu hızla dolar.
+        public int RestPermillePerDay;
+        public int PopulationLossPerMillionPerDay;
+        public List<BattleBonusData> Bonuses;
+    }
+
+    // Savaşan tarafın skoruna eklenen oran. Koşulu BattleBonuses.cs dosyasındadır, anahtarla bulunur.
+    [Serializable]
+    public sealed class BattleBonusData
+    {
+        public string Key;
+        public int AttackPermille;
+        public int DefensePermille;
+    }
+
+    // Şemaya konan bir asker veya araç. Skorlar ve günlük ihtiyaçlar tek parça içindir, Milli olanlar binde birimle yazılır.
     [Serializable]
     public sealed class UnitPartData
     {
@@ -31,9 +60,14 @@ namespace GeoWar.Simulation
         public int DefenseMilli;
         public int EnduranceMilli;
         public int SpeedKmPerDay;
-        public int FoodMilli;
+
+        // Parçanın yediği gıda, kaç sivilinkine denk olduğuyla yazılır.
+        public int FoodCivilians;
+
+        // Hareket halindeki günlük yakıt ve savaştaki günlük mühimmat.
         public int FuelMilli;
         public int AmmoMilli;
+
         public int Step;
         public int Max;
 

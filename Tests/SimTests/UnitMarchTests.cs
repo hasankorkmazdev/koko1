@@ -46,7 +46,7 @@ namespace GeoWar.Tests
         {
             WorldState world = NewWorld();
             _check("yürüyüş: km olarak kısa yol seçilir", UnitRoutes.Find(world, Player, Capital, Far).SequenceEqual(new[] { Capital, Middle, Far }));
-            _check("yürüyüş: yolun uzunluğu toplanır", UnitRoutes.Km(world, new[] { Capital, Detour, Far }) == 240);
+            _check("yürüyüş: yolun uzunluğu toplanır", UnitRoutes.WalkKm(world, Player, new[] { Capital, Detour, Far }) == 240);
             _check("yürüyüş: yabancı şehirden geçilmez", UnitRoutes.Find(world, Player, Capital, Island) == null);
 
             world.CityOwner[Middle] = Other;
@@ -58,7 +58,7 @@ namespace GeoWar.Tests
         {
             WorldState world = NewWorld();
             List<MilitaryUnit> units = Add(world, Infantry, Capital, 1);
-            _check("yürüyüş: yabancı şehre gidilmez", Block(world, units, Foreign) == MarchBlock.NotOwnCity && Block(world, units, world.CityCount) == MarchBlock.NotOwnCity);
+            _check("yürüyüş: yabancı şehre gidilmez", Block(world, units, Foreign) == MarchBlock.NoEntry && Block(world, units, world.CityCount) == MarchBlock.NoEntry);
             _check("yürüyüş: bulunduğu şehre gidilmez", Block(world, units, Capital) == MarchBlock.SameCity);
             _check("yürüyüş: kara yolu yoksa gidilmez", Block(world, units, Island) == MarchBlock.NoRoad);
             _check("yürüyüş: birliksiz emir verilmez", Block(world, new List<MilitaryUnit>(), Far) == MarchBlock.NoUnits);
@@ -91,7 +91,7 @@ namespace GeoWar.Tests
 
             Days(world, 3);
             _check("yürüyüş: her gün hızı kadar ilerler", march.Leg == 0 && march.LegKm == 90 && units[0].City == Capital);
-            _check("yürüyüş: kalan gün sayılır", UnitMarchCommands.DaysLeft(world, march) == 4);
+            _check("yürüyüş: kalan gün sayılır", UnitMarchCommands.DaysLeft(world, Player, march) == 4);
             Days(world, 1);
             _check("yürüyüş: şehri geçince artan yol sayılır", march.Leg == 1 && march.LegKm == 20 && units[0].City == Middle);
             Days(world, 2);

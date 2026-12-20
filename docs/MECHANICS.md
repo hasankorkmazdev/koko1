@@ -8,10 +8,7 @@
    2. Oyun hızı: 1x, 2x, 3x.
    3. 1x hızda bir oyun günü 5 saniye sürer.
    4. Oyun kapalıyken zaman akmaz.
-3. Şehir ele geçirme:
-   1. Ordu düşman şehrine gönderilir.
-   2. Ordu varınca savaş otomatik hesaplanır: ordunun gücü, şehrin savunmasıyla (garnizon + savunma binaları) karşılaştırılır.
-   3. Saldıran kazanırsa şehri alır, kaybederse birlikleri kayıp verir.
+3. Savaş ve şehir ele geçirme: [WAR.md](WAR.md)
 4. Bina slotu:
    1. Her şehrin sınırlı sayıda bina slotu vardır.
    2. Slot sayısı şehrin nüfusu ve ülkenin zenginliğiyle birlikte belirlenir; sayılar denge aşamasında ayarlanır.
@@ -63,7 +60,7 @@
        1. Her ülkenin taban artış oranı gerçek veriden gelir; ülkeler arasındaki fark korunur.
        2. Taban oran bir oyun çarpanıyla hızlandırılır; çarpan denge aşamasında belirlenir.
        3. Gıda fazlası artışı hızlandırır, gıda açığı nüfusu azaltır.
-       4. Savaş yaşanan şehirde nüfus azalır.
+       4. Savaşın nüfusa etkisi: `WAR.md` 8.
     4. Nüfus arttıkça vergi geliri artar.
     5. Halk tüketimi:
        1. Nüfus gıda dışında ilaç ve yakıt da tüketir.

@@ -7,7 +7,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // Birlik şeması: docs/MILITARY.md 3, 5 ve 10.
+    // Birlik şeması: docs/MILITARY.md 3, 5 ve 9, docs/WAR.md 6.
     public static class MilitaryTests
     {
         private const int Player = 0;
@@ -16,6 +16,7 @@ namespace GeoWar.Tests
         private const int Vehicle = 1;
         private const string ArtResourcesRoot = "Assets/Art/Resources";
 
+        private static EconomyDefinition _economy;
         private static MilitaryDefinition _data;
         private static MilitaryDefinition _small;
         private static Action<string, bool> _check;
@@ -23,6 +24,7 @@ namespace GeoWar.Tests
         public static void Run(Action<string, bool> check, EconomyDefinition economy, MilitaryDefinition definition)
         {
             _check = check;
+            _economy = economy;
             _data = definition;
             _small = SmallDefinition(economy);
 
@@ -44,7 +46,7 @@ namespace GeoWar.Tests
             _check("şema: saldırı toplanır", stats.AttackMilli == 100 * 20 + 10 * 1000);
             _check("şema: savunma toplanır", stats.DefenseMilli == 100 * 40 + 10 * 500);
             _check("şema: dayanıklılık toplanır", stats.EnduranceMilli == 100 * 50 + 10 * 600);
-            _check("şema: gıda toplanır", stats.FoodMilli == 100 * 4);
+            _check("şema: asker 10 sivil kadar yer", stats.FoodMilli == 100 * 10 * _economy.Balance.FoodMilliPerMillion / EconomyDefinition.Million && stats.FoodMilli > 0);
             _check("şema: mühimmat toplanır", stats.AmmoMilli == 100 * 5 + 10 * 300);
             _check("şema: hareket yakıtı", stats.FuelMovingMilli == 10 * 400);
             _check("şema: duran birlik yakıtın %25'ini harcar", stats.FuelIdleMilli == 1000);
@@ -203,9 +205,10 @@ namespace GeoWar.Tests
                 UnitTypes = new List<string> { "brigade", "regiment" },
                 MaxNameLength = 10,
                 IdleFuelPermille = 250,
+                Battle = UnitTests.SmallBattle(),
                 Parts = new List<UnitPartData>
                 {
-                    new UnitPartData { Key = "soldier", AttackMilli = 20, DefenseMilli = 40, EnduranceMilli = 50, SpeedKmPerDay = 30, FoodMilli = 4, AmmoMilli = 5, Step = 100, Max = 1000, Equipment = Items("rifle", "infantryKit") },
+                    new UnitPartData { Key = "soldier", AttackMilli = 20, DefenseMilli = 40, EnduranceMilli = 50, SpeedKmPerDay = 30, FoodCivilians = 10, AmmoMilli = 5, Step = 100, Max = 1000, Equipment = Items("rifle", "infantryKit") },
                     new UnitPartData { Key = "tank", AttackMilli = 1000, DefenseMilli = 500, EnduranceMilli = 600, SpeedKmPerDay = 60, FuelMilli = 400, AmmoMilli = 300, Step = 5, Max = 20, Equipment = Items("tank", "rifle") }
                 }
             }, economy);

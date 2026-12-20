@@ -1,0 +1,51 @@
+1. Önce kara savaşları gelir; hava ve deniz sonra eklenir.
+2. Savaş ilanı:
+   1. Bir ülkeye saldırmak için önce savaş ilan edilir.
+   2. Savaş ilanı için ilişki durumu veya puanı aranmaz; karşı tarafın onayı gerekmez, savaş hemen başlar.
+   3. Müttefike de savaş ilan edilebilir; ittifak o anda biter.
+   4. Savaştaki iki ülke arasında ticaret durur (`ECONOMY.md` 3.7).
+   5. Savaşın bitmesi: `DIPLOMACY.md` 4.
+   6. Oyuncunun savaştığı ülkenin sınırları haritada soluk kiremit renkli bantla belirginleşir.
+3. Düşman toprağına giriş:
+   1. Birlik düşman şehrine hedef verilerek gönderilir; yürüyüş kuralları `MILITARY.md` 8'dedir.
+   2. Birlik düşman şehrine girmeden, ona komşu kendi şehrinden saldırır. Zaten komşuysa savaş emir verilince hemen başlar; uzaktaysa önce en çabuk vardığı komşu şehre yürür, savaş orada başlar.
+   3. Başka şehirlerden saldıran birlikler aynı savaşa katılır.
+   4. Düşman topraklarında şehir atlanmaz: yalnızca kendi toprağına komşu düşman şehri hedef verilir.
+   5. Bir şehirde başka bir ülke savaşıyorsa o şehre girilmez.
+4. Şehir savaşı:
+   1. Savaş otomatik hesaplanır.
+   2. Her gün iki taraf da karşı tarafın skorunun %10'u kadar dayanıklılık kaybeder. Saldıran saldırı skoruyla, savunan savunma skoruyla vurur.
+   3. Savunma skoru garnizonun, şehirdeki birliklerin ve savunma binalarının toplamıdır; bonuslar üstüne eklenir. Eğitimi bitmemiş birlik savaşmaz.
+   4. Dayanıklılığı biten taraf yenilir. İki tarafınki aynı gün biterse şehir savunanda kalır.
+   5. Dayanıklılığı biten birlik askerinin ve ekipmanının %15'ini kaybeder; dayanıklılığın yarısı gittiyse kayıp %7,5'tir. Kazanan da yıprandığı oranda kaybeder.
+   6. Yenilen birlik yok olmaz, çekilir: saldıran, saldırdığı kendi şehrinde kalır; savunan kendi en yakın şehrine gider.
+   7. Gidecek şehri kalmayan birlik dağılır.
+   8. Geri çek: oyuncu birliklerini savaştan çeker. Toplam kayıp %20 olur ama birlik kalan dayanıklılığını korur. Savunan çekilirse garnizon savaşı sürdürür.
+   9. Saldıran kazanırsa şehri alır; savaşan birlikleri şehre yerleşir.
+5. Bonuslar `military.json` dosyasındaki listeden gelir:
+   1. Savunan taraf: savunma +%2,5.
+   2. Savunanın çekirdek toprağı: savunma +%2,5.
+   3. Ülkelerin çekirdek toprakları `INITIAL_DATA.md` 4'tedir.
+6. Savaşta sarf ve ikmal:
+   1. Mühimmat yalnızca savaşta harcanır. Günde: asker 0,1, tank 2, topçu 4, zırhlı araç 1 (oyunda 100 katı görünür: `RESOURCES.md` 13).
+   2. Garnizon da savaşta mühimmat harcar.
+   3. Savaşan birlik yakıt ihtiyacının %100'ünü harcar.
+   4. Savaş başladığında ülkenin stoğunda hiç mühimmat yoksa birlikleri ilk gün de vuramaz.
+   5. Sarf yetmezse birlik karşılanan oranda güçle savaşır (ör. yakıtın %60'ı varsa araçlar %60 güçle savaşır). Dayanıklılık bundan düşmez.
+7. Dinlenme:
+   1. Birlik kendi şehrinde dururken günde %10 dayanıklılık kazanır; yürürken ve savaşırken kazanmaz.
+   2. Kaybedilen asker, birliğin dinlendiği şehrin nüfusundan günde %10 tamamlanır.
+   3. Kaybedilen ekipman genel stoktan tamamlanır; savaş sürerken tamamlanmaz.
+   4. Garnizon savaştan sonra günde %10 dolar. Alınan şehirde yeni sahibinin garnizonu sıfırdan kurulur.
+8. Savaşın şehre ve ülkeye etkisi:
+   1. Savaş yaşanan şehirde nüfus her gün %0,2 azalır.
+   2. Alınan şehirde memnuniyet düşük başlar, tesisler seviyesini korur, şehrin payı kadar stok yeni sahibine geçer (`MECHANICS.md` 10.5, 18.9 ve 14.4).
+   3. Savaşan şehir isyanla başka ülkeye geçerse savaş kayıpsız biter.
+   4. Ülkenin düşmesi: `MECHANICS.md` 1.
+9. Savaşta ne görünür:
+   1. Oyuncunun toprağına komşu düşman şehirlerindeki birlikler haritada görünür; sayısı ve türü bilinmez. Kesin tespit ileride bonuslarla gelir.
+   2. Savaş sürerken saldıran şehirden savaşılan şehre ok çizilir; ikisinin ortasında savaşın skoru durur. Skor 0-100 arasıdır: iki tarafın kalan dayanıklılığı ve vuruş gücü içinde oyuncunun payı. 50 denk, yükseği oyuncunun önde olduğudur; rengi de bunu söyler.
+   3. Skora dokununca savaş penceresi açılır: kimin önde olduğu, oyuncunun kendi gücü, dayanıklılığı ve kaybı, Geri çek düğmesi. Düşmanın gücü ve savaşın ne kadar süreceği yazılmaz.
+   4. Biten savaşın sonucu ve oyuncunun kaybı kısa bir haberle bildirilir.
+10. Henüz karar verilmedi:
+   1. AI ülkelerinin ne zaman savaş ilan edeceği ve nasıl saldıracağı.

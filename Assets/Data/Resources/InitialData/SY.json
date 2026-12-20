@@ -1,0 +1,34 @@
+{
+  "Core": [
+    "SYR-134", "SYR-135", "SYR-136", "SYR-137", "SYR-138", "SYR-139", "SYR-140", "SYR-141", "SYR-142", "SYR-143", "SYR-146", "SYR-4843"
+  ],
+  "Stock": [
+    { "Key": "rifle", "Units": 3000 }, { "Key": "infantryKit", "Units": 3000 }, { "Key": "ammunition", "Units": 5000 },
+    { "Key": "tank", "Units": 20 }, { "Key": "artillery", "Units": 12 }, { "Key": "armoredVehicle", "Units": 20 }, { "Key": "supplyTruck", "Units": 20 }
+  ],
+  "Templates": [
+    { "Name": "Sınır", "Type": "brigade", "Icon": "mechanized", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 6 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] },
+    { "Name": "Zırhlı", "Type": "brigade", "Icon": "tank", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "tank", "Amount": 20 }, { "Key": "artillery", "Amount": 4 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] }
+  ],
+  "Units": [
+    { "Template": "Zırhlı", "City": "SYR-137", "Count": 1 },
+    { "Template": "Sınır", "City": "SYR-134", "Count": 1 },
+    { "Template": "Sınır", "City": "SYR-140", "Count": 1 },
+    { "Template": "Sınır", "City": "SYR-136", "Count": 1 },
+    { "Template": "Sınır", "City": "SYR-141", "Count": 1 },
+    { "Template": "Piyade", "City": "capital", "Count": 3 }
+  ],
+  "Facilities": [
+    { "City": "SYR-134", "Building": "machine_factory", "Level": 1 },
+    { "City": "SYR-135", "Building": "limestone_mine", "Level": 1 }, { "City": "SYR-135", "Building": "cement_factory", "Level": 1 }, { "City": "SYR-135", "Building": "refinery", "Level": 2 },
+    { "City": "SYR-136", "Building": "farm", "Level": 2 },
+    { "City": "SYR-137", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-137", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-137", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Level": 1 }, { "City": "SYR-137", "Building": "farm", "Level": 2 },
+    { "City": "SYR-138", "Building": "steel_factory", "Level": 1 }, { "City": "SYR-138", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-138", "Building": "farm", "Level": 2 },
+    { "City": "SYR-139", "Building": "gas_well", "Level": 2 }, { "City": "SYR-139", "Building": "refinery", "Level": 2 }, { "City": "SYR-139", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-139", "Building": "chemical_plant", "Recipe": "fertilizer", "Level": 1 },
+    { "City": "SYR-140", "Building": "solar_plant", "Level": 1 },
+    { "City": "SYR-141", "Building": "farm", "Level": 3 },
+    { "City": "SYR-142", "Building": "oil_well", "Level": 2 }, { "City": "SYR-142", "Building": "gas_plant", "Level": 1 },
+    { "City": "SYR-146", "Building": "farm", "Level": 1 },
+    { "City": "SYR-4843", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-4843", "Building": "gas_plant", "Level": 3 }, { "City": "SYR-4843", "Building": "gas_plant", "Level": 1 }, { "City": "SYR-4843", "Building": "weapon_equipment_factory", "Level": 1 }, { "City": "SYR-4843", "Building": "cement_factory", "Level": 1 }, { "City": "SYR-4843", "Building": "solar_plant", "Level": 1 }
+  ]
+}

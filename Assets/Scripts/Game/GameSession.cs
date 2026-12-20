@@ -300,6 +300,23 @@ namespace GeoWar.Game
             }
         }
 
+        public bool CanDeclareWar(int country)
+        {
+            return WarCommands.CanDeclare(World, Player, country);
+        }
+
+        // Savaş ittifakı da bitirir.
+        public bool DeclareWar(int country)
+        {
+            if (!WarCommands.TryDeclare(World, Player, country))
+            {
+                return false;
+            }
+
+            Relations[country] = CountryRelation.War;
+            return true;
+        }
+
         // Kurulan tesisin slotunu döndürür; kurulamazsa -1.
         public int Build(int city, int building, int recipe)
         {
@@ -389,6 +406,64 @@ namespace GeoWar.Game
         public bool StartMarch(List<MilitaryUnit> units, int city)
         {
             return UnitMarchCommands.TryStart(Military, World, Player, units, city);
+        }
+
+        // Oyuncunun tarafı olduğu süren şehir savaşları.
+        public void CollectBattles(List<CityBattle> battles)
+        {
+            battles.Clear();
+            foreach (CityBattle battle in World.Battles)
+            {
+                if (battle.Attacker == Player || battle.Defender == Player)
+                {
+                    battles.Add(battle);
+                }
+            }
+        }
+
+        // Oyuncunun o şehirde savaşı yoksa null.
+        public CityBattle BattleAt(int city)
+        {
+            CityBattle battle = CityBattles.At(World, city);
+            return battle != null && (battle.Attacker == Player || battle.Defender == Player) ? battle : null;
+        }
+
+        // İçinde birlik görülen düşman şehirleri; kaç birlik olduğu bilinmez.
+        public void CollectEnemyUnits(List<int> cities)
+        {
+            EnemySightings.Collect(World, Player, cities);
+        }
+
+        // Oyuncu öndeyse 1, gerideyse -1, denkse 0.
+        public int LeadIn(CityBattle battle)
+        {
+            BattleLead lead = CityBattles.LeadOf(Military, World, battle);
+            return lead == BattleLead.Even ? 0 : lead == BattleLead.Attacker == (battle.Attacker == Player) ? 1 : -1;
+        }
+
+        // Savaşın skoru, 0-100: 50 denk, yükseği oyuncu önde.
+        public int ScoreIn(CityBattle battle)
+        {
+            int share = CityBattles.AttackerSharePermille(Military, World, battle);
+            return (battle.Attacker == Player ? share : EconomyDefinition.Permille - share) / PercentDivisor;
+        }
+
+        public bool CanRetreat(int city)
+        {
+            return CityBattles.CanRetreat(World, Player, city);
+        }
+
+        public bool Retreat(int city)
+        {
+            return CityBattles.TryRetreat(Military, World, Player, city);
+        }
+
+        // Son sorudan beri biten savaşlar.
+        public List<BattleNews> TakeBattleNews()
+        {
+            var news = new List<BattleNews>(World.BattleNews);
+            World.BattleNews.Clear();
+            return news;
         }
 
         public List<int> PlayerCitiesByPopulation()

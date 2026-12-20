@@ -8,8 +8,11 @@ namespace GeoWar.Simulation
         None,
         NoUnits,
         InTraining,
+        InBattle,
         NotTogether,
-        NotOwnCity,
+
+        // Şehir ne kendinin ne de savaştığı ülkenin.
+        NoEntry,
         SameCity,
         NoRoad
     }
@@ -19,14 +22,18 @@ namespace GeoWar.Simulation
     {
         public MarchBlock Block;
 
-        // Yola çıkacak birlikler; eğitimdekiler yerinde kalır.
+        // Yola çıkacak birlikler; eğitimdekiler ve savaşanlar yerinde kalır.
         public readonly List<MilitaryUnit> Units = new List<MilitaryUnit>();
         public int InTraining;
+        public int InBattle;
+
+        // Hedef düşman şehri: yol hedefin komşusunda biter, birlikler oradan saldırır.
+        public bool IsAttack;
 
         public int[] Route;
         public int LegKm;
 
-        // Kalan yol ve süresi. Henüz ilerlememiş birlik çıktığı şehre dönüyorsa ikisi de 0'dır.
+        // Kalan yol ve süresi. Birlik hedefe komşuysa veya henüz ilerlemeden çıktığı şehre dönüyorsa ikisi de 0'dır.
         public int Km;
         public int KmPerDay;
         public int Days;
@@ -46,6 +53,12 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
+                if (unit.Battle != null)
+                {
+                    plan.InBattle++;
+                    continue;
+                }
+
                 plan.Units.Add(unit);
                 plan.KmPerDay = Math.Min(plan.KmPerDay, Math.Max(1, military.StatsOf(unit.Template.Counts).SpeedKmPerDay));
             }
@@ -59,7 +72,7 @@ namespace GeoWar.Simulation
             return plan;
         }
 
-        // Yürüyen birliğe yeni emir verilebilir; ayrılan birlik eski grubundan çıkar.
+        // Yürüyen birliğe yeni emir verilebilir; ayrılan birlik eski grubundan çıkar. Hedefe komşu birlikler savaşa hemen başlar.
         public static bool TryStart(MilitaryDefinition military, WorldState world, int country, List<MilitaryUnit> units, int target)
         {
             MarchPlan plan = Plan(military, world, country, units, target);
@@ -75,6 +88,12 @@ namespace GeoWar.Simulation
 
             if (plan.Km == 0)
             {
+                if (plan.IsAttack)
+                {
+                    CityBattles.TryJoin(military, world, country, plan.Units, target);
+                    CityBattles.GatherDefenders(military, world);
+                }
+
                 return true;
             }
 
@@ -89,20 +108,22 @@ namespace GeoWar.Simulation
             return true;
         }
 
-        public static int DaysLeft(WorldState world, UnitMarch march)
+        public static int DaysLeft(WorldState world, int country, UnitMarch march)
         {
             int km = -march.LegKm;
-            for (int i = march.Leg + 1; i < march.Route.Length; i++)
+            int end = UnitRoutes.WalkEnd(world, country, march.Route);
+            for (int i = march.Leg + 1; i <= end; i++)
             {
                 km += UnitRoutes.KmBetween(world, march.Route[i - 1], march.Route[i]);
             }
 
-            return DaysFor(km, march.KmPerDay);
+            return DaysFor(Math.Max(0, km), march.KmPerDay);
         }
 
         // Gün bitince çağrılır. Yoldaki bir şehir elden çıkarsa yeni yol aranır; hedefe yol kalmadıysa son geçilen şehre dönülür.
         // O da olmazsa yürüyüş biter ve birlik, şehri elden çıkmış birlik gibi başkente çekilir.
-        public static void AdvanceDay(WorldState world, int country)
+        // Düşman şehrinin komşusuna varan grup oradan saldırır.
+        public static void AdvanceDay(MilitaryDefinition military, WorldState world, int country)
         {
             List<UnitMarch> marches = world.CountryMarches[country];
             for (int i = marches.Count - 1; i >= 0; i--)
@@ -116,25 +137,34 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                Advance(world, march);
-                if (march.Leg == march.Route.Length - 1)
+                int end = UnitRoutes.WalkEnd(world, country, march.Route);
+                Advance(world, march, end);
+                if (march.Leg < end)
                 {
-                    Finish(marches, i);
+                    continue;
+                }
+
+                Finish(marches, i);
+                if (world.CityOwner[march.Target] != country)
+                {
+                    CityBattles.TryJoin(military, world, country, march.Units, march.Target);
                 }
             }
         }
 
         private static MarchBlock Check(WorldState world, int country, MarchPlan plan, int target)
         {
-            if (target < 0 || target >= world.CityCount || world.CityOwner[target] != country)
+            if (target < 0 || target >= world.CityCount || !UnitRoutes.CanEnter(world, country, target))
             {
-                return MarchBlock.NotOwnCity;
+                return MarchBlock.NoEntry;
             }
 
             if (plan.Units.Count == 0)
             {
-                return plan.InTraining > 0 ? MarchBlock.InTraining : MarchBlock.NoUnits;
+                return plan.InBattle > 0 ? MarchBlock.InBattle : plan.InTraining > 0 ? MarchBlock.InTraining : MarchBlock.NoUnits;
             }
+
+            plan.IsAttack = world.CityOwner[target] != country;
 
             MilitaryUnit first = plan.Units[0];
             foreach (MilitaryUnit unit in plan.Units)
@@ -161,24 +191,24 @@ namespace GeoWar.Simulation
             {
                 plan.Route = UnitRoutes.Find(world, country, unit.City, target);
                 plan.LegKm = 0;
-                plan.Km = plan.Route == null ? 0 : UnitRoutes.Km(world, plan.Route);
+                plan.Km = plan.Route == null ? 0 : UnitRoutes.WalkKm(world, country, plan.Route);
                 return plan.Route != null;
             }
 
             int behind = march.Route[march.Leg];
             int ahead = march.Route[march.Leg + 1];
             int legLength = UnitRoutes.KmBetween(world, behind, ahead);
-            int[] forward = UnitRoutes.Find(world, country, ahead, target);
+            int[] forward = Prepend(behind, UnitRoutes.Find(world, country, ahead, target));
             int[] back = UnitRoutes.Find(world, country, behind, target);
-            int forwardKm = forward == null ? int.MaxValue : legLength - march.LegKm + UnitRoutes.Km(world, forward);
-            int backKm = back == null ? int.MaxValue : march.LegKm + UnitRoutes.Km(world, back);
+            int forwardKm = forward == null ? int.MaxValue : Math.Max(0, UnitRoutes.WalkKm(world, country, forward) - march.LegKm);
+            int backKm = back == null ? int.MaxValue : march.LegKm + UnitRoutes.WalkKm(world, country, back);
             if (forward == null && back == null)
             {
                 return false;
             }
 
             bool goesOn = forwardKm <= backKm;
-            plan.Route = goesOn ? Prepend(behind, forward) : Prepend(ahead, back);
+            plan.Route = goesOn ? forward : Prepend(ahead, back);
             plan.LegKm = goesOn ? march.LegKm : legLength - march.LegKm;
             plan.Km = goesOn ? forwardKm : backKm;
             return true;
@@ -186,17 +216,25 @@ namespace GeoWar.Simulation
 
         private static int[] Prepend(int city, int[] route)
         {
+            if (route == null)
+            {
+                return null;
+            }
+
             var result = new int[route.Length + 1];
             result[0] = city;
             route.CopyTo(result, 1);
             return result;
         }
 
+        // Düşman şehri yalnızca yolun sonunda olabilir: alınmadan arkasına geçilmez.
         private static bool IsRoadOpen(WorldState world, int country, UnitMarch march)
         {
-            for (int i = march.Leg + 1; i < march.Route.Length; i++)
+            int last = march.Route.Length - 1;
+            for (int i = march.Leg + 1; i <= last; i++)
             {
-                if (world.CityOwner[march.Route[i]] != country)
+                bool isOpen = i == last ? UnitRoutes.CanEnter(world, country, march.Route[i]) : world.CityOwner[march.Route[i]] == country;
+                if (!isOpen)
                 {
                     return false;
                 }
@@ -219,10 +257,10 @@ namespace GeoWar.Simulation
             return true;
         }
 
-        private static void Advance(WorldState world, UnitMarch march)
+        private static void Advance(WorldState world, UnitMarch march, int end)
         {
             march.LegKm += march.KmPerDay;
-            while (march.Leg < march.Route.Length - 1)
+            while (march.Leg < end)
             {
                 int length = UnitRoutes.KmBetween(world, march.Route[march.Leg], march.Route[march.Leg + 1]);
                 if (march.LegKm < length)

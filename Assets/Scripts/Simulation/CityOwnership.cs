@@ -6,6 +6,15 @@ namespace GeoWar.Simulation
     // Listeler yalnızca şehir el değiştirince yeniden kurulur; günlük hesap bellek ayırmaz.
     public static class CityOwnership
     {
+        // Şehirler el değiştirdikten sonra, günün bütün değişiklikleri bitince bir kez çağrılır.
+        public static void Refresh(WorldState world)
+        {
+            RebuildCountryLists(world);
+            RebuildLandNeighbors(world);
+            RefreshCapitals(world);
+            world.OwnersVersion++;
+        }
+
         public static void RebuildCountryLists(WorldState world)
         {
             int count = world.CountryCount;

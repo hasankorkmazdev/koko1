@@ -26,6 +26,11 @@ namespace GeoWar.Game
         public static readonly Color ActiveBottom = Hex("#A88A3A");
         public static readonly Color ActiveInset = Hex("#F0E2A8");
 
+        public static readonly Color DangerTop = Hex("#9A4032");
+        public static readonly Color DangerBottom = Hex("#7E3226");
+        public static readonly Color DangerBorder = Hex("#2E0F09");
+        public static readonly Color DangerInset = Hex("#C07A64");
+
         public static readonly Color Well = Hex("#14130C");
         public static readonly Color SelectedBorder = Hex("#CFAB52");
 

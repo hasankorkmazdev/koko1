@@ -10,12 +10,13 @@ namespace GeoWar.Game
         private const int CurveSteps = 12;
         private const float MinKnotGap = 0.001f;
 
-        // İlk nokta birliğin yeridir, kalanı sırayla önündeki il merkezleridir.
+        // İlk nokta birliğin yeridir, kalanı sırayla önündeki il merkezleridir. Birlik düşman şehrine girmez, yol oraya kadar çizilir.
         public static void Fill(GameSession session, int[] route, int leg, float legKm, List<Vector2> points)
         {
             points.Clear();
             int last = route.Length - 1;
-            while (leg < last)
+            int end = UnitRoutes.WalkEnd(session.World, session.Player, route);
+            while (leg < end)
             {
                 int length = UnitRoutes.KmBetween(session.World, route[leg], route[leg + 1]);
                 if (legKm < length)
@@ -28,9 +29,9 @@ namespace GeoWar.Game
                 leg++;
             }
 
-            if (leg == last)
+            if (leg == end)
             {
-                points.Add(Center(session, route[last]));
+                points.Add(Center(session, route[end]));
             }
 
             for (int i = leg + 1; i <= last; i++)
@@ -43,6 +44,33 @@ namespace GeoWar.Game
         public static void Fill(GameSession session, UnitMarch march, List<Vector2> points)
         {
             Fill(session, march.Route, march.Leg, march.LegKm + march.KmPerDay * session.DayProgress, points);
+        }
+
+        // Savaşan birliklerin durduğu şehirler; aynı şehir bir kez yazılır.
+        public static void FillOrigins(CityBattle battle, List<int> cities)
+        {
+            cities.Clear();
+            foreach (BattleUnit entry in battle.Attackers)
+            {
+                if (!cities.Contains(entry.Unit.City))
+                {
+                    cities.Add(entry.Unit.City);
+                }
+            }
+        }
+
+        // Savaş işaretinin yeri: saldırılan şehir ile saldıranların durduğu şehirlerin ortası.
+        public static Vector2 BattlePoint(GameSession session, CityBattle battle, List<int> origins)
+        {
+            FillOrigins(battle, origins);
+            Vector2 sum = Vector2.zero;
+            foreach (int city in origins)
+            {
+                sum += Center(session, city);
+            }
+
+            Vector2 target = Center(session, battle.City);
+            return origins.Count > 0 ? (target + sum / origins.Count) * 0.5f : target;
         }
 
         // Noktaların hepsinden geçen kıvrımlı hat. Merkezcil Catmull-Rom: kısa ve uzun adımlar yan yana gelince halka yapmaz.
@@ -82,7 +110,7 @@ namespace GeoWar.Game
             return Vector2.LerpUnclamped(a, b, (t - from) / (to - from));
         }
 
-        private static Vector2 Center(GameSession session, int city)
+        public static Vector2 Center(GameSession session, int city)
         {
             return new Vector2(session.Map.CenterX[city], session.Map.CenterY[city]);
         }

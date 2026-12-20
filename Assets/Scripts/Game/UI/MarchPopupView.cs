@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Seçili birlikler için dokunulan şehrin hemen üstünde duran küçük balon: yolun uzunluğu, süresi ve Gönder düğmesi.
+    // Seçili birlikler için dokunulan şehrin hemen üstünde duran küçük balon: yolun uzunluğu, süresi ve Gönder düğmesi; düşman şehrinde düğme Saldır olur ve yol saldırılacak komşuya kadar sayılır.
     // Ok şehre yukarıdan geliyorsa yolu kapatmasın diye altta durur.
     // Haritayla birlikte kayar; oyunu durdurmaz, arkasını kapatmaz.
     public sealed class MarchPopupView
@@ -29,6 +29,7 @@ namespace GeoWar.Game
         private readonly Label _city;
         private readonly Label _detail;
         private readonly Label _note;
+        private readonly Label _send;
         private int _target = MapHitTest.NotFound;
         private bool _comesFromAbove;
 
@@ -49,7 +50,7 @@ namespace GeoWar.Game
             MetalPanel button = UiBuilder.GoldButton().WithHitOutset(UiBuilder.SmallButtonHitOutset, UiBuilder.SmallButtonHitOutset).WithClick(send);
             button.AddToClassList("gw-march-send");
             popup.Add(button);
-            UiBuilder.Text(button, "Gönder", "gw-f-700");
+            _send = UiBuilder.Text(button, "", "gw-f-700");
         }
 
         public void Show(MarchPlan plan, int target)
@@ -58,9 +59,12 @@ namespace GeoWar.Game
             _comesFromAbove = plan.Route.Length > 1
                 && _session.Map.CenterY[plan.Route[plan.Route.Length - 2]] > _session.Map.CenterY[target];
             _city.text = _session.Map.ProvinceNames[target];
-            _detail.text = plan.Km == 0 ? "Hemen geri döner" : NumberFormat.Grouped(plan.Km) + " km · " + plan.Days + " gün";
-            _note.text = plan.InTraining + " birlik eğitimde, kalır";
-            _note.style.display = plan.InTraining > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _send.text = _session.IsOwnProvince(target) ? "Gönder" : "Saldır";
+            _detail.text = plan.Km > 0 ? NumberFormat.Grouped(plan.Km) + " km · " + plan.Days + " gün" : plan.IsAttack ? "Savaş hemen başlar" : "Hemen geri döner";
+            string training = plan.InTraining > 0 ? plan.InTraining + " birlik eğitimde, kalır" : "";
+            string fighting = plan.InBattle > 0 ? plan.InBattle + " birlik savaşta, kalır" : "";
+            _note.text = training + (training.Length > 0 && fighting.Length > 0 ? "\n" : "") + fighting;
+            _note.style.display = _note.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _anchor.style.display = DisplayStyle.Flex;
         }
 

@@ -2056,6 +2056,76 @@
     font-size: 13px;
 }
 
+/* Komşu düşman şehrinde görülen birlik; sayısı bilinmez. */
+.gw-unit-token-enemy {
+    background-color: #33201A;
+    border-color: #D98A6C;
+}
+
+/* Süren şehir savaşı: iki şehrin ortasında skor; rengi kimin önde olduğunu söyler. */
+.gw-unit-token-battle {
+    padding: 0 6px 0 4px;
+    background-color: #1C1B13;
+    border-width: 2px;
+    border-radius: 10px;
+}
+
+.gw-unit-token-battle > .gw-unit-token-icon { width: 11px; height: 11px; }
+
+/* Biten savaşın haberi; soldaki birlik tablosu ile sağdaki yakınlaştırma düğmelerinin arasında durur. */
+.gw-news {
+    position: absolute;
+    top: 122px;
+    left: 188px;
+    right: 48px;
+}
+
+.gw-news-item {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+    padding: 4px 8px 4px 6px;
+    background-color: #1C1B13;
+    border-width: 1px;
+}
+
+.gw-news-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.gw-news-text {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gw-news-title { font-size: 13px; white-space: normal; }
+.gw-news-detail { font-size: 11px; color: #B5AE92; white-space: normal; }
+
+/* Savaş penceresi */
+.gw-battle-lead {
+    margin-bottom: 4px;
+    font-size: 20px;
+    letter-spacing: 1px;
+}
+
+.gw-battle-stats { flex-direction: row; }
+
+.gw-battle-bar {
+    height: 6px;
+    margin: 4px 0 4px 0;
+    background-color: #2C2B20;
+}
+
+.gw-battle-line {
+    margin-top: 3px;
+    font-size: 13px;
+    white-space: normal;
+}
+
 /* Birlik kutusuna dokununca haritanın solunda açılan tablo; genişlik + sol boşluk = CityUnitsView.CoveredWidth */
 .gw-units-table {
     position: absolute;
@@ -2168,6 +2238,19 @@
     white-space: nowrap;
 }
 
+.gw-units-battle {
+    width: 12px;
+    height: 12px;
+    margin-left: 4px;
+    flex-shrink: 0;
+}
+
+.gw-units-endurance {
+    margin-left: 4px;
+    flex-shrink: 0;
+    color: #E08A55;
+}
+
 .gw-units-more {
     margin: 0 3px 0 6px;
     flex-shrink: 0;
@@ -2275,20 +2358,23 @@
 
 .gw-unit-note { margin-top: 4px; }
 
-/* Kurulmuş birlik kartı: şema kartından uzundur, altta ekipman doluluğu yazar. */
-.gw-unit-card-tall { height: 146px; }
-
-.gw-unit-card-fill {
-    margin-top: 2px;
-    font-size: 11px;
+/* Birlikler tablosu .gw-table-row satırlarını kullanır; adın altında birliğin yeri ve durumu yazar. */
+.gw-unit-line-icon {
+    width: 40px;
+    height: 26px;
+    margin-right: 7px;
+    flex-shrink: 0;
 }
 
-.gw-unit-card-training {
-    position: absolute;
-    top: 3px;
-    right: 6px;
+.gw-unit-line-text {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gw-unit-line-place {
     font-size: 11px;
-    color: #CFAB52;
+    white-space: normal;
 }
 
 /* Birlik kurma ekranı */

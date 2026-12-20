@@ -6,6 +6,30 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
+    public enum MapTokenKind : byte
+    {
+        // Oyuncunun şehirde duran birlikleri.
+        Units,
+        March,
+        Enemy,
+        Battle
+    }
+
+    // Haritada dokunulan kutu. Yürüyen grupta March dolu, City hedef şehirdir.
+    public readonly struct MapToken
+    {
+        public readonly MapTokenKind Kind;
+        public readonly int City;
+        public readonly UnitMarch March;
+
+        public MapToken(MapTokenKind kind, int city, UnitMarch march)
+        {
+            Kind = kind;
+            City = city;
+            March = march;
+        }
+    }
+
     // Haritanın üstündeki yazılar: il ve ülke adları, deniz adları, başkent ve alarm işaretleri.
     // Sadece kamera oynayınca güncellenir. Küçük kalan illerin adı yazılmaz, yabancı iller yakında görünür.
     public sealed class MapLabelsView
@@ -17,6 +41,13 @@ namespace GeoWar.Game
         private const float ProvinceFit = 0.9f;
         private const float TokenOffsetY = 16f;
         private const float CountryIconStroke = 2.4f;
+        private static readonly Color LightMapIcon = UiColors.Hex("#10241A");
+
+        // Düşman birliğinin türü ve sayısı bilinmez; hepsinde aynı simge ve soru işareti durur.
+        private const string EnemyIcon = "infantry";
+        private const string EnemyCount = "?";
+        private const string BattleIcon = "swords";
+        private const float BattleIconStroke = 2.6f;
 
         // Birlik kutusu il adının altında durur; adı yazılmayan ilde merkeze geçer.
         private const float UnitOffsetY = 17f;
@@ -26,9 +57,15 @@ namespace GeoWar.Game
         private const float UnitTouchAbove = 10f;
         private const float UnitTouchBelow = 22f;
 
+        private static readonly string[] LabelClasses = { "gw-label-dark", "gw-label-light-peace", "gw-label-light-ally" };
+
         private sealed class CountryLabel
         {
             public VisualElement Anchor;
+            public VisualElement Row;
+            public Label Text;
+            public IconElement Icon;
+            public int Country;
             public Vector2 World;
             public bool IsOwn;
         }
@@ -52,11 +89,12 @@ namespace GeoWar.Game
             public VisualElement Icon;
             public string IconKey;
             public Label Count;
+            public MapTokenKind Kind;
 
             // Yürüyen birliklerde hedef şehir.
             public int City;
 
-            // Şehirde duran birliklerin kutusunda null.
+            // Yalnızca yürüyen birliklerin kutusunda doludur.
             public UnitMarch March;
             public Vector2 World;
         }
@@ -79,6 +117,9 @@ namespace GeoWar.Game
         private readonly List<UnitToken> _unitTokens = new List<UnitToken>();
         private int _unitTokenCount;
         private readonly List<Vector2> _marchPoints = new List<Vector2>();
+        private readonly List<int> _enemyCities = new List<int>();
+        private readonly List<CityBattle> _battles = new List<CityBattle>();
+        private readonly List<int> _battleOrigins = new List<int>();
 
         private int _selectedProvince = MapHitTest.NotFound;
 
@@ -180,28 +221,64 @@ namespace GeoWar.Game
 
         private void AddCountryLabel(string name, Vector2 world, int country)
         {
-            CountryRelation relation = _session.Relations[country];
             VisualElement anchor = MakeAnchor();
             VisualElement row = UiBuilder.Box(anchor, "gw-country-row");
             row.pickingMode = PickingMode.Ignore;
 
-            string iconKey = relation == CountryRelation.Ally ? "shield" : relation == CountryRelation.War ? "swords" : null;
-            if (iconKey != null)
-            {
-                Color tint = relation == CountryRelation.Ally ? UiColors.Hex("#10241A") : Color.white;
-                var icon = new IconElement(_session.Icons.Get(iconKey), tint, CountryIconStroke);
-                icon.AddToClassList("gw-country-icon");
-                row.Add(icon);
-            }
-
-            UiBuilder.Text(row, name, "gw-country-label", "gw-f-oswald-700", LabelClass(country));
-
-            _countries.Add(new CountryLabel
+            var label = new CountryLabel
             {
                 Anchor = anchor,
+                Row = row,
+                Text = UiBuilder.Text(row, name, "gw-country-label", "gw-f-oswald-700", LabelClass(country)),
+                Country = country,
                 World = world,
-                IsOwn = relation == CountryRelation.Own
-            });
+                IsOwn = _session.Relations[country] == CountryRelation.Own
+            };
+            ShowRelationIcon(label);
+            _countries.Add(label);
+        }
+
+        // Müttefikin adının solunda kalkan, düşmanınkinde kılıç durur. Koyu zeminde yazı gibi simge de açık renktir.
+        private void ShowRelationIcon(CountryLabel label)
+        {
+            if (label.Icon != null)
+            {
+                label.Icon.RemoveFromHierarchy();
+                label.Icon = null;
+            }
+
+            CountryRelation relation = _session.Relations[label.Country];
+            string iconKey = relation == CountryRelation.Ally ? "shield" : relation == CountryRelation.War ? "swords" : null;
+            if (iconKey == null)
+            {
+                return;
+            }
+
+            Color tint = relation == CountryRelation.Ally || !_session.CountryColors.IsDark(label.Country) ? LightMapIcon : Color.white;
+            label.Icon = new IconElement(_session.Icons.Get(iconKey), tint, CountryIconStroke);
+            label.Icon.AddToClassList("gw-country-icon");
+            label.Row.Insert(0, label.Icon);
+        }
+
+        // Ülkeyle ilişki değişince adının simgesi ve illerinin yazı rengi güncellenir.
+        public void RefreshRelation(int country)
+        {
+            foreach (CountryLabel label in _countries)
+            {
+                if (label.Country == country)
+                {
+                    SetLabelClass(label.Text, country);
+                    ShowRelationIcon(label);
+                }
+            }
+
+            for (int province = 0; province < _labelOwners.Length; province++)
+            {
+                if (_labelOwners[province] == country && _provinceTexts[province] != null)
+                {
+                    SetLabelClass(_provinceTexts[province], country);
+                }
+            }
         }
 
         // Şehir el değiştirince il adlarının rengi güncellenir, yeni isyancı devlete ad eklenir.
@@ -266,8 +343,18 @@ namespace GeoWar.Game
             switch (_session.Relations[country])
             {
                 case CountryRelation.Ally: return "gw-label-light-ally";
-                case CountryRelation.Peace: return "gw-label-light-peace";
+                case CountryRelation.Peace:
+                case CountryRelation.War: return "gw-label-light-peace";
                 default: return "gw-label-dark";
+            }
+        }
+
+        private void SetLabelClass(Label text, int country)
+        {
+            string current = LabelClass(country);
+            foreach (string className in LabelClasses)
+            {
+                text.EnableInClassList(className, className == current);
             }
         }
 
@@ -328,7 +415,9 @@ namespace GeoWar.Game
         {
             foreach (CountryLabel country in _countries)
             {
-                bool visible = zoom < CountryLabelMaxZoom && !(country.IsOwn && zoom >= OwnCountryMaxZoom);
+                // Bütün şehirleri alınan ülkenin adı kalkar.
+                bool visible = zoom < CountryLabelMaxZoom && !(country.IsOwn && zoom >= OwnCountryMaxZoom)
+                    && CountryReport.CityCount(_session.World, country.Country) > 0;
                 country.Anchor.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!visible)
                 {
@@ -369,36 +458,38 @@ namespace GeoWar.Game
             }
         }
 
-        // Oyuncunun birliği olan her şehre ve yoldaki her gruba bir kutu koyar. Birliklerin yeri değişince çağrılır.
+        // Oyuncunun birliği olan her şehre, yoldaki her gruba, görülen düşman birliklerine ve savaşlara bir kutu koyar.
+        // Birliklerin yeri veya savaş değişince çağrılır.
         public void RefreshUnits(Vector2 center, float zoom)
         {
-            List<UnitPlace> places = UnitPlaces.Of(_session.World, _session.Player);
-            List<UnitMarch> marches = _session.Marches;
-            _unitTokenCount = places.Count + marches.Count;
-            for (int i = 0; i < Mathf.Max(_unitTokenCount, _unitTokens.Count); i++)
+            _unitTokenCount = 0;
+            foreach (UnitPlace place in UnitPlaces.Of(_session.World, _session.Player))
             {
-                if (i == _unitTokens.Count)
-                {
-                    _unitTokens.Add(MakeUnitToken());
-                }
+                ShowUnits(CityToken(MapTokenKind.Units, place.City), place.Count.ToString(), place.Icon);
+            }
 
-                UnitToken token = _unitTokens[i];
-                token.Anchor.style.display = i < _unitTokenCount ? DisplayStyle.Flex : DisplayStyle.None;
-                if (i < places.Count)
-                {
-                    UnitPlace place = places[i];
-                    token.March = null;
-                    token.City = place.City;
-                    token.World = new Vector2(_map.CenterX[place.City], _map.CenterY[place.City]);
-                    ShowUnits(token, place.Count, place.Icon);
-                }
-                else if (i < _unitTokenCount)
-                {
-                    token.March = marches[i - places.Count];
-                    token.City = token.March.Target;
-                    token.World = MarchPosition(token.March);
-                    ShowUnits(token, token.March.Units.Count, token.March.Units[0].Template.Icon);
-                }
+            foreach (UnitMarch march in _session.Marches)
+            {
+                UnitToken token = NextToken(MapTokenKind.March, march.Target, march, MarchPosition(march));
+                ShowUnits(token, march.Units.Count.ToString(), march.Units[0].Template.Icon);
+            }
+
+            _session.CollectEnemyUnits(_enemyCities);
+            foreach (int city in _enemyCities)
+            {
+                ShowUnits(CityToken(MapTokenKind.Enemy, city), EnemyCount, EnemyIcon);
+            }
+
+            _session.CollectBattles(_battles);
+            foreach (CityBattle battle in _battles)
+            {
+                Vector2 point = MarchPath.BattlePoint(_session, battle, _battleOrigins);
+                ShowBattle(NextToken(MapTokenKind.Battle, battle.City, null, point), _session.ScoreIn(battle), _session.LeadIn(battle));
+            }
+
+            for (int i = _unitTokenCount; i < _unitTokens.Count; i++)
+            {
+                _unitTokens[i].Anchor.style.display = DisplayStyle.None;
             }
 
             float offsetX = MapLayout.ViewWidth * 0.5f - center.x * zoom;
@@ -422,9 +513,36 @@ namespace GeoWar.Game
             }
         }
 
-        // Dokunulan yerdeki birlik kutusunu bulur; yürüyen grupta march dolu, city hedef şehirdir.
-        // Kutular haritayı kaydırmayı engellemesin diye arayüz düğmesi değildir.
-        public bool TryUnitsAt(Vector2 world, float zoom, out int city, out UnitMarch march)
+        private UnitToken CityToken(MapTokenKind kind, int city)
+        {
+            return NextToken(kind, city, null, new Vector2(_map.CenterX[city], _map.CenterY[city]));
+        }
+
+        private UnitToken NextToken(MapTokenKind kind, int city, UnitMarch march, Vector2 world)
+        {
+            if (_unitTokenCount == _unitTokens.Count)
+            {
+                _unitTokens.Add(MakeUnitToken());
+            }
+
+            UnitToken token = _unitTokens[_unitTokenCount++];
+            token.Kind = kind;
+            token.City = city;
+            token.March = march;
+            token.World = world;
+            token.Anchor.style.display = DisplayStyle.Flex;
+            token.Box.EnableInClassList("gw-unit-token-enemy", kind == MapTokenKind.Enemy);
+            token.Box.EnableInClassList("gw-unit-token-battle", kind == MapTokenKind.Battle);
+            token.Count.style.color = StyleKeyword.Null;
+            token.Box.style.borderTopColor = StyleKeyword.Null;
+            token.Box.style.borderRightColor = StyleKeyword.Null;
+            token.Box.style.borderBottomColor = StyleKeyword.Null;
+            token.Box.style.borderLeftColor = StyleKeyword.Null;
+            return token;
+        }
+
+        // Dokunulan yerdeki kutuyu bulur. Kutular haritayı kaydırmayı engellemesin diye arayüz düğmesi değildir.
+        public bool TryTokenAt(Vector2 world, float zoom, out MapToken hit)
         {
             for (int i = _unitTokenCount - 1; i >= 0; i--)
             {
@@ -433,14 +551,12 @@ namespace GeoWar.Game
                 float y = (token.World.y - world.y) * zoom - UnitOffset(token);
                 if (Mathf.Abs(x) <= UnitTouchHalfWidth && y >= -UnitTouchAbove && y <= UnitTouchBelow)
                 {
-                    city = token.City;
-                    march = token.March;
+                    hit = new MapToken(token.Kind, token.City, token.March);
                     return true;
                 }
             }
 
-            city = MapHitTest.NotFound;
-            march = null;
+            hit = new MapToken(MapTokenKind.Units, MapHitTest.NotFound, null);
             return false;
         }
 
@@ -452,7 +568,7 @@ namespace GeoWar.Game
 
         private float UnitOffset(UnitToken token)
         {
-            return token.March == null && _provinceVisible[token.City] ? UnitOffsetY : 0f;
+            return token.March == null && token.Kind != MapTokenKind.Battle && _provinceVisible[token.City] ? UnitOffsetY : 0f;
         }
 
         private UnitToken MakeUnitToken()
@@ -464,21 +580,34 @@ namespace GeoWar.Game
             return token;
         }
 
-        private void ShowUnits(UnitToken token, int count, string icon)
+        private void ShowUnits(UnitToken token, string count, string icon)
         {
-            token.Count.text = count.ToString();
-            if (token.IconKey == icon)
+            token.Count.text = count;
+            if (token.IconKey != icon)
             {
-                return;
+                SetTokenIcon(token, icon, _session.Icons.CreateUnitIcon(icon));
             }
+        }
 
+        // Savaş işareti, birliklerin arasında durur: 0-100 skor, rengi kimin önde olduğu.
+        private void ShowBattle(UnitToken token, int score, int lead)
+        {
+            Color color = BattleView.LeadColor(lead);
+            UiBuilder.SetBorder(token.Box, color);
+            token.Count.text = score.ToString();
+            token.Count.style.color = color;
+            SetTokenIcon(token, BattleIcon, new IconElement(_session.Icons.Get(BattleIcon), color, BattleIconStroke));
+        }
+
+        private static void SetTokenIcon(UnitToken token, string key, VisualElement icon)
+        {
             if (token.Icon != null)
             {
                 token.Icon.RemoveFromHierarchy();
             }
 
-            token.IconKey = icon;
-            token.Icon = _session.Icons.CreateUnitIcon(icon);
+            token.IconKey = key;
+            token.Icon = icon;
             token.Icon.AddToClassList("gw-unit-token-icon");
             token.Icon.pickingMode = PickingMode.Ignore;
             token.Box.Insert(0, token.Icon);

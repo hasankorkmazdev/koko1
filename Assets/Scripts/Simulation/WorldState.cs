@@ -126,11 +126,26 @@ namespace GeoWar.Simulation
         // Ülkenin yoldaki birlik grupları, yola çıkış sırasıyla.
         public readonly List<UnitMarch>[] CountryMarches;
 
+        // Ordunun son günkü sarfının karşılanan oranları.
+        public readonly ArmySupply[] CountrySupply;
+
+        // Süren şehir savaşları, başlama sırasıyla.
+        public readonly List<CityBattle> Battles = new List<CityBattle>();
+
+        // Oyuncunun biten savaşları; arayüz okuyunca silinir, hesaba girmez.
+        public readonly List<BattleNews> BattleNews = new List<BattleNews>();
+
         // Şehirler
         public readonly long[] Population;
         public readonly int[] Satisfaction;
         public readonly int[] CitySlotStart;
         public readonly int[] CityOwner;
+
+        // Ülkelerin çekirdek toprakları: [ülke * şehir sayısı + şehir]. Şehrin bugünkü sahibine bağlı değildir.
+        public readonly bool[] CoreCities;
+
+        // Garnizonun savaştan kalan kısmı, milyonda.
+        public readonly int[] CityGarrisonPerMillion;
 
         // Şehrin yürürlükteki vergi oranı ve 1 Ocak'ta yürürlüğe girecek oran. Şehir el değiştirince yürürlükteki oran şehirle gider.
         public readonly int[] CityTaxPercent;
@@ -222,6 +237,9 @@ namespace GeoWar.Simulation
             CountryTemplates = new List<UnitTemplate>[countryCount];
             CountryUnits = new List<MilitaryUnit>[countryCount];
             CountryMarches = new List<UnitMarch>[countryCount];
+            CountrySupply = new ArmySupply[countryCount];
+            CoreCities = new bool[countryCount * cityCount];
+            CityGarrisonPerMillion = new int[cityCount];
             CityOwner = new int[cityCount];
             CityTaxPercent = new int[cityCount];
             CityNextTaxPercent = new int[cityCount];
@@ -300,6 +318,7 @@ namespace GeoWar.Simulation
             for (int city = 0; city < cityCount; city++)
             {
                 CountryCities[city] = city;
+                CityGarrisonPerMillion[city] = (int)EconomyDefinition.Million;
             }
 
             for (int country = 0; country < countryCount; country++)
@@ -311,6 +330,7 @@ namespace GeoWar.Simulation
                 CountryTemplates[country] = new List<UnitTemplate>();
                 CountryUnits[country] = new List<MilitaryUnit>();
                 CountryMarches[country] = new List<UnitMarch>();
+                CountrySupply[country] = ArmySupply.Full;
             }
 
             // Mesafe verilene kadar sıra ülke sırasıdır.
@@ -321,6 +341,11 @@ namespace GeoWar.Simulation
                     NearestCountries[buyer * countryCount + i] = i;
                 }
             }
+        }
+
+        public bool IsCore(int country, int city)
+        {
+            return CoreCities[country * CityCount + city];
         }
 
         public int CountBuiltFacilities()
@@ -363,6 +388,8 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CityCalmDays);
             hash = Mix(hash, CityStopDays);
             hash = Mix(hash, CitySurveyDays);
+            hash = Mix(hash, CountryAtWar);
+            hash = Mix(hash, CityGarrisonPerMillion);
 
             for (int slot = 0; slot < FacilityCount; slot++)
             {
@@ -389,8 +416,19 @@ namespace GeoWar.Simulation
                     hash = (hash ^ (ulong)unit.Number) * FnvPrime;
                     hash = (hash ^ (ulong)unit.City) * FnvPrime;
                     hash = (hash ^ (ulong)unit.TrainingDays) * FnvPrime;
+                    hash = (hash ^ (ulong)unit.People) * FnvPrime;
+                    hash = (hash ^ (ulong)unit.EndurancePerMillion) * FnvPrime;
                     hash = Mix(hash, unit.Equipment);
                 }
+            }
+
+            foreach (CityBattle battle in Battles)
+            {
+                hash = (hash ^ (ulong)battle.City) * FnvPrime;
+                hash = (hash ^ (ulong)battle.Attacker) * FnvPrime;
+                hash = (hash ^ (ulong)battle.Days) * FnvPrime;
+                hash = (hash ^ (ulong)battle.Attackers.Count) * FnvPrime;
+                hash = (hash ^ (ulong)battle.Defenders.Count) * FnvPrime;
             }
 
             foreach (List<UnitMarch> marches in CountryMarches)
@@ -413,6 +451,16 @@ namespace GeoWar.Simulation
             for (int i = 0; i < values.Length; i++)
             {
                 hash = (hash ^ (ulong)values[i]) * FnvPrime;
+            }
+
+            return hash;
+        }
+
+        private static ulong Mix(ulong hash, bool[] values)
+        {
+            for (int i = 0; i < values.Length; i++)
+            {
+                hash = (hash ^ (values[i] ? 1UL : 0UL)) * FnvPrime;
             }
 
             return hash;

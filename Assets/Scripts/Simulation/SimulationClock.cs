@@ -34,13 +34,14 @@ namespace GeoWar.Simulation
             while (_countryBudget >= 1f)
             {
                 _countryBudget -= 1f;
-                EconomySimulator.AdvanceCountry(definition, world, _nextCountry);
+                EconomySimulator.AdvanceCountry(definition, world, _nextCountry, _military);
                 _nextCountry++;
                 if (_nextCountry == world.CountryCount)
                 {
                     EconomySimulator.FinishDay(definition, world);
                     if (_military != null)
                     {
+                        CityBattles.AdvanceDay(definition, _military, world);
                         UnitCommands.AdvanceDay(_military, world);
                     }
 

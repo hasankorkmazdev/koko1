@@ -434,9 +434,18 @@ namespace GeoWar.Game
             Show();
             Title.text = NumberFormat.Upper(_session.Map.ProvinceNames[province]);
             Title.EnableInClassList("gw-tag-long", Title.text.Length > LongNameLength);
-            int country = _session.ProvinceOwner[province];
-            SetSubtitle(_session.CountryTitle(country) + " · " + CountryPanelView.RelationName(_session.Relations[country]));
+            ShowRelation();
             _info.Show(province);
+        }
+
+        // İlişki değişince de çağrılır.
+        public void ShowRelation()
+        {
+            if (IsOpen)
+            {
+                int country = _session.ProvinceOwner[_province];
+                SetSubtitle(_session.CountryTitle(country) + " · " + CountryPanelView.RelationName(_session.Relations[country]));
+            }
         }
 
         protected override void OnClosing()

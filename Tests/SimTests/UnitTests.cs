@@ -309,6 +309,23 @@ namespace GeoWar.Tests
             return keys.Select(key => new UnitPartAmount { Key = key, Amount = 1 }).ToList();
         }
 
+        internal static BattleData SmallBattle()
+        {
+            return new BattleData
+            {
+                DailyDamagePermille = 100,
+                DefeatLossPermille = 150,
+                RetreatLossPermille = 200,
+                RestPermillePerDay = 100,
+                PopulationLossPerMillionPerDay = 2000,
+                Bonuses = new List<BattleBonusData>
+                {
+                    new BattleBonusData { Key = "defender", DefensePermille = 25 },
+                    new BattleBonusData { Key = "core", DefensePermille = 25 }
+                }
+            };
+        }
+
         internal static MilitaryDefinition SmallDefinition(EconomyDefinition economy)
         {
             return new MilitaryDefinition(new MilitaryData
@@ -318,9 +335,10 @@ namespace GeoWar.Tests
                 IdleFuelPermille = 250,
                 TrainingDays = 3,
                 MaxUnitsPerOrder = 5,
+                Battle = SmallBattle(),
                 Parts = new List<UnitPartData>
                 {
-                    new UnitPartData { Key = "soldier", AttackMilli = 20, DefenseMilli = 40, EnduranceMilli = 50, SpeedKmPerDay = 30, FoodMilli = 4, AmmoMilli = 5, Step = 100, Max = 1000, People = 1, Equipment = Items("rifle", "infantryKit") },
+                    new UnitPartData { Key = "soldier", AttackMilli = 20, DefenseMilli = 40, EnduranceMilli = 50, SpeedKmPerDay = 30, FoodCivilians = 10, AmmoMilli = 5, Step = 100, Max = 1000, People = 1, Equipment = Items("rifle", "infantryKit") },
                     new UnitPartData { Key = "tank", AttackMilli = 1000, DefenseMilli = 500, EnduranceMilli = 600, SpeedKmPerDay = 60, FuelMilli = 400, AmmoMilli = 300, Step = 5, Max = 20, Equipment = Items("tank") }
                 }
             }, economy);

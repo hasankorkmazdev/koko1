@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GeoWar.Map;
 using GeoWar.Simulation;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace GeoWar.Game
 {
-    // Haritayı katmanlar halinde çizer: ızgara, kıyı parıltısı, dolgu, il sınırları, ülke sınırları, seçim.
+    // Haritayı katmanlar halinde çizer: ızgara, kıyı parıltısı, dolgu, il sınırları, düşman çevresi, ülke sınırları, seçim.
     // Kaydırma ve yakınlaştırma sadece kamerayı oynatır; çizgi kalınlığını gölgelendirici sabit tutar.
     public sealed class MapView : MonoBehaviour
     {
@@ -19,8 +20,9 @@ namespace GeoWar.Game
         private const int CoastOrder = 1;
         private const int FillOrder = 2;
         private const int ProvinceLineOrder = 3;
-        private const int CountryLineOrder = 4;
-        private const int SelectionOrder = 5;
+        private const int WarBorderOrder = 4;
+        private const int CountryLineOrder = 5;
+        private const int SelectionOrder = 6;
 
         private const int GridStepDegrees = 5;
         private const int GridMinLon = 0;
@@ -38,6 +40,7 @@ namespace GeoWar.Game
         private Mesh _selectionMesh;
         private MeshFilter _provinceLines;
         private Mesh _rebelBorderMesh;
+        private Mesh _warBorderMesh;
         private Color32[] _baseColors;
         private Color32[] _colors;
         private Material _lineMaterial;
@@ -73,6 +76,10 @@ namespace GeoWar.Game
 
             _rebelBorderMesh = new Mesh { name = "RebelBorders", indexFormat = IndexFormat.UInt32 };
             AddRenderer("RebelBorders", _rebelBorderMesh, _lineMaterial, CountryLineOrder);
+
+            _warBorderMesh = new Mesh { name = "WarBorders", indexFormat = IndexFormat.UInt32 };
+            AddRenderer("WarBorders", _warBorderMesh, _lineMaterial, WarBorderOrder);
+            RefreshWarBorders();
 
             _selectionLines = new LineMeshBuilder();
             _selectionMesh = new Mesh { name = "Selection", indexFormat = IndexFormat.UInt32 };
@@ -122,11 +129,18 @@ namespace GeoWar.Game
 
             _fillMesh.colors32 = _colors;
             BuildRebelBorders().WriteTo(_rebelBorderMesh);
+            RefreshWarBorders();
 
             // Çizgi mesh'inin ana bellekteki kopyası bırakıldığı için üstüne yazılamaz; yenisi kurulur.
             Mesh oldLines = _provinceLines.sharedMesh;
             _provinceLines.sharedMesh = BuildProvinceLines().Build(ProvinceLinesName);
             Destroy(oldLines);
+        }
+
+        // Oyuncunun savaştığı her ülkenin çevresi, kıyısı dahil soluk kiremit bir bantla çizilir. Savaş başlayınca ve şehir el değiştirince çağrılır.
+        public void RefreshWarBorders()
+        {
+            BuildOutline(owner => _relations[owner] == CountryRelation.War, null, MapPalette.WarBorder, MapPalette.WarBorderWidth).WriteTo(_warBorderMesh);
         }
 
         // Gün bitince ve isyana cevap verilince çağrılır: huzursuzluk kademesi değişen şehirler boyanır. Değişen yoksa renkler gönderilmez.
@@ -175,7 +189,7 @@ namespace GeoWar.Game
             }
         }
 
-        // Aynı devletin iki iline ait kenar iç kenardır, kıyı kenarı da sınır sayılmaz; kalanlar kalın çizilir.
+        // İsyancı devletin kıyısı sınır sayılmaz.
         private LineMeshBuilder BuildRebelBorders()
         {
             var coast = new HashSet<(float, float, float, float)>();
@@ -184,11 +198,17 @@ namespace GeoWar.Game
                 coast.Add(EdgeKey(_map.CoastLines[i], _map.CoastLines[i + 1]));
             }
 
+            return BuildOutline(owner => owner >= _map.Countries.Length, coast, MapPalette.CountryLine, MapPalette.CountryLineWidth);
+        }
+
+        // Seçilen devletlerin dış çizgisi. Aynı devletin iki iline ait kenar iç kenardır; skipped verilirse oradaki kenarlar da çizilmez.
+        private LineMeshBuilder BuildOutline(Predicate<int> includes, HashSet<(float, float, float, float)> skipped, Color32 color, float width)
+        {
             var edges = new Dictionary<((float, float, float, float) Edge, int Owner), int>();
             for (int province = 0; province < _map.ProvinceCount; province++)
             {
                 int owner = _provinceOwner[province];
-                if (owner == MapData.NoCountry || owner < _map.Countries.Length)
+                if (owner == MapData.NoCountry || !includes(owner))
                 {
                     continue;
                 }
@@ -210,10 +230,10 @@ namespace GeoWar.Game
             var lines = new LineMeshBuilder();
             foreach (KeyValuePair<((float, float, float, float) Edge, int Owner), int> edge in edges)
             {
-                if (edge.Value == 1 && !coast.Contains(edge.Key.Edge))
+                if (edge.Value == 1 && (skipped == null || !skipped.Contains(edge.Key.Edge)))
                 {
                     (float ax, float ay, float bx, float by) = edge.Key.Edge;
-                    lines.Add(ax, ay, bx, by, MapPalette.CountryLine, MapPalette.CountryLineWidth);
+                    lines.Add(ax, ay, bx, by, color, width);
                 }
             }
 

@@ -30,10 +30,7 @@ namespace GeoWar.Simulation
 
             if (ownersChanged)
             {
-                CityOwnership.RebuildCountryLists(world);
-                CityOwnership.RebuildLandNeighbors(world);
-                CityOwnership.RefreshCapitals(world);
-                world.OwnersVersion++;
+                CityOwnership.Refresh(world);
             }
         }
 
@@ -98,7 +95,7 @@ namespace GeoWar.Simulation
 
             BalanceData balance = definition.Balance;
             int owner = world.CityOwner[city];
-            EndRebellion(world, owner, city);
+            End(world, owner, city);
 
             if (response == RebellionResponse.Concession)
             {
@@ -212,7 +209,8 @@ namespace GeoWar.Simulation
             TryAnswer(definition, world, city, response);
         }
 
-        private static void EndRebellion(WorldState world, int country, int city)
+        // Sayaçları kapatır; şehir cevapla, süre dolunca veya savaşla el değiştirince çağrılır.
+        public static void End(WorldState world, int country, int city)
         {
             world.CityRebellionDays[city] = 0;
             world.CountryRebellionCount[country]--;
@@ -238,43 +236,24 @@ namespace GeoWar.Simulation
                 rebel = FoundRebelState(world, parent, city);
             }
 
-            EndRebellion(world, parent, city);
+            End(world, parent, city);
             world.CityCalmDays[city] = balance.RebellionCalmDays;
             if (rebel == WorldState.NoCountry)
             {
                 return false;
             }
 
-            MoveShareOfCountry(world, parent, rebel, city);
-            world.CityOwner[city] = rebel;
-            TaxCommands.CancelDecision(world, city);
-            world.CitySurveyDays[city] = 0;
-            world.CityConcessionDays[city] = 0;
-            world.CityStopDays[city] = balance.HandoverStopDays;
-            world.Satisfaction[city] = Math.Min(world.Satisfaction[city], balance.HandoverSatisfactionPermille);
+            CityHandover.Move(definition, world, city, rebel, PeopleSharePermille(world, parent, city));
             world.CountryCitiesLost[parent]++;
             world.CountryLastLostCity[parent] = city;
             return true;
         }
 
-        // Şehrin ülke nüfusundaki payı kadar stok ve şebeke kapasitesi şehirle gider. Nüfusun tamamı şehirle kalır.
-        private static void MoveShareOfCountry(WorldState world, int parent, int rebel, int city)
+        // İsyancı devlete şehrin ülke nüfusundaki payı kadar stok geçer.
+        private static long PeopleSharePermille(WorldState world, int parent, int city)
         {
             long total = Math.Max(1, world.CountryPopulation[parent]);
-            long people = world.Population[city];
-            long share = Math.Min(Permille, people * Permille / total);
-
-            int parentBase = parent * world.ResourceCount;
-            int rebelBase = rebel * world.ResourceCount;
-            for (int resource = 0; resource < world.ResourceCount; resource++)
-            {
-                long moved = world.Stock[parentBase + resource] * share / Permille;
-                world.Stock[parentBase + resource] -= moved;
-                world.Stock[rebelBase + resource] += moved;
-            }
-
-            world.CountryPopulation[parent] -= people;
-            world.CountryPopulation[rebel] += people;
+            return Math.Min(Permille, world.Population[city] * Permille / total);
         }
 
         private static int FoundRebelState(WorldState world, int parent, int city)
@@ -292,6 +271,12 @@ namespace GeoWar.Simulation
                 world.GridLevel[slot] = world.GridLevel[parent];
                 world.GridCapacityMilli[slot] = world.GridCapacityMilli[parent];
                 world.GridLossPermille[slot] = world.GridLossPermille[parent];
+                UnitTemplate garrison = CityGarrisons.TemplateOf(world, parent);
+                if (garrison != null)
+                {
+                    world.CountryTemplates[slot].Add(garrison.Copy());
+                }
+
                 CountryDistances.CopyForRebelState(world, parent, slot);
                 CountryRoutes.CopyAirPaths(world, parent, slot);
                 CountryRoutes.SetWar(world, parent, slot, true);

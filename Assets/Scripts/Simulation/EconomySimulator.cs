@@ -31,8 +31,8 @@ namespace GeoWar.Simulation
             TaxCommands.AdvanceDate(world);
         }
 
-        // Ülkeleri karelere dağıtmak için tek başına çağrılabilir.
-        public static void AdvanceCountry(EconomyDefinition definition, WorldState world, int country)
+        // Ülkeleri karelere dağıtmak için tek başına çağrılabilir. Askeri veri verilmezse ordu stoktan bir şey almaz.
+        public static void AdvanceCountry(EconomyDefinition definition, WorldState world, int country, MilitaryDefinition military = null)
         {
             int stockBase = country * world.ResourceCount;
             Array.Clear(world.DailyProduced, stockBase, world.ResourceCount);
@@ -41,6 +41,11 @@ namespace GeoWar.Simulation
 
             RunEnergy(definition, world, country, stockBase);
             RunFacilities(definition, world, country, stockBase);
+            if (military != null)
+            {
+                RunArmy(definition, military, world, country, stockBase);
+            }
+
             RunCities(definition, world, country, stockBase);
             RollEvent(definition, world, country);
             RunAiPlanning(definition, world, country);
@@ -391,6 +396,21 @@ namespace GeoWar.Simulation
             }
         }
 
+        // Ordu halktan önce alır: stok yetmezse eksik, halkın payından düşer.
+        private static void RunArmy(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int stockBase)
+        {
+            ArmyNeeds needs = UnitSupply.DailyNeeds(military, world, country);
+
+            // Savaşı olmayan ülke mühimmat harcamaz; gün içinde savaş başlarsa ilk günün gücü stokta mühimmat olup olmadığına bakar.
+            bool hasAmmo = needs.AmmoMilli > 0 || world.Stock[stockBase + definition.Ammunition] > 0;
+            world.CountrySupply[country] = new ArmySupply
+            {
+                FoodPermille = TakeAvailable(world, stockBase, definition.Food, needs.FoodMilli),
+                FuelPermille = TakeAvailable(world, stockBase, definition.Fuel, needs.FuelMilli),
+                AmmoPermille = hasAmmo ? TakeAvailable(world, stockBase, definition.Ammunition, needs.AmmoMilli) : 0
+            };
+        }
+
         private static void RunCities(EconomyDefinition definition, WorldState world, int country, int stockBase)
         {
             BalanceData balance = definition.Balance;
@@ -405,10 +425,10 @@ namespace GeoWar.Simulation
 
             world.CountryPopulation[country] = population;
 
-            int foodRatio = FeedPeople(world, stockBase, definition.Food, population * balance.FoodMilliPerMillion / Million);
+            int foodRatio = TakeAvailable(world, stockBase, definition.Food, population * balance.FoodMilliPerMillion / Million);
             long goodsNeed = population * balance.GoodsMilliPerMillion / Million;
-            int goodsRatio = (FeedPeople(world, stockBase, definition.Medicine, goodsNeed)
-                + FeedPeople(world, stockBase, definition.Fuel, goodsNeed)) / 2;
+            int goodsRatio = (TakeAvailable(world, stockBase, definition.Medicine, goodsNeed)
+                + TakeAvailable(world, stockBase, definition.Fuel, goodsNeed)) / 2;
 
             int countryTarget = balance.BaseSatisfactionPermille
                 - (Permille - foodRatio) / 2
@@ -438,7 +458,8 @@ namespace GeoWar.Simulation
             world.Money[country] += income;
         }
 
-        private static int FeedPeople(WorldState world, int stockBase, int resource, long need)
+        // Stokta ne varsa ihtiyaç kadar alır, kalanını eksik yazar. Karşılanan oranı döndürür.
+        private static int TakeAvailable(WorldState world, int stockBase, int resource, long need)
         {
             if (need <= 0)
             {

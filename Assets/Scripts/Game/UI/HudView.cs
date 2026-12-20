@@ -535,6 +535,14 @@ namespace GeoWar.Game
                 .WithInsets(UiColors.ActiveInset, UiColors.Clear);
         }
 
+        // Geri alınamayan işin kırmızı düğmesi.
+        public static MetalPanel DangerButton()
+        {
+            return new MetalPanel()
+                .WithGradient(UiColors.DangerTop, UiColors.DangerBottom)
+                .WithInsets(UiColors.DangerInset, UiColors.Clear);
+        }
+
         // Altın düğmenin yazısının soluna simge koyar; yazı eklenmeden önce çağrılır.
         public static IconElement AddButtonIcon(MetalPanel button, GameSession session, string iconKey)
         {

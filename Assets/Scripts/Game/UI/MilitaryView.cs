@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Askeri ekranı: birlikler ve birlik şemaları kare kartlarla durur, ilk kart yenisini açar. Kurallar docs/MILITARY.md dosyasındadır.
+    // Askeri ekranı: birlikler tabloda, birlik şemaları kare kartlarda durur. Kurallar docs/MILITARY.md dosyasındadır.
     // Birlikler kara, hava ve deniz diye ayrılır; şimdilik yalnızca kara birliği vardır.
     public sealed class MilitaryView : WindowBase
     {
@@ -25,11 +25,16 @@ namespace GeoWar.Game
         private readonly Label[] _tabLabels = new Label[TabNames.Length];
         private readonly ScrollView[] _pages = new ScrollView[TabNames.Length];
         private readonly List<VisualElement> _cards = new List<VisualElement>();
-        private readonly List<UnitCardView> _unitCards = new List<UnitCardView>();
+        private readonly List<UnitRow> _unitRows = new List<UnitRow>();
 
         private readonly VisualElement _branchRow;
         private readonly MetalPanel[] _branchButtons;
         private readonly Label[] _branchLabels;
+
+        // Tablo kayarken başlığı ve birlik kurma düğmesi yerinde kalır.
+        private readonly VisualElement _unitHeader;
+        private readonly VisualElement _unitFooter;
+        private readonly Label _newUnitLabel;
 
         private int _tab = TemplatesTab;
         private int _branch;
@@ -46,6 +51,7 @@ namespace GeoWar.Game
             _branchRow = UiBuilder.Passive(Root, "gw-unit-branches");
             _branchButtons = new MetalPanel[session.Ui.UnitBranches.Count];
             _branchLabels = new Label[_branchButtons.Length];
+            _unitHeader = ResourceRow.AddHeader(Root, "Birlik", "Saldırı", "Savunma", "Ekipman");
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int tab = i;
@@ -55,8 +61,18 @@ namespace GeoWar.Game
                 tabs.Add(button);
                 _tabButtons[i] = button;
                 _tabLabels[i] = UiBuilder.Text(button, TabNames[i], "gw-f-600");
-                _pages[i] = UiBuilder.VerticalScroll(Root, "gw-unit-scroll");
+                _pages[i] = UiBuilder.VerticalScroll(Root, i == UnitsTab ? "gw-builder-scroll" : "gw-unit-scroll");
             }
+
+            MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiBuilder.PanelBottom);
+            footer.AddToClassList("gw-builder-footer");
+            Root.Add(footer);
+            _unitFooter = footer;
+            MetalPanel newUnit = UiBuilder.GoldButton().WithClick(OnNewUnit);
+            newUnit.AddToClassList("gw-template-save");
+            footer.Add(newUnit);
+            _newUnitLabel = UiBuilder.Text(newUnit, "", "gw-f-oswald-700");
+            _newUnitLabel.style.color = UiColors.DarkText;
 
             BuildBranches();
             _editor = new TemplateEditorView(frame, session, Close, RebuildAll);
@@ -97,9 +113,9 @@ namespace GeoWar.Game
         protected override void RefreshContent()
         {
             _raise.Refresh();
-            foreach (UnitCardView card in _unitCards)
+            foreach (UnitRow row in _unitRows)
             {
-                card.Refresh();
+                row.Refresh();
             }
 
             if (_shownCities != _session.PlayerCityCount)
@@ -118,6 +134,7 @@ namespace GeoWar.Game
             }
 
             _branchRow.style.display = tab == UnitsTab ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowUnitFrame();
             RefreshSubtitle();
         }
 
@@ -153,34 +170,37 @@ namespace GeoWar.Game
             RebuildUnits();
         }
 
-        // Son kurulan birlik öndedir: yeni birlik listenin başında hemen görünür.
+        // Başlık yalnızca satır varken, düğme yalnızca birlik kurulabilen sekmede görünür.
+        private void ShowUnitFrame()
+        {
+            bool canRaise = _tab == UnitsTab && _session.Ui.UnitBranches[_branch].IsReady;
+            _unitHeader.style.display = canRaise && _unitRows.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _unitFooter.style.display = canRaise ? DisplayStyle.Flex : DisplayStyle.None;
+            _newUnitLabel.text = HasTemplate() ? "BİRLİK KUR" : "ÖNCE ŞEMA HAZIRLA";
+        }
+
+        // Son kurulan birlik öndedir: yeni birlik tablonun başında hemen görünür.
         private void RebuildUnits()
         {
             VisualElement page = _pages[UnitsTab].contentContainer;
             page.Clear();
-            _cards.Clear();
-            _unitCards.Clear();
+            _unitRows.Clear();
             UnitBranchViewData view = _session.Ui.UnitBranches[_branch];
-            bool hasUnits = view.IsReady && _session.Units.Count > 0;
             if (view.IsReady)
             {
-                MetalPanel add = UnitUiParts.AddCard(_session, HasTemplate() ? "Birlik kur" : "Önce şema hazırla", OnNewUnit);
-                add.EnableInClassList("gw-unit-card-tall", hasUnits);
-                _cards.Add(add);
                 for (int i = _session.Units.Count - 1; i >= 0; i--)
                 {
-                    var card = new UnitCardView(_session, _session.Units[i]);
-                    _unitCards.Add(card);
-                    _cards.Add(card.Card);
+                    _unitRows.Add(new UnitRow(page, _session, _session.Units[i]));
                 }
             }
 
-            UnitUiParts.LayCards(page, _cards);
-            if (!hasUnits)
+            if (_unitRows.Count == 0)
             {
                 string note = !view.IsReady || HasTemplate() ? view.Note : "Birlikler şemaya göre kurulur. Asker ve araç sayısını şemada sen belirlersin.";
                 UiBuilder.Text(page, note, "gw-info-text", "gw-muted", "gw-unit-note");
             }
+
+            ShowUnitFrame();
         }
 
         private bool HasTemplate()

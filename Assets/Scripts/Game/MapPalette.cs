@@ -16,6 +16,7 @@ namespace GeoWar.Game
         public const float OwnLineWidth = 1f;
         public const float ForeignLineWidth = 0.7f;
         public const float CountryLineWidth = 1.6f;
+        public const float WarBorderWidth = 5f;
         public const float CoastGlowWidth = 6f;
         public const float GridWidth = 1f;
         public const float SelectedLineWidth = 2.5f;
@@ -25,6 +26,9 @@ namespace GeoWar.Game
         public static readonly Color32 CoastGlow = new Color32(0x3F, 0x5A, 0x5C, 255);
         public static readonly Color32 Grid = new Color32(255, 255, 255, 13);
         public static readonly Color32 CountryLine = new Color32(0x0A, 0x09, 0x06, 255);
+
+        // Savaşılan ülkenin çevresi. Haritanın soluk renklerine uyan kiremit tonu; oyuncunun koyu kırmızısının yanında da ayırt edilir.
+        public static readonly Color32 WarBorder = new Color32(0xD9, 0x8A, 0x6C, 255);
         public static readonly Color32 Selected = new Color32(0xCF, 0xAB, 0x52, 255);
         public static readonly Color32 SelectedLine = new Color32(0xF6, 0xEB, 0xC2, 255);
 

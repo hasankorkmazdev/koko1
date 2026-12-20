@@ -11,6 +11,9 @@ namespace GeoWar.Simulation
     {
         public const long NotSet = -1;
 
+        // Çekirdek toprak: il kodları. Şehir oyun başında ülkenin olmayabilir. Yazılmazsa ülkenin başladığı bütün şehirler.
+        public List<string> Core;
+
         public long Money = NotSet;
 
         // Askeri ürünler dışındaki her kaynaktan stok.
@@ -92,6 +95,7 @@ namespace GeoWar.Simulation
         {
             return new InitialCountryData
             {
+                Core = IsWritten(own.Core) ? own.Core : shared.Core,
                 Money = own.Money >= 0 ? own.Money : shared.Money,
                 StockUnits = own.StockUnits >= 0 ? own.StockUnits : shared.StockUnits,
                 Stock = Overlaid(shared.Stock, own.Stock, stock => stock.Key),
@@ -112,10 +116,35 @@ namespace GeoWar.Simulation
 
             for (int country = 0; country < countries.Length; country++)
             {
+                SetCore(world, countries, country, cityById, data[country]);
                 SetMoneyAndStock(economy, world, countries, country, data[country]);
                 UnitTemplateCommands.AddStarting(military, world, country, data[country].Templates);
                 AddUnits(military, world, countries, country, cityById, data[country]);
                 SetFacilities(economy, world, countries, country, cityById, data[country]);
+            }
+        }
+
+        private static void SetCore(WorldState world, string[] countries, int country, Dictionary<string, int> cityById, InitialCountryData data)
+        {
+            if (!IsWritten(data.Core))
+            {
+                for (int i = world.CountryCityStart[country]; i < world.CountryCityStart[country + 1]; i++)
+                {
+                    world.CoreCities[country * world.CityCount + world.CountryCities[i]] = true;
+                }
+
+                return;
+            }
+
+            foreach (string id in data.Core)
+            {
+                int city;
+                if (!cityById.TryGetValue(id, out city))
+                {
+                    throw Error(countries[country], "çekirdek şehir haritada yok: " + id);
+                }
+
+                world.CoreCities[country * world.CityCount + city] = true;
             }
         }
 

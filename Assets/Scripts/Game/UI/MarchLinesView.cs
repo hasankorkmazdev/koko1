@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Haritadaki yürüyüş okları: yoldaki birliklerin kalan yolu ve henüz onaylanmamış emrin yolu.
+    // Haritadaki yürüyüş okları: yoldaki birliklerin kalan yolu, oyuncunun süren saldırıları ve henüz onaylanmamış emrin yolu.
     // Yazıların altında durur. Yalnızca kamera oynayınca veya birlik gözle görülür yol alınca yeniden çizilir.
     public sealed class MarchLinesView
     {
@@ -68,6 +68,7 @@ namespace GeoWar.Game
 
         private sealed class Line
         {
+            // Süren saldırının okunda null; o ok yerinde durur.
             public UnitMarch March;
             public Vector2 Position;
             public readonly List<Vector2> Curve = new List<Vector2>();
@@ -79,6 +80,8 @@ namespace GeoWar.Game
         private readonly List<Vector2> _planCurve = new List<Vector2>();
         private readonly List<Vector2> _points = new List<Vector2>();
         private readonly List<Vector2> _body = new List<Vector2>();
+        private readonly List<CityBattle> _battles = new List<CityBattle>();
+        private readonly List<int> _origins = new List<int>();
         private Vector2 _center;
         private float _zoom = 1f;
 
@@ -89,7 +92,7 @@ namespace GeoWar.Game
             _canvas.generateVisualContent += Draw;
         }
 
-        // Yola çıkan, yön değiştiren veya varan birlik olunca çağrılır.
+        // Yola çıkan, yön değiştiren veya varan birlik olunca ve savaş başlayıp bitince çağrılır.
         public void Refresh()
         {
             _lines.Clear();
@@ -101,7 +104,30 @@ namespace GeoWar.Game
                 _lines.Add(line);
             }
 
+            _session.CollectBattles(_battles);
+            foreach (CityBattle battle in _battles)
+            {
+                if (battle.Attacker == _session.Player)
+                {
+                    AddAttack(battle);
+                }
+            }
+
             _canvas.MarkDirtyRepaint();
+        }
+
+        private void AddAttack(CityBattle battle)
+        {
+            MarchPath.FillOrigins(battle, _origins);
+            foreach (int origin in _origins)
+            {
+                var line = new Line();
+                _points.Clear();
+                _points.Add(MarchPath.Center(_session, origin));
+                _points.Add(MarchPath.Center(_session, battle.City));
+                SetCurve(line);
+                _lines.Add(line);
+            }
         }
 
         public void ShowPlan(MarchPlan plan)
@@ -126,6 +152,11 @@ namespace GeoWar.Game
             bool moved = false;
             foreach (Line line in _lines)
             {
+                if (line.March == null)
+                {
+                    continue;
+                }
+
                 MarchPath.Fill(_session, line.March, _points);
                 if ((_points[0] - line.Position).magnitude * zoom >= RedrawStep)
                 {

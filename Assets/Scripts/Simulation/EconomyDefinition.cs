@@ -91,6 +91,7 @@ namespace GeoWar.Simulation
         public int Food;
         public int Medicine;
         public int Fuel;
+        public int Ammunition;
         public int Spare;
         public int Machine;
 
@@ -189,6 +190,7 @@ namespace GeoWar.Simulation
             definition.Food = definition.ResourceIndex("food");
             definition.Medicine = definition.ResourceIndex("medicine");
             definition.Fuel = definition.ResourceIndex("fuel");
+            definition.Ammunition = definition.ResourceIndex("ammunition");
             definition.Spare = definition.ResourceIndex("spare");
             definition.Machine = definition.ResourceIndex("machine");
 

@@ -38,6 +38,7 @@ namespace GeoWar.Tests
             MarketTests.Run((name, passed) => Check(name, passed, true), _definition);
             ShipmentTests.Run((name, passed) => Check(name, passed, true), _definition);
             CountryReportTests.Run((name, passed) => Check(name, passed, true), _definition);
+            WarTests.Run((name, passed) => Check(name, passed, true), _definition);
             PopulationTests.Run((name, passed) => Check(name, passed, true), _definition);
             RebellionTests.Run((name, passed) => Check(name, passed, true), _definition);
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
@@ -48,6 +49,8 @@ namespace GeoWar.Tests
             MilitaryTests.Run((name, passed) => Check(name, passed, true), _definition, military);
             UnitTests.Run((name, passed) => Check(name, passed, true), _definition, military);
             UnitMarchTests.Run((name, passed) => Check(name, passed, true), _definition);
+            UnitSupplyTests.Run((name, passed) => Check(name, passed, true), _definition);
+            CityBattleTests.Run((name, passed) => Check(name, passed, true), _definition, military);
 
             InitialDataTests.Run((name, passed) => Check(name, passed, true));
             QuantityBaseTests.Run((name, passed) => Check(name, passed, true));

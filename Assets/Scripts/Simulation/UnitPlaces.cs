@@ -14,7 +14,7 @@ namespace GeoWar.Simulation
         internal int MostUnits;
     }
 
-    // Bir ülkenin birliklerinin şehirlere dağılımı; haritadaki kutular buradan çizilir. Eğitimdeki birlik de sayılır, yürüyen sayılmaz.
+    // Bir ülkenin birliklerinin şehirlere dağılımı; haritadaki kutular buradan çizilir. Eğitimdeki ve savaşan birlik de sayılır, yürüyen sayılmaz.
     public static class UnitPlaces
     {
         // Sıra, şehirdeki en eski birliğin kuruluş sırasıdır.

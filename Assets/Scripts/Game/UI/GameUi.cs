@@ -43,7 +43,10 @@ namespace GeoWar.Game
         private readonly ProductView _product;
         private readonly UpgradeView _upgrade;
         private readonly SurveyView _survey;
+        private readonly DeclareWarView _declareWar;
         private readonly CityUnitsView _cityUnits;
+        private readonly BattleView _battle;
+        private readonly BattleNewsView _battleNews;
 
         // Bütün pencereler, üstte duran önce: geri hareketi bu sırayla kapatır.
         private readonly WindowBase[] _windows;
@@ -118,7 +121,7 @@ namespace GeoWar.Game
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
-            _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected);
+            _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected, OpenDeclareWar);
             _builder = new BuilderView(frame, session, text, ClearSelection, OnFacilityBuilt, OnStateChanged);
             _resourceDetail = new ResourceDetailView(frame, session);
             _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar());
@@ -131,13 +134,16 @@ namespace GeoWar.Game
             _product = new ProductView(frame, session, text, OnFacilityChanged);
             _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
             _survey = new SurveyView(frame, session, OnFacilityChanged);
+            _declareWar = new DeclareWarView(frame, session, OnWarDeclared);
             _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
+            _battle = new BattleView(frame, session, OnRetreated);
+            _battleNews = new BattleNewsView(frame, session);
             _windows = new WindowBase[]
             {
-                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _cityUnits, _builder,
+                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _declareWar, _battle, _cityUnits, _builder,
                 _military, _stock, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
             };
-            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _cityUnits, _builder, _countryPanel };
+            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _declareWar, _battle, _cityUnits, _builder, _countryPanel };
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -175,16 +181,14 @@ namespace GeoWar.Game
                 return false;
             }
 
-            int city;
-            UnitMarch march;
-            if (!_labels.TryUnitsAt(worldPoint, _camera.Zoom, out city, out march))
-            {
-                city = MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y);
-            }
-            else if (march != null || _cityUnits.IsOpenFor(city, null))
+            MapToken token;
+            bool onToken = _labels.TryTokenAt(worldPoint, _camera.Zoom, out token);
+            if (onToken && (token.March != null || _cityUnits.IsOpenFor(token.City, null)))
             {
                 return false;
             }
+
+            int city = onToken ? token.City : MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y);
 
             if (city == MapHitTest.NotFound && _marchTarget == MapHitTest.NotFound)
             {
@@ -244,20 +248,30 @@ namespace GeoWar.Game
         }
 
         // Haritadaki birlik kutusuna dokunulduysa o birlikleri solda listeler; aynı kutuya tekrar dokununca kapatır.
-        public bool TryOpenUnitsAt(Vector2 worldPoint)
+        // Savaş işareti savaşın penceresini, düşman birliği kutusu şehrin panelini açar.
+        public bool TryOpenTokenAt(Vector2 worldPoint)
         {
-            int city;
-            UnitMarch march;
-            if (!_labels.TryUnitsAt(worldPoint, _camera.Zoom, out city, out march))
+            MapToken token;
+            if (!_labels.TryTokenAt(worldPoint, _camera.Zoom, out token))
             {
                 return false;
             }
 
-            bool wasOpen = _cityUnits.IsOpenFor(city, march);
-            ClearSelection();
-            if (!wasOpen)
+            if (token.Kind == MapTokenKind.Enemy)
             {
-                _cityUnits.Open(city, march);
+                SelectProvince(token.City);
+                return true;
+            }
+
+            bool wasOpen = token.Kind != MapTokenKind.Battle && _cityUnits.IsOpenFor(token.City, token.March);
+            ClearSelection();
+            if (token.Kind == MapTokenKind.Battle)
+            {
+                _battle.Open(token.City);
+            }
+            else if (!wasOpen)
+            {
+                _cityUnits.Open(token.City, token.March);
                 ShowRightOfUnits(worldPoint.x);
             }
 
@@ -424,7 +438,14 @@ namespace GeoWar.Game
             RefreshMarchTarget();
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
             RefreshUnits();
+            _battleNews.Show(_session.TakeBattleNews());
             ShowRebellionNews();
+        }
+
+        private void OnRetreated()
+        {
+            RefreshUnits();
+            _battleNews.Show(_session.TakeBattleNews());
         }
 
         // Pencere yalnızca dalganın ilk isyanında kendiliğinden açılır ve oyunu durdurur. Sonraki isyanlar düğmedeki sayıyı,
@@ -747,6 +768,21 @@ namespace GeoWar.Game
         private void OpenSurvey(int city)
         {
             _survey.Open(city);
+        }
+
+        private void OpenDeclareWar(int country)
+        {
+            _declareWar.Open(country);
+        }
+
+        // Ülke paneli savaş durumuyla yeniden kurulur; haritadaki sınır, ad ve alttaki şehir paneli de değişir.
+        private void OnWarDeclared(int country)
+        {
+            _mapView.RefreshWarBorders();
+            _labels.RefreshRelation(country);
+            RefreshUnits();
+            _foreignPanel.ShowRelation();
+            _countryPanel.Open(country);
         }
 
         private void OnFacilityChanged()

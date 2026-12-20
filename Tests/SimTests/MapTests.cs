@@ -571,9 +571,9 @@ namespace GeoWar.Tests
             }
 
             int[] konya = Road("TR-06", "TR-42");
-            check("yol: Ankara'dan Konya'ya doğrudan gidilir", konya.Length == 2 && UnitRoutes.Km(world, konya) > 150 && UnitRoutes.Km(world, konya) < 300);
+            check("yol: Ankara'dan Konya'ya doğrudan gidilir", konya.Length == 2 && UnitRoutes.WalkKm(world, turkey, konya) > 150 && UnitRoutes.WalkKm(world, turkey, konya) < 300);
             int[] van = Road("TR-34", "TR-65");
-            check("yol: İstanbul'dan Van'a gidilir", UnitRoutes.Km(world, van) > 1150 && UnitRoutes.Km(world, van) < 1600);
+            check("yol: İstanbul'dan Van'a gidilir", UnitRoutes.WalkKm(world, turkey, van) > 1150 && UnitRoutes.WalkKm(world, turkey, van) < 1600);
             int city81 = 0;
             for (int city = 0; city < cityCount; city++)
             {

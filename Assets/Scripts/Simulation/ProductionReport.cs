@@ -46,6 +46,42 @@ namespace GeoWar.Simulation
             rows.Sort(MostProducedFirst);
         }
 
+        // Şehrin, ülkenin son günkü üretimindeki payı; ürünler taban fiyatıyla toplanır. Ülke üretmiyorsa 0.
+        public static long CitySharePermille(EconomyDefinition definition, WorldState world, int country, int city)
+        {
+            long total = 0;
+            long own = 0;
+            for (int i = world.CountryCityStart[country]; i < world.CountryCityStart[country + 1]; i++)
+            {
+                long value = ProducedValue(definition, world, world.CountryCities[i]);
+                total += value;
+                own += world.CountryCities[i] == city ? value : 0;
+            }
+
+            return total > 0 ? own * Permille / total : 0;
+        }
+
+        private static long ProducedValue(EconomyDefinition definition, WorldState world, int city)
+        {
+            long value = 0;
+            for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
+            {
+                int recipe = world.FacilityRecipe[slot];
+                if (recipe == WorldState.NoRecipe)
+                {
+                    continue;
+                }
+
+                for (int output = definition.OutputStart[recipe]; output < definition.OutputStart[recipe + 1]; output++)
+                {
+                    long units = definition.OutputMilliPerDay[output] * world.FacilityOutputSpeedPermille[slot] / Permille / EconomyDefinition.MilliPerUnit;
+                    value += EconomySimulator.StockShareMilli(world, slot, units) * definition.BasePriceMilli[definition.OutputResource[output]];
+                }
+            }
+
+            return value;
+        }
+
         // Reçetenin bu kaynağı veren çıktısının indeksi; vermiyorsa NotFound.
         public static int FindOutput(EconomyDefinition definition, int recipe, int resource)
         {
@@ -91,6 +127,11 @@ namespace GeoWar.Simulation
             return resource == definition.Food
                 || resource == definition.Medicine
                 || resource == definition.Fuel;
+        }
+
+        public static bool IsArmyNeed(EconomyDefinition definition, int resource)
+        {
+            return resource == definition.Food || resource == definition.Fuel || resource == definition.Ammunition;
         }
 
         public static bool IsFactoryUpkeep(EconomyDefinition definition, int resource)

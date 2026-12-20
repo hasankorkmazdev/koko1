@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Şehir panelindeki bayrağa dokununca açılan panel: ilişki, savaş durumu, ittifaklar ve ülkenin genel bilgileri.
-    // Diplomasi mekaniği geldiğinde düğmeler bağlanacak.
+    // Savaş ilanı çalışır; barış ve ittifak düğmeleri diplomasi mekaniği gelince bağlanacak.
     public sealed class CountryPanelView : WindowBase
     {
         private const int NoCountry = -1;
@@ -16,10 +16,6 @@ namespace GeoWar.Game
         private const float StatGap = 4f;
         private const float ActionGap = 6f;
 
-        private static readonly Color DangerTop = UiColors.Hex("#9A4032");
-        private static readonly Color DangerBottom = UiColors.Hex("#7E3226");
-        private static readonly Color DangerBorder = UiColors.Hex("#2E0F09");
-        private static readonly Color DangerInset = UiColors.Hex("#C07A64");
         private static readonly Color FriendlyTop = UiColors.Hex("#A3BA7C");
         private static readonly Color FriendlyBottom = UiColors.Hex("#829C60");
         private static readonly Color FriendlyBorder = UiColors.Hex("#3E5228");
@@ -33,6 +29,7 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Action _returned;
+        private readonly Action<int> _declareWar;
         private readonly ScrollView _scroll;
         private readonly FlagElement _flag;
         private readonly VisualElement _status;
@@ -55,11 +52,12 @@ namespace GeoWar.Game
 
         private int _country = NoCountry;
 
-        public CountryPanelView(VisualElement frame, GameSession session, Action exit, Action returned)
+        public CountryPanelView(VisualElement frame, GameSession session, Action exit, Action returned, Action<int> declareWar)
             : base(frame, session, WindowKind.Panel, "", "gw-country-panel", exit, hasBack: true)
         {
             _session = session;
             _returned = returned;
+            _declareWar = declareWar;
 
             _flag = new FlagElement(null);
             _flag.AddToClassList("gw-country-flag");
@@ -247,22 +245,30 @@ namespace GeoWar.Game
             _actions.Clear();
             if (relation == CountryRelation.War)
             {
-                AddAction("Barış teklif et", UiColors.ButtonTop, UiColors.ButtonBottom, MapPalette.CountryLine, UiColors.ButtonInset, UiColors.Text, 0f);
+                AddAction("Barış teklif et", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, 0f, UiBuilder.NoAction);
             }
             else if (relation == CountryRelation.Ally)
             {
-                AddAction("İttifakı boz", UiColors.ButtonTop, UiColors.ButtonBottom, MapPalette.CountryLine, UiColors.ButtonInset, UiColors.Text, 0f);
+                AddWarAction();
+                AddAction("İttifakı boz", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, ActionGap, UiBuilder.NoAction);
             }
             else if (relation == CountryRelation.Peace)
             {
-                AddAction("Savaş ilan et", DangerTop, DangerBottom, DangerBorder, DangerInset, Color.white, 0f);
-                AddAction("İttifak teklif et", FriendlyTop, FriendlyBottom, FriendlyBorder, FriendlyInset, FriendlyText, ActionGap);
+                AddWarAction();
+                MetalPanel friendly = new MetalPanel().WithGradient(FriendlyTop, FriendlyBottom).WithInsets(FriendlyInset, UiColors.Clear);
+                AddAction("İttifak teklif et", friendly, FriendlyBorder, FriendlyText, ActionGap, UiBuilder.NoAction);
             }
         }
 
-        private void AddAction(string text, Color top, Color bottom, Color border, Color inset, Color textColor, float marginLeft)
+        private void AddWarAction()
         {
-            MetalPanel button = new MetalPanel().WithGradient(top, bottom).WithInsets(inset, UiColors.Clear).WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(UiBuilder.NoAction);
+            int country = _country;
+            AddAction("Savaş ilan et", UiBuilder.DangerButton(), UiColors.DangerBorder, Color.white, 0f, () => _declareWar(country));
+        }
+
+        private void AddAction(string text, MetalPanel button, Color border, Color textColor, float marginLeft, Action click)
+        {
+            button.WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(click);
             button.AddToClassList("gw-foreign-action");
             button.style.marginLeft = marginLeft;
             UiBuilder.SetBorder(button, border);

@@ -32,6 +32,7 @@ namespace GeoWar.Tests
             MoneyAndStockFollowTheCountry();
             OnlyWrittenValuesChange();
             UnitsStartReady();
+            CoreCitiesAreWrittenByCode();
             WrittenFacilitiesReplaceTheRandomOnes();
             WrongDataIsAnError();
         }
@@ -60,12 +61,47 @@ namespace GeoWar.Tests
 
             IEnumerable<int> countries = Enumerable.Range(0, map.Countries.Length);
             _check("başlangıç: her ülkenin parası ve stoğu var", countries.All(country => world.Money[country] > 0 && Stock(world, country, "food") > 0));
-            _check("başlangıç: askeri ürün stoğu boş", countries.All(country => Stock(world, country, "rifle") == 0 && Stock(world, country, "tank") == 0));
+            IEnumerable<int> withoutStock = countries.Where(country => data[country].Stock.Count == 0);
+            _check("başlangıç: stok yazmayan ülkenin askeri ürünü yok", withoutStock.All(country => Stock(world, country, "rifle") == 0 && Stock(world, country, "tank") == 0));
             _check("başlangıç: her ülkenin tek garnizon şeması var", countries.All(country => world.CountryTemplates[country].Count(template => template.IsGarrison) == 1));
             _check("başlangıç: şemaların simgesi seçilebilir", countries.All(country => world.CountryTemplates[country].All(template => ui.UnitIcons.Contains(template.Icon))));
-            _check("başlangıç: her ülkenin başkentinde üç tugay var", countries.All(country =>
+            IEnumerable<int> withSharedUnits = countries.Where(country => data[country].Units == files[InitialData.SharedName].Units);
+            _check("başlangıç: birlik yazmayan ülkenin başkentinde üç tugay var", withSharedUnits.Any() && withSharedUnits.All(country =>
                 world.CountryUnits[country].Count == 3 && world.CountryUnits[country].All(unit => unit.City == world.CountryCapital[country])));
+            _check("başlangıç: her ülkenin başladığı şehirler çekirdek toprağıdır", countries.All(country =>
+                Enumerable.Range(0, world.CityCount).All(city => world.IsCore(country, city) == (world.CityOwner[city] == country))));
+            _check("başlangıç: Türkiye ve Suriye'nin çekirdek toprağı yazılıdır", files["TR"].Core.Distinct().Count() == 81 && files["SY"].Core.Distinct().Count() == 12);
+            _check("başlangıç: Türkiye savaşa yetecek mühimmatla başlar", Stock(world, Array.IndexOf(map.Countries, "TR"), "ammunition") > 0);
+            SyriaGuardsTheTurkishBorder(world, map);
+            SyriaStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "SY"), files["SY"]);
             TurkeyStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "TR"), files["TR"]);
+        }
+
+        private static void SyriaGuardsTheTurkishBorder(WorldState world, MapData map)
+        {
+            int syria = Array.IndexOf(map.Countries, "SY");
+            int turkey = Array.IndexOf(map.Countries, "TR");
+            MapRoutes.CityNeighbors(map, world.CityCount, out int[] start, out int[] neighbors);
+            int[] border = Enumerable.Range(0, world.CityCount)
+                .Where(city => world.CityOwner[city] == syria && Enumerable.Range(start[city], start[city + 1] - start[city]).Any(i => world.CityOwner[neighbors[i]] == turkey))
+                .ToArray();
+            List<MilitaryUnit> units = world.CountryUnits[syria];
+            int vehicle = _military.PartIndex("armored_vehicle");
+            _check("başlangıç: Suriye'nin her Türkiye sınır şehrinde bir birlik var", border.Length == 5 && border.All(city => units.Count(unit => unit.City == city) == 1));
+            _check("başlangıç: Suriye'nin sınır birlikleri araçlı ve hazır", units.Where(unit => border.Contains(unit.City))
+                .All(unit => unit.Template.Counts[vehicle] > 0 && unit.TrainingDays == 0 && _military.FillPermille(unit) == EconomyDefinition.Permille));
+            _check("başlangıç: Suriye'nin yedek ekipmanı var", Enumerable.Range(0, _economy.ResourceCount)
+                .Where(resource => _economy.ResourceStartsEmpty[resource]).All(resource => world.Stock[syria * world.ResourceCount + resource] > 0));
+        }
+
+        private static void SyriaStartsWithItsOwnFacilities(WorldState world, int syria, InitialCountryData file)
+        {
+            int[] slots = SlotsOf(world, syria).Where(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding).ToArray();
+            _check("başlangıç: Suriye'nin tesisleri listeden gelir", slots.Length > 0 && slots.Length == file.Facilities.Count);
+
+            EconomySimulator.AdvanceCountry(_economy, world, syria, _military);
+            int food = syria * world.ResourceCount + _economy.Food;
+            _check("başlangıç: Suriye ordusuyla birlikte yediğinden çok gıda üretir", world.DailyConsumed[food] > 0 && world.DailyProduced[food] > world.DailyConsumed[food]);
         }
 
         private static void TurkeyStartsWithItsOwnFacilities(WorldState world, int turkey, InitialCountryData file)
@@ -130,6 +166,15 @@ namespace GeoWar.Tests
 
             UnitCommands.TryRaise(_military, world, First, 1, world.CountryCapital[First], 1);
             _check("başlangıç: yeni birlik numaraya kaldığı yerden devam eder", units.Count == 4 && units[3].Number == 4);
+        }
+
+        private static void CoreCitiesAreWrittenByCode()
+        {
+            WorldState world = Applied(new InitialCountryData { Core = new List<string> { "AA-1", "BB-2" } });
+            string[] ids = CityIds();
+            _check("çekirdek: yalnızca yazılan şehirler", Enumerable.Range(0, world.CityCount).Where(city => world.IsCore(First, city)).Select(city => ids[city]).SequenceEqual(new[] { "AA-1", "BB-2" }));
+            _check("çekirdek: yazmayan ülkenin başladığı şehirler", Enumerable.Range(0, world.CityCount).All(city => world.IsCore(Second, city) == (world.CityOwner[city] == Second)));
+            _check("çekirdek: bilinmeyen şehir hatadır", Fails(() => Applied(new InitialCountryData { Core = new List<string> { "AA-99" } })));
         }
 
         private static void WrittenFacilitiesReplaceTheRandomOnes()

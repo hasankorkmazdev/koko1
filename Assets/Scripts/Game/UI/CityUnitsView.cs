@@ -18,6 +18,8 @@ namespace GeoWar.Game
         private const string MoreText = "···";
 
         private const string HeaderIcon = "infantry";
+        private const string BattleIcon = "swords";
+        private const float BattleIconStroke = 2.6f;
 
         private const string SelectedClass = "gw-units-line-on";
 
@@ -28,6 +30,8 @@ namespace GeoWar.Game
         {
             public MilitaryUnit Unit;
             public MetalPanel Box;
+            public VisualElement Battle;
+            public Label Endurance;
         }
 
         private readonly GameSession _session;
@@ -164,8 +168,12 @@ namespace GeoWar.Game
             icon.AddToClassList("gw-units-icon");
             box.Add(icon);
             UiBuilder.Text(box, _session.UnitTitle(unit), "gw-units-name");
+            var battle = new IconElement(_session.Icons.Get(BattleIcon), UiColors.Warn, BattleIconStroke);
+            battle.AddToClassList("gw-units-battle");
+            box.Add(battle);
+            Label endurance = UiBuilder.Text(box, "", "gw-units-endurance", "gw-f-600");
             UiBuilder.Text(box, MoreText, "gw-units-more", "gw-f-700");
-            return new Row { Unit = unit, Box = box };
+            return new Row { Unit = unit, Box = box, Battle = battle, Endurance = endurance };
         }
 
         private static MetalPanel AddLine(VisualElement parent, System.Action click)
@@ -214,13 +222,15 @@ namespace GeoWar.Game
             foreach (Row row in _rows)
             {
                 MarkSelected(row.Box, _selected.Contains(row.Unit));
+                row.Battle.style.display = row.Unit.Battle != null ? DisplayStyle.Flex : DisplayStyle.None;
+                row.Endurance.text = BattleText.Endurance(row.Unit);
             }
 
             MarkSelected(_head, _selected.Count == _rows.Count);
             string city = _session.Map.ProvinceNames[_city];
             string state = _march == null
                 ? _rows.Count + " birlik"
-                : UnitMarchCommands.DaysLeft(_session.World, _march) + " gün";
+                : UnitMarchCommands.DaysLeft(_session.World, _session.Player, _march) + " gün";
             _sub.text = (_march == null ? city : city + " yolunda") + " · "
                 + (_selected.Count > 0 ? _selected.Count + " / " + _rows.Count + " seçili" : state);
         }

@@ -93,10 +93,11 @@ namespace GeoWar.Tests
             int[] counts = one.Parts.Select(part => part.Step).ToArray();
             UnitStats before = one.StatsOf(counts);
             UnitStats after = many.StatsOf(counts);
-            _check("base: birliğin gıdası ve yakıtı artar", after.FoodMilli == before.FoodMilli * Factor
-                && after.FuelMovingMilli == before.FuelMovingMilli * Factor && after.FuelIdleMilli == before.FuelIdleMilli * Factor);
-            _check("base: birliğin gücü ve mühimmatı aynı kalır", after.AttackMilli == before.AttackMilli
-                && after.DefenseMilli == before.DefenseMilli && after.AmmoMilli == before.AmmoMilli);
+            _check("base: birliğin gıdası, yakıtı ve mühimmatı artar", after.FoodMilli == before.FoodMilli * Factor
+                && after.FuelMovingMilli == before.FuelMovingMilli * Factor && after.FuelIdleMilli == before.FuelIdleMilli * Factor
+                && after.AmmoMilli == before.AmmoMilli * Factor);
+            _check("base: birliğin gücü aynı kalır", after.AttackMilli == before.AttackMilli
+                && after.DefenseMilli == before.DefenseMilli);
         }
 
         private static void DepositsKeepTheirDensity()
