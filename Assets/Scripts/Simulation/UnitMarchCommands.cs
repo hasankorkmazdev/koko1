@@ -39,7 +39,7 @@ namespace GeoWar.Simulation
         public int Days;
     }
 
-    // Birlikleri bir şehre gönderme ve günlük ilerleme: docs/MILITARY.md 8.
+    // Birlikleri bir şehre gönderme ve günlük ilerleme: docs/MILITARY.md 7.
     public static class UnitMarchCommands
     {
         public static MarchPlan Plan(MilitaryDefinition military, WorldState world, int country, List<MilitaryUnit> units, int target)

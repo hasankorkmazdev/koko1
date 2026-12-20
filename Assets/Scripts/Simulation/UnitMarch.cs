@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
-    // Aynı emirle yola çıkan birlikler: birlikte gider, hedefe aynı gün varırlar. Kurallar docs/MILITARY.md 8'dedir.
+    // Aynı emirle yola çıkan birlikler: birlikte gider, hedefe aynı gün varırlar. Kurallar docs/MILITARY.md 7'dedir.
     public sealed class UnitMarch
     {
         public readonly List<MilitaryUnit> Units = new List<MilitaryUnit>();

@@ -7,7 +7,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // Birlik şeması: docs/MILITARY.md 3, 5 ve 9, docs/WAR.md 6.
+    // Birlik şeması: docs/MILITARY.md 3, 5 ve 8, docs/WAR.md 6.
     public static class MilitaryTests
     {
         private const int Player = 0;

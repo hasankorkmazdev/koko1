@@ -1,6 +1,6 @@
 namespace GeoWar.Simulation
 {
-    // Kurulmuş birlik. Kurallar docs/MILITARY.md 4, 6 ve 8 ile docs/WAR.md 4'tedir.
+    // Kurulmuş birlik. Kurallar docs/MILITARY.md 4, 6 ve 7 ile docs/WAR.md 4'tedir.
     public sealed class MilitaryUnit
     {
         // Kurulduğu günkü şema. Şema sonradan değişince yenisi yazılır, birlik bu haliyle kalır.

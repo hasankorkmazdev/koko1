@@ -5,7 +5,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // Birlikleri bir şehre gönderme ve günlük ilerleme: docs/MILITARY.md 8.
+    // Birlikleri bir şehre gönderme ve günlük ilerleme: docs/MILITARY.md 7.
     public static class UnitMarchTests
     {
         private const int Player = 0;

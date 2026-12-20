@@ -17,6 +17,7 @@
    3. Ekipman birlik kurulurken genel stoktan alınır.
    4. Ekipmanı eksik birlik de kurulur; her parça skorlara bulunduğu oranda katılır (ör. 50 tankın 40'ı varsa tankın katkısı %80'dir). Asker, tüfeği ve teçhizatının ortalaması kadar katılır.
    5. Eksik ekipman her gün genel stoktan tamamlanır; önce kurulan birlik önce alır.
+   6. Ekipmanın üretimi: [RESOURCES.md](RESOURCES.md) 7
 5. Günlük sarf:
    1. Gıda: bir asker 10 sivil kadar yer.
    2. Yakıt: paletli ve tekerlekli araç fabrikasından çıkan ekipmanın sayısına göre; birliğin elinde olmayan araç yakıt harcamaz.
@@ -34,19 +35,7 @@
    6. Şema sonradan değişirse kurulmuş birlikler eski haliyle kalır, yeniler yeni şemayla kurulur.
    7. Şehri elden çıkan birlik başkente çekilir.
    8. Her ülke başkentinde 3 Piyade Tugayı ile başlar (tugay başına 1.000 asker); ülkeye göre değiştirmek `INITIAL_DATA.md` dosyasındadır.
-7. Üretim:
-   1. Silah ve ekipman fabrikası:
-      1. 2 çelik → 20 tüfek, 1 gün
-      2. 2 çelik + 1 kimyasal → 10 mühimmat, 1 gün
-      3. 1 çelik + 1 kimyasal → 20 piyade teçhizatı, 1 gün
-   2. Paletli araç fabrikası: 10 çelik + 1 makine + 2 titanyum → 1 tank, 5 gün
-   3. Tekerlekli araç fabrikası:
-      1. 6 çelik + 4 yedek parça → 1 topçu, 3 gün
-      2. 8 çelik + 4 yedek parça → 1 zırhlı araç, 3 gün
-      3. 3 çelik + 3 yedek parça → 1 tedarik kamyonu, 2 gün
-   4. Bu fabrikalar devlete aittir; ürünleri genel stoğa gider.
-   5. Askeri ürün stoğu sıfırdan başlar.
-8. Hareket:
+7. Hareket:
    1. Birliğe hedef şehir verilir; yolu oyun bulur, birlik komşu şehirden komşu şehre ilerler.
    2. Birkaç birlik birlikte seçilip aynı hedefe gönderilebilir; en yavaşının hızıyla gider ve aynı gün varırlar.
    3. Yol, il merkezleri arasındaki mesafeye ve birliğin hızına göre gün gün sürer; km olarak en kısa yol seçilir.
@@ -56,9 +45,9 @@
    7. Yoldaki bir şehir elden çıkarsa birlik başka yol arar; yol kalmadıysa son geçtiği şehre döner.
    8. Birlik kendi ve müttefik topraklarından geçer, savaştaki düşmanın şehrine saldırır; barıştaki ülkeden geçemez.
    9. Düşman toprağına giriş: `WAR.md` 3.
-9. Garnizon:
+8. Garnizon:
    1. Şehirlerin öz savunması garnizon şemasına göre kurulur.
    2. Ülkenin tek garnizon şeması vardır, tüm şehirlerinde aynıdır; ileride birkaç şema olur ve şehirlere toplu atanır.
    3. Garnizon şehirde sabit durur, saldırıya gönderilmez.
    4. Garnizonun savaşta erimesi ve yeniden dolması: `WAR.md` 7.
-10. Sayılar denge aşamasında ayarlanır.
+9. Sayılar denge aşamasında ayarlanır.

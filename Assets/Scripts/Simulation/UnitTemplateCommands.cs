@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
-    // Birlik şeması ekleme ve değiştirme: docs/MILITARY.md 3 ve 9.
+    // Birlik şeması ekleme ve değiştirme: docs/MILITARY.md 3 ve 8.
     public static class UnitTemplateCommands
     {
         // Ülkenin oyuna başladığı şemalar; garnizon şeması yalnızca buradan gelir.

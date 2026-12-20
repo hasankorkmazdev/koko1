@@ -2,7 +2,7 @@ using System;
 
 namespace GeoWar.Simulation
 {
-    // Şehirlerin garnizonu: docs/MILITARY.md 9. Ülkenin garnizon şemasından gelir, ekipmanı tam sayılır.
+    // Şehirlerin garnizonu: docs/MILITARY.md 8. Ülkenin garnizon şemasından gelir, ekipmanı tam sayılır.
     // Savaşta erir, savaş bitince her gün dolar. Skoru kalan oranı kadardır.
     public static class CityGarrisons
     {

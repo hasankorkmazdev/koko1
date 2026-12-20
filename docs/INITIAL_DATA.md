@@ -4,7 +4,7 @@
 4. Alanlar:
    1. Money: hazine.
    2. StockUnits: askeri ürünler dışındaki her kaynaktan stok.
-   3. Stock: stoğu farklı olan kaynaklar (Key, Units); askeri ürün de yazılabilir.
+   3. Stock: stoğu farklı olan kaynaklar (Key, Units). Askeri ürünlerin başlangıç stoğu da buraya yazılır; miktarlar denge aşamasında belirlenecek, o zamana kadar yazılmayan askeri ürün 0'dır.
    4. Templates: birlik şemaları; garnizon şeması da buradadır.
    5. Units: birlikler (Template, City, Count). City il kodudur (ör. `TR-06`) veya `capital`.
    6. Facilities: tesisler (City, Building, Recipe, Level). Recipe yazılmazsa tesisin ilk ürünü, Level yazılmazsa 1. seviye geçerlidir.

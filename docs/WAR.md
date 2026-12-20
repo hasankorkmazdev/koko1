@@ -7,7 +7,7 @@
    5. Savaşın bitmesi: `DIPLOMACY.md` 4.
    6. Oyuncunun savaştığı ülkenin sınırları haritada soluk kiremit renkli bantla belirginleşir.
 3. Düşman toprağına giriş:
-   1. Birlik düşman şehrine hedef verilerek gönderilir; yürüyüş kuralları `MILITARY.md` 8'dedir.
+   1. Birlik düşman şehrine hedef verilerek gönderilir; yürüyüş kuralları `MILITARY.md` 7'dedir.
    2. Birlik düşman şehrine girmeden, ona komşu kendi şehrinden saldırır. Zaten komşuysa savaş emir verilince hemen başlar; uzaktaysa önce en çabuk vardığı komşu şehre yürür, savaş orada başlar.
    3. Başka şehirlerden saldıran birlikler aynı savaşa katılır.
    4. Düşman topraklarında şehir atlanmaz: yalnızca kendi toprağına komşu düşman şehri hedef verilir.
