@@ -773,19 +773,16 @@
 
 .gw-detail-name { font-size: 12px; }
 
-.gw-detail-info {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-.gw-detail-info > .gw-doc { margin-right: 4px; }
-
-.gw-detail-product-icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    margin-right: 3px;
+/* Tesis adının yanında durur; sığmazsa adı ve seviyeyi itmeden kısalır. */
+.gw-detail-owner {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .gw-detail-level {

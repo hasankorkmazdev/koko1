@@ -47,12 +47,9 @@ namespace GeoWar.Game
         private int _detailIconBuilding = WorldState.NoBuilding;
         private readonly Label _detailName;
         private readonly Label _detailLevel;
-        private readonly VisualElement _detailInfo;
-        private readonly Label _detailRate;
-        private VisualElement _detailProductIcon;
-        private int _detailProductResource = FacilityText.NoResource;
-        private readonly Label _detailProduct;
         private readonly Label _detailOwner;
+        private readonly RecipeLine _flow;
+        private (int Building, int Recipe, int Level, int Deposit) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0);
         private readonly VisualElement _experienceFill;
         private readonly Label _status;
         private readonly MetalPanel _product;
@@ -122,12 +119,9 @@ namespace GeoWar.Game
             VisualElement detailText = UiBuilder.Passive(_detailHead, "gw-detail-text");
             VisualElement detailRow = UiBuilder.Passive(detailText, "gw-detail-row");
             _detailName = UiBuilder.Text(detailRow, "", "gw-detail-name", "gw-f-oswald-700");
+            _detailOwner = UiBuilder.Text(detailRow, "", "gw-doc", "gw-detail-owner");
             _detailLevel = UiBuilder.Text(detailRow, "", "gw-detail-level", "gw-f-700");
-            _detailInfo = UiBuilder.Passive(detailText, "gw-detail-info");
-            _detailRate = UiBuilder.Text(_detailInfo, "", "gw-doc");
-            _detailProductIcon = UiBuilder.Passive(_detailInfo, "gw-detail-product-icon");
-            _detailProduct = UiBuilder.Text(_detailInfo, "", "gw-doc");
-            _detailOwner = UiBuilder.Text(_detailInfo, "", "gw-doc");
+            _flow = new RecipeLine(detailText, session, text);
 
             VisualElement experienceRow = UiBuilder.Passive(_builtDetail, "gw-xp-row");
             UiBuilder.Text(experienceRow, "Deneyim", "gw-xp-caption");
@@ -338,25 +332,25 @@ namespace GeoWar.Game
             _detailHead.Insert(0, _detailIcon);
         }
 
-        // Ürün simgesi yalnızca ürün değişince yeniden kurulur.
-        private void ShowDetailProduct(int resource)
+        // Üretim satırı yalnızca gösterdiği değerler değişince yeniden kurulur.
+        private void ShowFlow(int building, int recipe, int level, int deposit)
         {
-            bool hasProduct = resource != FacilityText.NoResource;
-            _detailProductIcon.style.display = hasProduct ? DisplayStyle.Flex : DisplayStyle.None;
-            _detailProduct.style.display = hasProduct ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!hasProduct || resource == _detailProductResource)
+            var flow = (building, recipe, level, deposit);
+            if (flow == _shownFlow)
             {
                 return;
             }
 
-            _detailProductResource = resource;
-            ResourceViewData view = _session.ResourceViews[resource];
-            int index = _detailInfo.IndexOf(_detailProductIcon);
-            _detailProductIcon.RemoveFromHierarchy();
-            _detailProductIcon = _session.Icons.CreateResourceIcon(view, StrokeTile);
-            _detailProductIcon.AddToClassList("gw-detail-product-icon");
-            _detailInfo.Insert(index, _detailProductIcon);
-            _detailProduct.text = view.Name;
+            _shownFlow = flow;
+            if (recipe == WorldState.NoRecipe)
+            {
+                BuildingViewData view = _session.BuildingViews[building];
+                _flow.ShowText(view.ProducesIcon, view.Produces);
+            }
+            else
+            {
+                _flow.ShowRecipe(building, recipe, level, deposit);
+            }
         }
 
         private void RefreshDetail()
@@ -379,9 +373,7 @@ namespace GeoWar.Game
             _detailName.text = _session.BuildingViews[building].Name;
             _detailLevel.text = "Seviye " + level;
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
-            int recipe = world.FacilityRecipe[_selectedSlot];
-            _detailRate.text = _text.RateAmount(building, recipe, level, deposit);
-            ShowDetailProduct(_text.ProductResource(recipe));
+            ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit);
             _detailOwner.text = "· " + _text.Owner(_selectedSlot);
             _experienceFill.style.width = Length.Percent(_text.ExperiencePercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;

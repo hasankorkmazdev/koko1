@@ -369,7 +369,7 @@ namespace GeoWar.Game
 
         private void ShowFlow()
         {
-            _flow.ShowRecipe(_picked, _recipe, FacilityCommands.DepositPermille(_session.World, _city, _picked));
+            _flow.ShowRecipe(_picked, _recipe, FirstLevel, FacilityCommands.DepositPermille(_session.World, _city, _picked));
         }
 
         // Birden çok ürünü olan tesiste üretim satırının üstünde ürün düğmeleri durur.
@@ -556,12 +556,11 @@ namespace GeoWar.Game
         }
     }
 
-    // Tesis Kur'da üretimin tek satırlık akışı, soldan sağa: "x300 Demir + x200 Kömür + x100 Krom → x300 Çelik / gün".
-    // Miktarlar reçeteden gelir; günlüktür ve birinci seviyenindir.
+    // Tesis Kur'da ve şehir panelinde üretimin akışı, soldan sağa: "x300 Demir + x200 Kömür + x100 Krom → x300 Çelik / gün".
+    // Miktarlar reçeteden gelir; günlüktür ve verilen seviyenindir.
     public sealed class RecipeLine
     {
         private const float IconStroke = 2f;
-        private const int FirstLevel = 1;
         private const string InputSeparator = "+";
         private const string Arrow = "→";
 
@@ -577,7 +576,7 @@ namespace GeoWar.Game
         }
 
         // Madenin üretimi şehirdeki yatağın yoğunluğuna bağlıdır.
-        public void ShowRecipe(int building, int recipe, int depositPermille)
+        public void ShowRecipe(int building, int recipe, int level, int depositPermille)
         {
             _root.Clear();
             EconomyDefinition definition = _session.Definition;
@@ -589,7 +588,7 @@ namespace GeoWar.Game
                 AddItem(
                     input > first ? InputSeparator : null,
                     _session.Icons.CreateResourceIcon(view, IconStroke),
-                    NumberFormat.Daily(definition.InputMilliPerDay[input]),
+                    _text.InputAmount(input, level),
                     view.Name);
             }
 
@@ -601,7 +600,7 @@ namespace GeoWar.Game
             VisualElement made = AddItem(
                 end > first ? Arrow : null,
                 icon,
-                _text.DailyAmount(recipe, FirstLevel, depositPermille),
+                _text.DailyAmount(recipe, level, depositPermille),
                 isEnergy ? "Enerji" : _session.ResourceViews[product].Name);
 
             UiBuilder.Text(made, "/ gün", "gw-builder-flow-sign");

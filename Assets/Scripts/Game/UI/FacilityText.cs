@@ -43,9 +43,8 @@ namespace GeoWar.Game
             return definition.OutputResource[definition.OutputStart[recipe]];
         }
 
-        // Çıkarma tesisinde üretim yatağın yoğunluğuyla çarpılır.
         // Ürün bir kaynaksa adı yazılmaz; ekranda simgesiyle yanına konur.
-        public string RateAmount(int building, int recipe, int level, int depositPermille = EconomyDefinition.Permille)
+        public string RateAmount(int building, int recipe, int level)
         {
             EconomyDefinition definition = _session.Definition;
             if (recipe == WorldState.NoRecipe)
@@ -53,11 +52,11 @@ namespace GeoWar.Game
                 return _session.BuildingViews[building].Produces;
             }
 
-            string text = "Günde " + DailyAmount(recipe, level, depositPermille);
+            string text = "Günde " + DailyAmount(recipe, level, EconomyDefinition.Permille);
             return definition.Kinds[recipe] == RecipeKind.Energy ? text + " enerji" : text;
         }
 
-        // Bir günde çıkan miktar: 5 günde 1 tank "0,2" yazar.
+        // Bir günde çıkan miktar: 5 günde 1 tank "0,2" yazar. Çıkarma tesisinde yatağın yoğunluğuyla çarpılır.
         public string DailyAmount(int recipe, int level, int depositPermille)
         {
             EconomyDefinition definition = _session.Definition;
@@ -68,16 +67,22 @@ namespace GeoWar.Game
             return NumberFormat.Daily(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
         }
 
+        // Girdinin bir günde harcanan miktarı; üretim gibi seviyeyle artar.
+        public string InputAmount(int input, int level)
+        {
+            EconomyDefinition definition = _session.Definition;
+            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
+            return NumberFormat.Daily(definition.InputMilliPerDay[input] * speed / EconomyDefinition.Permille);
+        }
+
         // Bir günde harcanan girdiler, ör. "200 çelik + 40 titanyum".
         public string InputAmounts(int recipe, int level)
         {
             EconomyDefinition definition = _session.Definition;
-            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
             var parts = new List<string>();
             for (int input = definition.InputStart[recipe]; input < definition.InputStart[recipe + 1]; input++)
             {
-                string amount = NumberFormat.Daily(definition.InputMilliPerDay[input] * speed / EconomyDefinition.Permille);
-                parts.Add(amount + " " + NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
+                parts.Add(InputAmount(input, level) + " " + NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
             }
 
             return string.Join(" + ", parts);
