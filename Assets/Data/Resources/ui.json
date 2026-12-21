@@ -10,6 +10,8 @@
   "SatisfactionHighIcon": "Icons/Economy/smile",
   "SatisfactionLowIcon": "Icons/Economy/cry",
   "SurveyIcon": "Icons/Economy/survey",
+  "ResearchIcon": "Icons/Economy/research",
+  "DemolishIcon": "Icons/Economy/demolish",
   "ScaleStandIcon": "Icons/TaxScale/stand",
   "ScaleBeamIcon": "Icons/TaxScale/beam",
   "ScalePanIcon": "Icons/TaxScale/pan",
@@ -62,6 +64,8 @@
     { "Key": "warning", "Path": "M12 2l10 19H2z M11 9v6h2V9z M11 17v2h2v-2z" },
     { "Key": "upgrade", "Path": "M12 3l8 9h-5v9H9v-9H4z" },
     { "Key": "offices", "Path": "M3 21V9l7-4v16z M12 21V3l9 4v14z" },
+    { "Key": "pause", "Path": "M6 4h4v16H6z M14 4h4v16h-4z" },
+    { "Key": "play", "Path": "M7 4l13 8-13 8z" },
     { "Key": "plus", "Path": "M12 5v14M5 12h14" },
     { "Key": "minus", "Path": "M5 12h14" },
     { "Key": "fit", "Path": "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" },
@@ -82,7 +86,7 @@
     { "Name": "Petrokimya", "IconFolder": "Icons/Economy/Petrochemicals", "Keys": ["fuel", "chemical"] },
     { "Name": "Makine ve parça", "IconFolder": "Icons/Economy/MachineryParts", "Keys": ["machine", "spare"] },
     { "Name": "Doğal kaynaklar", "IconFolder": "Icons/Economy/NaturalResources", "Keys": ["oil", "gas", "coal", "iron", "chrome", "titanium", "limestone", "gold"] },
-    { "Name": "Askeri ekipman", "IconFolder": "Icons/Economy/MilitaryEquipment", "Keys": ["rifle", "ammunition", "infantryKit", "tank", "artillery", "armoredVehicle", "supplyTruck"] }
+    { "Name": "Savunma ekipmanı", "IsMilitary": true, "IconFolder": "Icons/Economy/MilitaryEquipment", "Keys": ["rifle", "ammunition", "infantryKit", "tank", "artillery", "armoredVehicle", "supplyTruck"] }
   ],
   "Tabs": [
     { "Label": "Üretim", "Groups": [
@@ -90,7 +94,7 @@
       { "Key": "industry", "Label": "Sanayi", "Hint": "", "Note": "Makine, yedek parça ve enerji kullanır." }
     ] },
     { "Label": "Enerji", "Groups": [{ "Key": "energy", "Label": "", "Hint": "", "Note": "Üretimi şebeke kapasitesiyle sınırlıdır." }] },
-    { "Label": "Askeri", "Groups": [{ "Key": "military", "Label": "", "Hint": "", "Note": "Makine, yedek parça ve enerji kullanır." }] },
+    { "Label": "Savunma", "Groups": [{ "Key": "military", "Label": "", "Hint": "", "Note": "Makine, yedek parça ve enerji kullanır." }] },
     { "Label": "Ulaşım", "Groups": [{ "Key": "transport", "Label": "", "Hint": "", "Note": "" }] }
   ],
   "BuildMaterials": ["steel", "cement", "machine"],

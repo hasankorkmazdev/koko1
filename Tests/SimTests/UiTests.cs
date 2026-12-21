@@ -23,6 +23,22 @@ namespace GeoWar.Tests
             ClockSplitsDaysAcrossCountries(check, definition);
             CityListSetsWorldSize(check, definition);
             BarMovesAndSwapsResources(check);
+            SlotOrderGroupsSameBuildings(check);
+        }
+
+        private static void SlotOrderGroupsSameBuildings(Action<string, bool> check)
+        {
+            // İlk şehirde iki slot var; ikinci şehrin slotları 2'den başlar.
+            var world = new WorldState(1, 2, 8, 1);
+            world.CitySlotStart[1] = 2;
+            world.CitySlotStart[2] = 8;
+            int[] buildings = { 0, 0, 5, WorldState.NoBuilding, 3, 5, WorldState.NoBuilding, 3 };
+            Array.Copy(buildings, world.FacilityBuilding, buildings.Length);
+
+            var slots = new List<int>();
+            SlotOrder.Collect(world, 1, slots);
+            check("slot sırası: aynı tür yan yana, boşlar sonda", slots.SequenceEqual(new[] { 4, 7, 2, 5, 3, 6 }));
+            check("slot sırası: simülasyondaki yer değişmez", world.FacilityBuilding.SequenceEqual(buildings));
         }
 
         private static void BarMovesAndSwapsResources(Action<string, bool> check)
@@ -41,6 +57,8 @@ namespace GeoWar.Tests
 
         private static void CompactKeepsThreeDigitsAndTruncates(Action<string, bool> check)
         {
+            check("seviye: Roma rakamı", NumberFormat.Roman(1) == "I" && NumberFormat.Roman(3) == "III" && NumberFormat.Roman(4) == "IV" && NumberFormat.Roman(5) == "V"
+                && NumberFormat.Roman(9) == "IX" && NumberFormat.Roman(14) == "XIV");
             check("sayı: 999 kısalmaz", NumberFormat.Compact(999) == "999");
             check("sayı: 1000", NumberFormat.Compact(1000) == "1 B");
             check("sayı: yuvarlamaz, keser", NumberFormat.Compact(1999) == "1,99 B");
@@ -131,6 +149,8 @@ namespace GeoWar.Tests
             check("arayüz: her kaynak bir gruptadır", resources.All(grouped.Contains));
             check("arayüz: kaynak iki grupta olmaz", grouped.Count == grouped.Distinct().Count());
             check("arayüz: grupta bilinmeyen kaynak yok", grouped.All(resources.Contains));
+            check("arayüz: stoğun Savunma sekmesinde yalnızca askeri ürünler var", data.ResourceGroups.Where(group => group.IsMilitary).SelectMany(group => group.Keys).OrderBy(key => key)
+                .SequenceEqual(resources.Where(key => definition.ResourceStartsEmpty[definition.ResourceIndex(key)]).OrderBy(key => key)));
             check("arayüz: her grubun ikon klasörü var", data.ResourceGroups.All(group =>
                 !string.IsNullOrEmpty(group.IconFolder) && Directory.Exists(Path.Combine(ArtResourcesRoot, group.IconFolder))));
             // Oyundan çıkan kaynağın görseli klasörde kalabilir; oyundaki kaynağın görseli başka grubun klasöründe olmaz.
@@ -140,8 +160,8 @@ namespace GeoWar.Tests
                     .All(key => !resources.Contains(key) || group.Keys.Contains(key))));
             check("arayüz: tesis görseli klasörü var", !string.IsNullOrEmpty(data.BuildingIconFolder)
                 && Directory.Exists(Path.Combine(ArtResourcesRoot, data.BuildingIconFolder)));
-            string[] statIcons = { data.TreasuryIcon, data.MoneyIcon, data.PopulationIcon, data.SatisfactionHighIcon, data.SatisfactionLowIcon, data.SurveyIcon, data.ScaleStandIcon, data.ScaleBeamIcon, data.ScalePanIcon };
-            check("arayüz: üst bar, para, kaynak arama ve vergi terazisi görselleri var", statIcons.All(path =>
+            string[] statIcons = { data.TreasuryIcon, data.MoneyIcon, data.PopulationIcon, data.SatisfactionHighIcon, data.SatisfactionLowIcon, data.SurveyIcon, data.ResearchIcon, data.DemolishIcon, data.ScaleStandIcon, data.ScaleBeamIcon, data.ScalePanIcon };
+            check("arayüz: üst bar, para, kaynak arama, AR-GE, yıkma ve vergi terazisi görselleri var", statIcons.All(path =>
                 !string.IsNullOrEmpty(path) && File.Exists(Path.Combine(ArtResourcesRoot, path + ".png"))));
             check("arayüz: on iki ay", data.Months.Count == 12);
             check("arayüz: oyuncunun bayrağı var", data.Flags.Any(flag => flag.Key == data.PlayerCountry));

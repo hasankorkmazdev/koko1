@@ -79,6 +79,13 @@ namespace GeoWar.Game
             Debug.Log("GeoWarUi market open");
         }
 
+        // Kaynak penceresinin önerisi: pazar, o kaynağın teklifleriyle açılır.
+        public void OpenOffers(int resource)
+        {
+            Open();
+            _offers.Open(resource);
+        }
+
         protected override void OnClosing()
         {
             _warningPulse.Pause();

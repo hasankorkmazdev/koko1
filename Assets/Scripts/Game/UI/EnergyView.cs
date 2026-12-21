@@ -277,7 +277,7 @@ namespace GeoWar.Game
                 : "Enerji yetmiyor: fabrikalar %" + Percent(world.EnergyFactoryPermille[country])
                     + " hızla çalışıyor, halkın talebinin %" + Percent(world.EnergyPeoplePermille[country]) + " kadarı karşılanıyor.";
 
-            SetSubtitle("Şebeke seviye " + world.GridLevel[country] + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
+            SetSubtitle("Şebeke seviye " + NumberFormat.Roman(world.GridLevel[country]) + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
         }
 
         private void RefreshFlow()
@@ -321,7 +321,7 @@ namespace GeoWar.Game
             bool isMax = EnergyCommands.IsGridAtMax(definition, world, country);
             int index = level - EnergyCommands.FirstGridLevel;
 
-            _gridLevel.text = level + " / " + definition.GridLevelCount;
+            _gridLevel.text = NumberFormat.Roman(level) + " / " + NumberFormat.Roman(definition.GridLevelCount);
             _gridCapacity.text = NumberFormat.Amount(definition.GridCapacityMilli[index]);
             _gridLoss.text = "%" + Percent(definition.GridLossPermille[index]);
             if (!isMax)
@@ -344,7 +344,7 @@ namespace GeoWar.Game
             _upgradeButton.style.display = isMax ? DisplayStyle.None : DisplayStyle.Flex;
             UiBuilder.ApplyGold(_upgradeButton, canUpgrade);
             _upgradeLabel.style.color = canUpgrade ? UiColors.DarkText : Muted;
-            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + (level + EnergyCommands.FirstGridLevel);
+            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + NumberFormat.Roman(level + EnergyCommands.FirstGridLevel);
 
             _gridNote.style.display = isMax || !canUpgrade ? DisplayStyle.Flex : DisplayStyle.None;
             _gridNote.text = isMax ? "Şebeke en üst seviyede." : "Eksik malzeme üretilebilir veya pazardan alınabilir.";
@@ -370,6 +370,7 @@ namespace GeoWar.Game
             text = AddPart(text, data.Working, " çalışıyor");
             text = AddPart(text, data.Stopped, " duruyor");
             text = AddPart(text, data.UnderConstruction, " inşaatta");
+            text = AddPart(text, data.Demolishing, " yıkılıyor");
             return text.Length > 0 ? text : "Kurulu değil";
         }
 

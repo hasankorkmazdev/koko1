@@ -23,6 +23,8 @@ namespace GeoWar.Game
         private readonly Texture2D _satisfactionHighImage;
         private readonly Texture2D _satisfactionLowImage;
         private readonly Texture2D _surveyImage;
+        private readonly Texture2D _researchImage;
+        private readonly Texture2D _demolishImage;
         private readonly Texture2D _scaleStandImage;
         private readonly Texture2D _scaleBeamImage;
         private readonly Texture2D _scalePanImage;
@@ -35,6 +37,8 @@ namespace GeoWar.Game
             _satisfactionHighImage = Resources.Load<Texture2D>(data.SatisfactionHighIcon);
             _satisfactionLowImage = Resources.Load<Texture2D>(data.SatisfactionLowIcon);
             _surveyImage = Resources.Load<Texture2D>(data.SurveyIcon);
+            _researchImage = Resources.Load<Texture2D>(data.ResearchIcon);
+            _demolishImage = Resources.Load<Texture2D>(data.DemolishIcon);
             _scaleStandImage = Resources.Load<Texture2D>(data.ScaleStandIcon);
             _scaleBeamImage = Resources.Load<Texture2D>(data.ScaleBeamIcon);
             _scalePanImage = Resources.Load<Texture2D>(data.ScalePanIcon);
@@ -147,6 +151,16 @@ namespace GeoWar.Game
         public VisualElement CreateSurveyIcon()
         {
             return CreateImage(_surveyImage);
+        }
+
+        public VisualElement CreateResearchIcon()
+        {
+            return CreateImage(_researchImage);
+        }
+
+        public VisualElement CreateDemolishIcon()
+        {
+            return CreateImage(_demolishImage);
         }
 
         public VisualElement CreateScaleStand()

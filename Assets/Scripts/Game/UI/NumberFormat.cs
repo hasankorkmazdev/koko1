@@ -14,6 +14,9 @@ namespace GeoWar.Game
         private static readonly long[] Units = { 1000000000000L, 1000000000L, 1000000L, 1000L };
         private static readonly string[] UnitNames = { "Tn", "Mr", "Mn", "B" };
 
+        private static readonly int[] RomanValues = { 10, 9, 5, 4, 1 };
+        private static readonly string[] RomanDigits = { "X", "IX", "V", "IV", "I" };
+
         public static string Compact(long value)
         {
             bool negative = value < 0;
@@ -35,6 +38,21 @@ namespace GeoWar.Game
             }
 
             return sign + size;
+        }
+
+        // Tesis ve şebeke seviyesi ekranda Roma rakamıyla yazar: 4 "IV" olur.
+        public static string Roman(int level)
+        {
+            string text = "";
+            for (int i = 0; i < RomanValues.Length; i++)
+            {
+                for (; level >= RomanValues[i]; level -= RomanValues[i])
+                {
+                    text += RomanDigits[i];
+                }
+            }
+
+            return text;
         }
 
         // Tam sayının kısaltılmamış hali: 52000 "52.000" olur. Yalnızca oyuncunun tek tek ayarladığı sayılarda kullanılır.

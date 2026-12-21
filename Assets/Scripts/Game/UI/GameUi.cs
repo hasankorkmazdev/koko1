@@ -17,8 +17,10 @@ namespace GeoWar.Game
         private const float SecondTapSeconds = 0.3f;
         private const float HeaderHeight = 86f;
         private const float DockHeight = 52f;
-        private const float ProvincePanelHeight = 321f;
-        private const float ForeignPanelHeight = 135f;
+        private const float ProvincePanelHeight = 398f;
+
+        // Panelin boyu içeriğine göre değişir; bu, iki satır bilgisi ve yatağı olan şehirdeki boyudur.
+        private const float ForeignPanelHeight = 164f;
         private const float CountryPanelHeight = 348f;
 
         private const int NoSlot = -1;
@@ -49,7 +51,10 @@ namespace GeoWar.Game
         private readonly ProductView _product;
         private readonly UpgradeView _upgrade;
         private readonly SurveyView _survey;
+        private readonly CloseFacilityView _closeFacility;
         private readonly DeclareWarView _declareWar;
+        private readonly FactoriesView _factories;
+        private readonly FactoryTypeView _factoryType;
         private readonly CityUnitsView _cityUnits;
         private readonly BattleView _battle;
         private readonly BattleNewsView _battleNews;
@@ -125,25 +130,27 @@ namespace GeoWar.Game
                 () => cameraController.AnimateZoom(ZoomStep),
                 () => cameraController.AnimateZoom(1f / ZoomStep),
                 FitCountry,
-                () => JumpToNext(session.ProvinceAlarm, true),
-                () => JumpToNext(session.ProvinceReady, false),
                 ToggleRebellions,
                 ToggleResource,
                 ToggleStock,
+                ToggleFactories,
                 ToggleMarket,
                 ToggleEnergy,
-                ToggleMilitary);
+                ToggleMilitary,
+                ToggleCountryTax);
 
             // Pencerelerden önce kurulur, onların arkasında kalır.
             _mapViews = new MapViewButtons(frame, session, OnMapViewChanged);
 
-            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey);
+            _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey, OpenClose, OnFacilityChanged);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
             _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected, OpenDeclareWar);
             _builder = new BuilderView(frame, session, text, ClearSelection, OnFacilityBuilt, OnStateChanged);
-            _resourceDetail = new ResourceDetailView(frame, session);
-            _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar());
+            _resourceDetail = new ResourceDetailView(frame, session, OnAdvice);
+            _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar(), OnAdvice);
             _stock = new StockView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock));
+            _factories = new FactoriesView(frame, session, building => _factoryType.Open(building), building => _upgrade.OpenAll(building), OpenOffers, () => _hud.SetActiveDock(HudView.NoDock));
+            _factoryType = new FactoryTypeView(frame, session, text, building => _upgrade.OpenAll(building), OpenOffers, OpenFacility, CloseScreens);
             _market = new MarketView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _military = new MilitaryView(frame, session, OnMilitaryClosed);
@@ -152,16 +159,17 @@ namespace GeoWar.Game
             _product = new ProductView(frame, session, text, OnFacilityChanged);
             _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
             _survey = new SurveyView(frame, session, OnFacilityChanged);
+            _closeFacility = new CloseFacilityView(frame, session, OnFacilityClosed);
             _declareWar = new DeclareWarView(frame, session, OnWarDeclared);
             _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
             _battle = new BattleView(frame, session, OnRetreated);
             _battleNews = new BattleNewsView(frame, session);
             _windows = new WindowBase[]
             {
-                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _declareWar, _battle, _cityUnits, _builder,
-                _military, _stock, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
+                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder,
+                _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
             };
-            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _declareWar, _battle, _cityUnits, _builder, _countryPanel };
+            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder, _countryPanel };
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -588,6 +596,32 @@ namespace GeoWar.Game
             }
         }
 
+        public void ToggleFactories()
+        {
+            bool wasOpen = _factories.IsOpen;
+            CloseScreens();
+            if (!wasOpen)
+            {
+                _factories.Open();
+                _hud.SetActiveDock(HudView.DockFactories);
+            }
+        }
+
+        // Eksik kaynağı satın almak için Pazar'ı o kaynağın teklifleriyle açar.
+        private void OpenOffers(int resource)
+        {
+            CloseScreens();
+            _market.OpenOffers(resource);
+            _hud.SetActiveDock(HudView.DockMarket);
+        }
+
+        // Haritada tesisin şehrine gider ve tesisi seçer.
+        private void OpenFacility(int slot)
+        {
+            CloseScreens();
+            Select(_session.World.FacilityCity[slot], slot);
+        }
+
         public void ToggleMarket()
         {
             bool wasOpen = _market.IsOpen;
@@ -626,6 +660,46 @@ namespace GeoWar.Game
         {
             _hud.SetActiveDock(HudView.NoDock);
             RefreshUnits();
+        }
+
+        // Üst bardaki Hazine: ülkenin vergisi, tüm şehirlere aynı oran. Aynı yere dokunmak kapatır.
+        private void ToggleCountryTax()
+        {
+            bool wasOpen = _tax.IsOpen && _tax.IsCountry;
+            CloseScreens();
+            if (!wasOpen)
+            {
+                _tax.OpenCountry();
+            }
+        }
+
+        // Kaynak penceresindeki önerinin düğmesi: docs/TECH_PLAN.md 5.3.6.
+        private void OnAdvice(int resource, Advice advice)
+        {
+            switch (advice.Kind)
+            {
+                case AdviceKind.Energy:
+                    if (!_energy.IsOpen)
+                    {
+                        ToggleEnergy();
+                    }
+
+                    break;
+                case AdviceKind.Stopped:
+                    _resourceDetail.Open(advice.Missing);
+                    break;
+                case AdviceKind.Upgrade:
+                    OpenFacility(advice.Slot);
+                    break;
+                case AdviceKind.Build:
+                    CloseScreens();
+                    Select(advice.City, NoSlot);
+                    _builder.Open(advice.City, advice.Building, advice.Recipe);
+                    break;
+                default:
+                    OpenOffers(resource);
+                    break;
+            }
         }
 
         // Şehir ve ülke paneli açık kalır; ekran kapanınca altından çıkar.
@@ -735,7 +809,6 @@ namespace GeoWar.Game
             }
 
             bool hasSelection = province != MapHitTest.NotFound;
-            _hud.SetHintVisible(!hasSelection);
 
             if (!hasSelection)
             {
@@ -876,6 +949,11 @@ namespace GeoWar.Game
             _survey.Open(city);
         }
 
+        private void OpenClose(int slot)
+        {
+            _closeFacility.Open(slot);
+        }
+
         private void OpenDeclareWar(int country)
         {
             _declareWar.Open(country);
@@ -894,6 +972,8 @@ namespace GeoWar.Game
         private void OnFacilityChanged()
         {
             _provincePanel.Refresh();
+            _factories.Refresh();
+            _factoryType.Refresh();
             OnStateChanged();
         }
 
@@ -902,42 +982,16 @@ namespace GeoWar.Game
             _hud.Refresh();
         }
 
+        // Kutular yeniden dizilir: boşalan slot seçili kalır ve sona geçer.
+        private void OnFacilityClosed(int slot)
+        {
+            _provincePanel.ShowSlot(slot);
+            OnStateChanged();
+        }
+
         private void OnFacilityBuilt(int slot)
         {
             _provincePanel.ShowSlot(slot);
-        }
-
-        // Uyarı düğmesi: sıradaki ile gider ve ilgili tesisi seçer.
-        private void JumpToNext(bool[] flags, bool isAlarm)
-        {
-            int count = flags.Length;
-            int start = SelectedProvince == MapHitTest.NotFound ? 0 : SelectedProvince + 1;
-            for (int i = 0; i < count; i++)
-            {
-                int province = (start + i) % count;
-                if (flags[province])
-                {
-                    Select(province, FindSlot(province, isAlarm));
-                    return;
-                }
-            }
-        }
-
-        private int FindSlot(int city, bool isAlarm)
-        {
-            WorldState world = _session.World;
-            for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
-            {
-                bool matches = isAlarm
-                    ? world.FacilityAlarm[slot] == WorldState.AlarmActive
-                    : FacilityCommands.IsReadyToUpgrade(_session.Definition, world, slot);
-                if (matches)
-                {
-                    return slot;
-                }
-            }
-
-            return NoSlot;
         }
 
         private void FitCountry()

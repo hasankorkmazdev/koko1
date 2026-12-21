@@ -387,7 +387,7 @@ namespace GeoWar.Game
             switch (block)
             {
                 case TradeBlock.NoRoute: return "YOL YOK";
-                case TradeBlock.NoMoney: return "PARA YETMİYOR";
+                case TradeBlock.NoMoney: return "NAKİT YETMİYOR";
                 default: return "TEKLİF YOK";
             }
         }

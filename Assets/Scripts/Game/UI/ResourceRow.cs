@@ -129,10 +129,5 @@ namespace GeoWar.Game
             _root.WithGradient(fill, fill);
             UiBuilder.SetBorder(_root, selected ? RowBorderSelected : RowBorder);
         }
-
-        public void SetVisible(bool visible)
-        {
-            _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-        }
     }
 }

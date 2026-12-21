@@ -10,6 +10,10 @@ namespace GeoWar.Game
         public static readonly Color Warn = Hex("#E08A55");
         public static readonly Color Gold = Hex("#CFAB52");
         public static readonly Color Alarm = Hex("#D9652F");
+        // Tesislerin enerji barı
+        public static readonly Color Energy = Hex("#F0C23C");
+        // Geliştirmeye hazır tesis ve kombina adayı: mavi çerçeve.
+        public static readonly Color FrameBlue = Hex("#5AA9E6");
         public static readonly Color DarkText = Hex("#15110A");
         public static readonly Color CapitalStar = Hex("#F5DC6E");
 

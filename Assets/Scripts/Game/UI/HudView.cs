@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Sabit ekran parçaları: üst bar, tarih ve hız kutusu, uyarı şeridi, renk açıklaması, yakınlaştırma ve alt şerit.
+    // Sabit ekran parçaları: üst bar, tarih ve hız kutusu, isyan düğmesi, renk açıklaması, yakınlaştırma ve alt şerit.
     public sealed class HudView
     {
         private const float StrokeThin = 1.8f;
@@ -14,6 +14,11 @@ namespace GeoWar.Game
         private const float StrokeBold = 2.4f;
         private const float StrokeFit = 2.2f;
         private const float HeaderShadow = 8f;
+
+        // GeoWar.uss içindeki .gw-cell-energy-hit taşmalarıyla aynıdır: basış o kutuda başlar, bırakış bu paylarla sayılır.
+        private const float EnergyHitOutsetX = 5f;
+        private const float EnergyHitOutsetTop = 3f;
+        private const float EnergyHitOutsetBottom = 2f;
         private const float StockHitOutsetY = 8f;
         private const float SpeedHitOutsetX = 1f;
         private const float SpeedHitOutsetY = 9f;
@@ -35,21 +40,22 @@ namespace GeoWar.Game
 
         public const int NoDock = -1;
         public const int DockStock = 0;
-        public const int DockMarket = 1;
-        public const int DockEnergy = 2;
-        public const int DockMilitary = 3;
+        public const int DockFactories = 1;
+        public const int DockMarket = 2;
+        public const int DockEnergy = 3;
+        public const int DockMilitary = 4;
 
         private static readonly string[] SpeedLabels = { "II", "1x", "2x", "3x" };
 
         private readonly GameSession _session;
-        private readonly Action _jumpToAlarm;
-        private readonly Action _jumpToReady;
         private readonly Action _openRebellions;
         private readonly Action<int> _openResource;
         private readonly Action _openStock;
+        private readonly Action _openFactories;
         private readonly Action _openMarket;
         private readonly Action _openEnergy;
         private readonly Action _openMilitary;
+        private readonly Action _openTax;
         private readonly List<MetalPanel> _dockButtons = new List<MetalPanel>();
         private readonly List<Label> _dockLabels = new List<Label>();
         private readonly List<IconElement> _dockIcons = new List<IconElement>();
@@ -67,11 +73,9 @@ namespace GeoWar.Game
         private Label _date;
         private VisualElement _dayFill;
         private float _dayProgress = -1f;
-        private Label _alarmCount;
-        private Label _readyCount;
-        private Label _offerCount;
+        private Label _stoppedBadge;
+        private Label _readyBadge;
         private Label _rebellionCount;
-        private VisualElement _hint;
         private IVisualElementScheduledItem _warningPulse;
         private bool _warningDim;
 
@@ -81,26 +85,25 @@ namespace GeoWar.Game
             Action zoomIn,
             Action zoomOut,
             Action fitCountry,
-            Action jumpToAlarm,
-            Action jumpToReady,
             Action openRebellions,
             Action<int> openResource,
             Action openStock,
+            Action openFactories,
             Action openMarket,
             Action openEnergy,
-            Action openMilitary)
+            Action openMilitary,
+            Action openTax)
         {
             _session = session;
             _openResource = openResource;
             _openStock = openStock;
+            _openFactories = openFactories;
             _openMarket = openMarket;
             _openEnergy = openEnergy;
             _openMilitary = openMilitary;
-            _jumpToAlarm = jumpToAlarm;
-            _jumpToReady = jumpToReady;
+            _openTax = openTax;
             _openRebellions = openRebellions;
-            BuildHint(frame);
-            BuildAlerts(frame);
+            BuildRebellionButton(frame);
             BuildZoom(frame, zoomIn, zoomOut, fitCountry);
             BuildDock(frame);
             BuildSpeedBox(frame);
@@ -117,11 +120,6 @@ namespace GeoWar.Game
                 _dayProgress = progress;
                 _dayFill.style.scale = new Scale(new Vector2(progress, 1f));
             }
-        }
-
-        public void SetHintVisible(bool visible)
-        {
-            _hint.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // Gün bitince çağrılır; her karede değil.
@@ -145,9 +143,8 @@ namespace GeoWar.Game
 
             RefreshBar();
 
-            _alarmCount.text = _session.AlarmProvinceCount.ToString();
-            _readyCount.text = _session.ReadyProvinceCount.ToString();
-            _offerCount.text = _session.OfferCount.ToString();
+            SetBadge(_stoppedBadge, _session.StoppedFacilityCount);
+            SetBadge(_readyBadge, _session.ReadyFacilityCount);
 
             // İsyan düğmesi yalnızca isyan veya okunmamış şehir kaybı varken görünür.
             int rebellions = _session.RebellionCities.Count;
@@ -175,9 +172,7 @@ namespace GeoWar.Game
             _satisfactionIcon = _session.Icons.CreateSatisfactionIcon();
             _satisfaction = AddIconCell(cells, "Memnuniyet", CellGap, _satisfactionIcon);
             AddMoneyCell(cells);
-            var energyIcon = new IconElement(_session.Icons.Get(EnergyIcon), UiColors.Gold, 0f, true);
-            energyIcon.AddToClassList("gw-cell-icon-bolt");
-            _energy = AddIconCell(cells, "Enerji", CellGap, energyIcon, "gw-cell-narrow");
+            AddEnergyCell(cells);
 
             // Bitmek üzere olan kaynakların çerçeveleri birlikte atar; uyarı yokken saat durur.
             _warningPulse = header.schedule.Execute(PulseWarnings).Every(WarningPulseMs);
@@ -200,14 +195,9 @@ namespace GeoWar.Game
             }
         }
 
-        private static Label AddIconCell(VisualElement parent, string caption, float marginLeft, VisualElement icon, params string[] classes)
+        private static Label AddIconCell(VisualElement parent, string caption, float marginLeft, VisualElement icon)
         {
             VisualElement cell = UiBuilder.Box(parent, "gw-cell");
-            foreach (string name in classes)
-            {
-                cell.AddToClassList(name);
-            }
-
             cell.pickingMode = PickingMode.Ignore;
             cell.style.marginLeft = marginLeft;
             UiBuilder.Text(cell, caption, "gw-cell-caption");
@@ -222,11 +212,31 @@ namespace GeoWar.Game
             return UiBuilder.Text(valueRow, "", "gw-cell-value", "gw-f-700");
         }
 
+        private static MetalPanel AddClickCell(VisualElement parent, string widthClass, Action click)
+        {
+            MetalPanel cell = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well).WithClick(click);
+            cell.AddToClassList("gw-cell");
+            cell.AddToClassList(widthClass);
+            cell.style.marginLeft = CellGap;
+            parent.Add(cell);
+            return cell;
+        }
+
+        // Enerjiye dokununca Enerji ekranı açılır. Kutu dar olduğu için dokunma alanı üst barın sağ ve üst kenarına kadar uzanır.
+        private void AddEnergyCell(VisualElement parent)
+        {
+            MetalPanel cell = AddClickCell(parent, "gw-cell-narrow", _openEnergy).WithHitOutset(EnergyHitOutsetX, EnergyHitOutsetTop, EnergyHitOutsetBottom);
+            UiBuilder.Text(cell, "Enerji", "gw-cell-caption");
+            var icon = new IconElement(_session.Icons.Get(EnergyIcon), UiColors.Gold, 0f, true);
+            icon.AddToClassList("gw-cell-icon-bolt");
+            _energy = AddIconValue(cell, icon);
+            UiBuilder.Box(cell, "gw-cell-energy-hit");
+        }
+
         private void AddMoneyCell(VisualElement parent)
         {
-            VisualElement cell = UiBuilder.Box(parent, "gw-cell", "gw-cell-wide");
-            cell.pickingMode = PickingMode.Ignore;
-            cell.style.marginLeft = CellGap;
+            // Hazineye dokununca ülkenin vergisi açılır.
+            MetalPanel cell = AddClickCell(parent, "gw-cell-wide", _openTax);
 
             VisualElement captionRow = UiBuilder.Box(cell, "gw-cell-caption-row");
             captionRow.pickingMode = PickingMode.Ignore;
@@ -410,26 +420,16 @@ namespace GeoWar.Game
             }
         }
 
-        private void BuildAlerts(VisualElement frame)
+        private void BuildRebellionButton(VisualElement frame)
         {
-            VisualElement alerts = UiBuilder.Box(frame, "gw-alerts");
-            alerts.pickingMode = PickingMode.Ignore;
-            _alarmCount = AddAlert(alerts, "warning", UiColors.Alarm, _jumpToAlarm);
-            _readyCount = AddAlert(alerts, "upgrade", UiColors.Gold, _jumpToReady);
-            _offerCount = AddAlert(alerts, "offices", UiColors.Text, UiBuilder.NoAction);
-            _rebellionCount = AddAlert(alerts, "rebel", UiColors.Warn, _openRebellions);
-        }
-
-        private Label AddAlert(VisualElement parent, string iconKey, Color tint, Action action)
-        {
-            MetalPanel button = UiBuilder.MetalButton().WithHitOutset(0f, AlertHitOutsetY).WithClick(action);
+            MetalPanel button = UiBuilder.MetalButton().WithHitOutset(0f, AlertHitOutsetY).WithClick(_openRebellions);
             button.AddToClassList("gw-alert");
-            parent.Add(button);
+            frame.Add(button);
 
-            var icon = new IconElement(_session.Icons.Get(iconKey), tint, 0f, true);
+            var icon = new IconElement(_session.Icons.Get("rebel"), UiColors.Warn, 0f, true);
             icon.AddToClassList("gw-alert-icon");
             button.Add(icon);
-            return UiBuilder.Text(button, "", "gw-alert-count", "gw-f-700");
+            _rebellionCount = UiBuilder.Text(button, "", "gw-alert-count", "gw-f-700");
         }
 
         private void BuildZoom(VisualElement frame, Action zoomIn, Action zoomOut, Action fitCountry)
@@ -452,13 +452,6 @@ namespace GeoWar.Game
             button.Add(icon);
         }
 
-        private void BuildHint(VisualElement frame)
-        {
-            _hint = UiBuilder.Box(frame, "gw-hint");
-            _hint.pickingMode = PickingMode.Ignore;
-            UiBuilder.Text(_hint, "İl seçmek için haritaya dokun");
-        }
-
         private void BuildDock(VisualElement frame)
         {
             MetalPanel dock = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well).WithRivets();
@@ -466,13 +459,23 @@ namespace GeoWar.Game
             frame.Add(dock);
 
             AddDockButton(dock, "box", "Stok", 0f, _openStock);
+            MetalPanel factories = AddDockButton(dock, "factory", "Fabrikalar", DockGap, _openFactories);
+            _readyBadge = UiBuilder.Text(factories, "", "gw-dock-badge", "gw-dock-badge-ready", "gw-f-700");
+            _stoppedBadge = UiBuilder.Text(factories, "", "gw-dock-badge", "gw-dock-badge-stopped", "gw-f-700");
             AddDockButton(dock, "chart", "Pazar", DockGap, _openMarket);
             AddDockButton(dock, EnergyIcon, "Enerji", DockGap, _openEnergy);
-            AddDockButton(dock, "swords", "Askeri", DockGap, _openMilitary);
+            AddDockButton(dock, "shield", "Savunma", DockGap, _openMilitary);
             AddDockButton(dock, "flag", "Diplomasi", DockGap, UiBuilder.NoAction);
         }
 
-        private void AddDockButton(VisualElement parent, string iconKey, string text, float marginLeft, Action action)
+        // Düğmenin köşesindeki sayı; sıfırken görünmez.
+        private static void SetBadge(Label badge, int count)
+        {
+            badge.text = count.ToString();
+            badge.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private MetalPanel AddDockButton(VisualElement parent, string iconKey, string text, float marginLeft, Action action)
         {
             MetalPanel button = UiBuilder.MetalButton().WithClick(action);
             button.WithInsets(UiColors.ButtonInset, UiColors.ButtonInsetBottom);
@@ -487,6 +490,7 @@ namespace GeoWar.Game
             _dockButtons.Add(button);
             _dockIcons.Add(icon);
             _dockLabels.Add(UiBuilder.Text(button, text, "gw-dock-label", "gw-f-600"));
+            return button;
         }
 
         // Açık ekranın düğmesi altın görünür.
@@ -587,6 +591,16 @@ namespace GeoWar.Game
             VisualElement element = Box(parent, classes);
             element.pickingMode = PickingMode.Ignore;
             return element;
+        }
+
+        // Onay penceresinin yan yana duran düğmelerinden biri.
+        public static MetalPanel AddPopupButton(VisualElement parent, MetalPanel button, Action click)
+        {
+            button.WithClick(click);
+            button.AddToClassList("gw-tax-all");
+            button.AddToClassList("gw-survey-button");
+            parent.Add(button);
+            return button;
         }
 
         // Pencere başlığının kapatma ve geri düğmesi.

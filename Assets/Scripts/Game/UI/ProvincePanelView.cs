@@ -12,10 +12,20 @@ namespace GeoWar.Game
         private const float StrokeBold = 2.4f;
         private const float StrokeTile = 1.8f;
         private const int LowSatisfactionPercent = 50;
-        private const float StatGap = 4f;
         private const string EmptySlotIcon = "plus";
         private const string UpgradeIcon = "upgrade";
         private const string BuildIcon = "factory";
+        private const string EnergyIcon = "bolt";
+        private const string PauseIcon = "pause";
+        private const string ResumeIcon = "play";
+        private const int TileRows = 2;
+        private const int NoBar = -1;
+        private const string TilePausedClass = "gw-tile-paused";
+        private const string TileReadySelectedClass = "gw-tile-ready-selected";
+        private const string TileReadyDimClass = "gw-tile-ready-dim";
+
+        // GeoWar.uss içindeki .gw-tile-ready geçiş süresiyle aynıdır.
+        private const long ReadyPulseMs = 600;
 
         private static readonly Color TileEmptyBorder = UiColors.Hex("#5F5C44");
         private static readonly Color TileSelectedBorder = UiColors.Hex("#F6EBC2");
@@ -28,6 +38,7 @@ namespace GeoWar.Game
         private readonly FacilityText _text;
         private readonly Action<int> _openBuilder;
         private readonly Action<int> _openTax;
+        private readonly Action<int> _openProduct;
         private readonly Action<int> _openUpgrade;
         private readonly CityInfoParts _info;
 
@@ -38,7 +49,7 @@ namespace GeoWar.Game
         private Label _taxIncome;
         private Label _taxPending;
         private readonly Label _slotCaption;
-        private readonly ScrollView _tiles;
+        private readonly VisualElement[] _tileRows = new VisualElement[TileRows];
         private readonly MetalPanel _detailCard;
         private readonly VisualElement _emptyDetail;
         private readonly VisualElement _builtDetail;
@@ -49,27 +60,41 @@ namespace GeoWar.Game
         private readonly Label _detailLevel;
         private readonly Label _detailOwner;
         private readonly RecipeLine _flow;
-        private (int Building, int Recipe, int Level, int Deposit) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0);
+        private (int Building, int Recipe, int Level, int Deposit, bool HasProducts) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0, false);
         private readonly VisualElement _experienceFill;
+        private readonly VisualElement _energyBar;
+        private readonly VisualElement _energyFill;
         private readonly Label _status;
-        private readonly MetalPanel _product;
+        private readonly MetalPanel _pause;
+        private readonly IconElement _pauseIcon;
+        private readonly VisualElement _actions;
         private readonly MetalPanel _upgrade;
+        private readonly MetalPanel _close;
         private readonly Label _survey;
 
+        // Kutular görüntü sırasındadır; kutunun hangi slotu gösterdiği _tileSlots içindedir.
+        private readonly List<int> _tileSlots = new List<int>();
         private readonly List<MetalPanel> _tileViews = new List<MetalPanel>();
+        private readonly List<VisualElement> _tileReadyFrames = new List<VisualElement>();
         private readonly List<Label> _tileLevels = new List<Label>();
         private readonly List<int> _tileBuildings = new List<int>();
+        private readonly List<VisualElement> _tileEnergyFills = new List<VisualElement>();
+        private readonly List<VisualElement> _tileResearchFills = new List<VisualElement>();
+
+        private readonly IVisualElementScheduledItem _readyPulse;
+        private bool _readyDim;
 
         private int _city = -1;
         private int _selectedSlot = -1;
 
-        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action exit, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade, Action<int> openSurvey)
+        public ProvincePanelView(VisualElement frame, GameSession session, FacilityText text, Action exit, Action openCountry, Action<int> openBuilder, Action<int> openTax, Action<int> openProduct, Action<int> openUpgrade, Action<int> openSurvey, Action<int> openClose, Action facilityChanged)
             : base(frame, session, WindowKind.Panel, "", "gw-province-panel", exit)
         {
             _session = session;
             _text = text;
             _openBuilder = openBuilder;
             _openTax = openTax;
+            _openProduct = openProduct;
             _openUpgrade = openUpgrade;
             _info = new CityInfoParts(session);
 
@@ -78,15 +103,13 @@ namespace GeoWar.Game
 
             _info.AddBrief(Root);
 
-            // Tek sıra: nüfus ve memnuniyet, vergi düğmesi, kaynaklar.
+            // Tek sıra: nüfus ve memnuniyet, kaynaklar, vergi düğmesi.
             VisualElement row = UiBuilder.Passive(Root, "gw-city-row");
             VisualElement data = UiBuilder.Passive(row, "gw-city-box", "gw-city-data");
             _population = AddDataLine(data, "Nüfus");
             _satisfaction = AddDataLine(data, "Memnuniyet");
             VisualElement bar = UiBuilder.Passive(data, "gw-city-bar");
             _satisfactionFill = UiBuilder.Passive(bar, "gw-bar-fill");
-
-            _tax = AddTaxButton(row);
 
             VisualElement resources = UiBuilder.Passive(row, "gw-city-box", "gw-city-resources");
             _info.AddDeposits(resources, "gw-deposit-list", showsUnknown: true);
@@ -98,9 +121,21 @@ namespace GeoWar.Game
             _survey = UiBuilder.Text(survey, "", "gw-f-600");
             resources.Add(survey);
 
+            _tax = AddTaxButton(row);
+
             VisualElement slots = UiBuilder.Passive(Root, "gw-slots");
             _slotCaption = UiBuilder.Text(slots, "", "gw-slots-caption");
-            _tiles = UiBuilder.HorizontalScroll(slots, "gw-slot-scroll");
+
+            // Kutular iki satıra bölünür; sığmazsa iki satır birlikte yana kayar.
+            VisualElement tileRows = UiBuilder.Passive(UiBuilder.HorizontalScroll(slots, "gw-slot-scroll").contentContainer, "gw-slot-rows");
+            for (int i = 0; i < TileRows; i++)
+            {
+                _tileRows[i] = UiBuilder.Passive(tileRows, "gw-slot-row");
+            }
+
+            // Hazır tesislerin çerçeveleri birlikte atar; hazır tesis yokken ve panel kapalıyken saat durur.
+            _readyPulse = Root.schedule.Execute(PulseReady).Every(ReadyPulseMs);
+            _readyPulse.Pause();
 
             _detailCard = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well);
             _detailCard.pickingMode = PickingMode.Ignore;
@@ -121,47 +156,79 @@ namespace GeoWar.Game
             _detailName = UiBuilder.Text(detailRow, "", "gw-detail-name", "gw-f-oswald-700");
             _detailOwner = UiBuilder.Text(detailRow, "", "gw-doc", "gw-detail-owner");
             _detailLevel = UiBuilder.Text(detailRow, "", "gw-detail-level", "gw-f-700");
+
+            // Üretimi durdurur, durmuşsa başlatır. Dokunma alanı görünen düğmeden büyük, gerçek bir kutudur.
+            _pause = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(() =>
+            {
+                _session.SetPaused(_selectedSlot, !_session.World.FacilityPaused[_selectedSlot]);
+                facilityChanged();
+            });
+            _pause.AddToClassList("gw-pause-hit");
+            detailRow.Add(_pause);
+            MetalPanel pauseButton = UiBuilder.MetalButton();
+            pauseButton.pickingMode = PickingMode.Ignore;
+            pauseButton.AddToClassList("gw-pause-button");
+            _pause.Add(pauseButton);
+            _pauseIcon = new IconElement(session.Icons.Get(PauseIcon), UiColors.Text, 0f, true);
+            _pauseIcon.AddToClassList("gw-pause-icon");
+            pauseButton.Add(_pauseIcon);
             _flow = new RecipeLine(detailText, session, text);
 
             VisualElement experienceRow = UiBuilder.Passive(_builtDetail, "gw-xp-row");
-            UiBuilder.Text(experienceRow, "Deneyim", "gw-xp-caption");
-            VisualElement experienceBar = UiBuilder.Passive(experienceRow, "gw-xp-bar");
-            _experienceFill = UiBuilder.Passive(experienceBar, "gw-bar-fill");
+            VisualElement researchIcon = session.Icons.CreateResearchIcon();
+            researchIcon.AddToClassList("gw-xp-image");
+            _experienceFill = AddBar(experienceRow, researchIcon);
+            var energyIcon = new IconElement(session.Icons.Get(EnergyIcon), UiColors.Gold, 0f, true);
+            energyIcon.AddToClassList("gw-xp-icon");
+            _energyFill = AddBar(experienceRow, energyIcon);
+            _energyFill.style.backgroundColor = UiColors.Energy;
+            _energyBar = _energyFill.parent.parent;
             _status = UiBuilder.Text(experienceRow, "", "gw-xp-status", "gw-f-600");
 
-            // Yalnızca birden çok ürünü olan devlet tesisinde görünür.
-            _product = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => openProduct(_selectedSlot));
-            _product.AddToClassList("gw-product-button");
-            UiBuilder.Text(_product, "ÜRÜN", "gw-f-oswald-700");
-            experienceRow.Add(_product);
+            _actions = UiBuilder.Passive(_builtDetail, "gw-detail-actions");
+
+            // Onayı açılan penceredir. Şirketin tesisinde görünmez.
+            _close = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => openClose(_selectedSlot));
+            _close.AddToClassList("gw-demolish-button");
+            VisualElement demolishIcon = session.Icons.CreateDemolishIcon();
+            demolishIcon.AddToClassList("gw-demolish-icon");
+            _close.Add(demolishIcon);
+            UiBuilder.Text(_close, "BİNAYI YIK", "gw-f-oswald-700").style.color = UiColors.Warn;
+            _actions.Add(_close);
 
             // Bedel ve onay açılan penceredir; düğme malzeme eksikken de çalışır, eksik orada görünür.
             _upgrade = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openUpgrade(_selectedSlot));
             _upgrade.AddToClassList("gw-gold-button");
-            _upgrade.style.marginLeft = StatGap * 2f;
             UiBuilder.AddButtonIcon(_upgrade, session, UpgradeIcon);
-            Label upgradeLabel = UiBuilder.Text(_upgrade, "YÜKSELT", "gw-f-oswald-700");
+            Label upgradeLabel = UiBuilder.Text(_upgrade, "GELİŞTİR", "gw-f-oswald-700");
             upgradeLabel.style.color = UiColors.DarkText;
-            experienceRow.Add(_upgrade);
+            _actions.Add(_upgrade);
+        }
+
+        // Yazısız bar: ne gösterdiğini solundaki küçük simge anlatır.
+        private static VisualElement AddBar(VisualElement parent, VisualElement icon)
+        {
+            VisualElement group = UiBuilder.Passive(parent, "gw-xp-group");
+            group.Add(icon);
+            return UiBuilder.Passive(UiBuilder.Passive(group, "gw-xp-bar"), "gw-bar-fill");
         }
 
         public void Open(int city, int preferredSlot)
         {
             _city = city;
-            int first = _session.World.CitySlotStart[city];
-            _selectedSlot = preferredSlot >= 0 ? preferredSlot : first;
             Show();
 
-            WorldState world = _session.World;
             Title.text = NumberFormat.Upper(_session.Map.ProvinceNames[city]);
 
             _info.Show(city);
             BuildTiles();
+            _selectedSlot = preferredSlot >= 0 ? preferredSlot : _tileSlots[0];
             Refresh();
         }
 
         protected override void OnClosing()
         {
+            _readyPulse.Pause();
             _city = -1;
         }
 
@@ -197,8 +264,27 @@ namespace GeoWar.Game
             _survey.style.color = surveyDays > 0 ? UiColors.Gold : UiColors.Text;
 
             _slotCaption.text = "Slot " + FacilityCommands.UsedSlots(world, _city) + "/" + FacilityCommands.SlotCount(world, _city);
+            if (TilesAreStale())
+            {
+                BuildTiles();
+            }
+
             RefreshTiles();
             RefreshDetail();
+        }
+
+        // Yıkımı biten tesisin kutusu boş slota döner; kutular yalnızca o gün yeniden kurulur.
+        private bool TilesAreStale()
+        {
+            for (int i = 0; i < _tileSlots.Count; i++)
+            {
+                if (_session.World.FacilityBuilding[_tileSlots[i]] != _tileBuildings[i])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Şehir kodunun yerinde isyan veya taviz süresi yazar; tavizdeki şehrin vergisi sıfırdır.
@@ -235,7 +321,12 @@ namespace GeoWar.Game
             button.AddToClassList("gw-city-tax");
             parent.Add(button);
 
-            Label value = AddDataLine(button, "Vergi");
+            VisualElement line = UiBuilder.Passive(button, "gw-city-line");
+            VisualElement icon = _session.Icons.CreateMoneyIcon();
+            icon.AddToClassList("gw-city-tax-icon");
+            line.Add(icon);
+            UiBuilder.Text(line, "Vergi", "gw-stat-caption", "gw-city-tax-caption");
+            Label value = UiBuilder.Text(line, "", "gw-city-value", "gw-f-700");
             _taxIncome = UiBuilder.Text(button, "", "gw-city-income", "gw-f-600");
             _taxPending = UiBuilder.Text(button, "", "gw-stat-caption");
             return value;
@@ -253,7 +344,7 @@ namespace GeoWar.Game
             VisualElement row = UiBuilder.Passive(parent, "gw-empty-row");
             VisualElement text = UiBuilder.Passive(row, "gw-empty-text");
             UiBuilder.Text(text, "Boş slot", "gw-detail-name", "gw-f-oswald-700");
-            UiBuilder.Text(text, "Para ve malzeme harcayarak tesis kurabilirsin.", "gw-doc");
+            UiBuilder.Text(text, "Nakit ve malzeme harcayarak tesis kurabilirsin.", "gw-doc");
 
             MetalPanel build = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openBuilder(_city));
             build.AddToClassList("gw-gold-button");
@@ -265,18 +356,30 @@ namespace GeoWar.Game
 
         private void BuildTiles()
         {
-            _tiles.Clear();
+            foreach (VisualElement row in _tileRows)
+            {
+                row.Clear();
+            }
+
             _tileViews.Clear();
+            _tileReadyFrames.Clear();
             _tileLevels.Clear();
             _tileBuildings.Clear();
+            _tileEnergyFills.Clear();
+            _tileResearchFills.Clear();
 
             WorldState world = _session.World;
-            for (int slot = world.CitySlotStart[_city]; slot < world.CitySlotStart[_city + 1]; slot++)
+            SlotOrder.Collect(world, _city, _tileSlots);
+            int perRow = (_tileSlots.Count + TileRows - 1) / TileRows;
+            for (int i = 0; i < _tileSlots.Count; i++)
             {
-                int current = slot;
-                MetalPanel tile = new MetalPanel().WithClick(() => SelectSlot(current));
+                int slot = _tileSlots[i];
+                MetalPanel tile = new MetalPanel().WithClick(() => SelectSlot(slot));
                 tile.AddToClassList("gw-tile");
-                _tiles.Add(tile);
+                VisualElement cell = UiBuilder.Passive(_tileRows[i / perRow], "gw-tile-cell");
+                cell.Add(tile);
+                _tileResearchFills.Add(AddTileBar(cell));
+                _tileEnergyFills.Add(AddTileBar(cell));
 
                 int building = world.FacilityBuilding[slot];
                 bool isEmpty = building == WorldState.NoBuilding;
@@ -286,22 +389,54 @@ namespace GeoWar.Game
                 icon.AddToClassList("gw-tile-icon");
                 tile.Add(icon);
 
+                // Durdurulan tesiste soluk simgenin üstünde görünür.
+                VisualElement pauseMark = UiBuilder.Passive(tile, "gw-tile-pause");
+                var pauseIcon = new IconElement(_session.Icons.Get(PauseIcon), UiColors.Text, 0f, true);
+                pauseIcon.AddToClassList("gw-tile-pause-icon");
+                pauseMark.Add(pauseIcon);
+
+                VisualElement readyFrame = UiBuilder.Passive(tile, "gw-tile-ready");
+                UiBuilder.SetBorder(readyFrame, UiColors.FrameBlue);
+
                 Label level = UiBuilder.Text(tile, "", "gw-tile-level");
                 level.style.display = isEmpty ? DisplayStyle.None : DisplayStyle.Flex;
 
                 _tileViews.Add(tile);
+                _tileReadyFrames.Add(readyFrame);
                 _tileLevels.Add(level);
                 _tileBuildings.Add(building);
             }
         }
 
+        // Kutunun altındaki ince barlar: üstte AR-GE, altta enerji. Gizlenen bar yerini korur, kutular oynamaz.
+        private static VisualElement AddTileBar(VisualElement cell)
+        {
+            return UiBuilder.Passive(UiBuilder.Passive(cell, "gw-tile-bar"), "gw-bar-fill");
+        }
+
+        // İnşaattaki ve yıkılan tesisin barları boştur: enerji harcamaz, deneyim kazanmaz.
+        private void RefreshTileBars(int index, int slot)
+        {
+            bool isBuilt = _tileBuildings[index] != WorldState.NoBuilding && FacilityCommands.IsInService(_session.World, slot);
+            int energy = isBuilt && _text.UsesEnergy(slot) ? _text.EnergyPercent() : NoBar;
+            ShowTileBar(_tileEnergyFills[index], energy, UiColors.Energy);
+            ShowTileBar(_tileResearchFills[index], isBuilt ? _text.ResearchPercent(slot) : NoBar, _text.ResearchColor(slot));
+        }
+
+        private static void ShowTileBar(VisualElement fill, int percent, Color color)
+        {
+            fill.parent.style.visibility = percent == NoBar ? Visibility.Hidden : Visibility.Visible;
+            fill.style.width = Length.Percent(Mathf.Max(0, percent));
+            fill.style.backgroundColor = color;
+        }
+
         private void RefreshTiles()
         {
             WorldState world = _session.World;
-            int first = world.CitySlotStart[_city];
+            bool anyReady = false;
             for (int i = 0; i < _tileViews.Count; i++)
             {
-                int slot = first + i;
+                int slot = _tileSlots[i];
                 bool selected = slot == _selectedSlot;
                 bool isEmpty = _tileBuildings[i] == WorldState.NoBuilding;
 
@@ -309,11 +444,39 @@ namespace GeoWar.Game
                 Color border = selected ? TileSelectedBorder : isEmpty ? TileEmptyBorder : _text.Status(slot).Accent;
                 _tileViews[i].WithGradient(fill, fill);
                 UiBuilder.SetBorder(_tileViews[i], border);
+                _tileViews[i].EnableInClassList(TilePausedClass, world.FacilityPaused[slot]);
+
+                // Seçili kutuda seçim çerçevesi dışta kalır, mavi çerçeve onun içinde yanıp söner.
+                bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, slot);
+                _tileReadyFrames[i].style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
+                _tileReadyFrames[i].EnableInClassList(TileReadySelectedClass, selected);
+                anyReady |= isReady;
 
                 if (!isEmpty)
                 {
-                    _tileLevels[i].text = world.FacilityLevel[slot].ToString();
+                    _tileLevels[i].text = NumberFormat.Roman(world.FacilityLevel[slot]);
                 }
+
+                RefreshTileBars(i, slot);
+            }
+
+            if (anyReady)
+            {
+                _readyPulse.Resume();
+            }
+            else
+            {
+                _readyPulse.Pause();
+            }
+        }
+
+        // Atışın kendisi USS geçişidir; burada yalnızca yönü değişir.
+        private void PulseReady()
+        {
+            _readyDim = !_readyDim;
+            foreach (VisualElement frame in _tileReadyFrames)
+            {
+                frame.EnableInClassList(TileReadyDimClass, _readyDim);
             }
         }
 
@@ -333,9 +496,10 @@ namespace GeoWar.Game
         }
 
         // Üretim satırı yalnızca gösterdiği değerler değişince yeniden kurulur.
-        private void ShowFlow(int building, int recipe, int level, int deposit)
+        // Birden çok ürünü olan devlet tesisinde ürünün kendisi düğmedir, ürün seçme penceresini açar.
+        private void ShowFlow(int building, int recipe, int level, int deposit, bool hasProducts)
         {
-            var flow = (building, recipe, level, deposit);
+            var flow = (building, recipe, level, deposit, hasProducts);
             if (flow == _shownFlow)
             {
                 return;
@@ -349,7 +513,7 @@ namespace GeoWar.Game
             }
             else
             {
-                _flow.ShowRecipe(building, recipe, level, deposit);
+                _flow.ShowRecipe(building, recipe, level, deposit, hasProducts ? () => _openProduct(_selectedSlot) : (Action)null);
             }
         }
 
@@ -371,18 +535,36 @@ namespace GeoWar.Game
             UiBuilder.SetBorder(_detailCard, status.Accent);
             ShowDetailIcon(building);
             _detailName.text = _session.BuildingViews[building].Name;
-            _detailLevel.text = "Seviye " + level;
+            _detailLevel.text = "Seviye " + NumberFormat.Roman(level);
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
-            ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit);
+            ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit, _session.CanChooseProduct(_selectedSlot));
             _detailOwner.text = "· " + _text.Owner(_selectedSlot);
-            _experienceFill.style.width = Length.Percent(_text.ExperiencePercent(_selectedSlot));
+            _experienceFill.style.width = Length.Percent(_text.ResearchPercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;
+            RefreshEnergy();
             _status.text = status.Text;
             _status.style.color = status.TextColor;
 
-            _product.style.display = _session.CanChooseProduct(_selectedSlot) ? DisplayStyle.Flex : DisplayStyle.None;
+            _pause.style.display = _session.CanPause(_selectedSlot) ? DisplayStyle.Flex : DisplayStyle.None;
+            bool isPaused = world.FacilityPaused[_selectedSlot];
+            _pauseIcon.SetPath(_session.Icons.Get(isPaused ? ResumeIcon : PauseIcon));
+            _pauseIcon.SetColor(isPaused ? UiColors.Gold : UiColors.Text);
             bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, _selectedSlot);
             _upgrade.style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
+            bool canClose = _session.CanClose(_selectedSlot);
+            _close.style.display = canClose ? DisplayStyle.Flex : DisplayStyle.None;
+            _actions.style.display = isReady || canClose ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        // Enerji harcamayan tesiste bar görünmez: maden ve santral enerji eksiğinden yavaşlamaz.
+        private void RefreshEnergy()
+        {
+            bool usesEnergy = _text.UsesEnergy(_selectedSlot);
+            _energyBar.style.display = usesEnergy ? DisplayStyle.Flex : DisplayStyle.None;
+            if (usesEnergy)
+            {
+                _energyFill.style.width = Length.Percent(_text.EnergyPercent());
+            }
         }
 
         private void SelectSlot(int slot)
@@ -393,16 +575,19 @@ namespace GeoWar.Game
         }
     }
 
-    // Başka ülkenin iline dokununca açılan panel: bayrak, kısa bilgi ve rezervler. İlişki ve savaş bayraktan açılan ülke panelindedir.
+    // Başka ülkenin iline yakından dokununca açılan panel: bayrak, kısa bilgi, rezervler ve ülke şeridi. Savaş, barış ve ittifak şeritten açılan ülke panelindedir.
     public sealed class ForeignPanelView : WindowBase
     {
         private const int NoProvince = -1;
 
         // Bundan uzun şehir adı bayrak ve kapatma düğmesinin arasına küçük yazıyla sığar.
         private const int LongNameLength = 26;
+        private const float StrokeArrow = 2.4f;
 
         private readonly GameSession _session;
         private readonly CityInfoParts _info;
+        private readonly Label _country;
+        private readonly VisualElement _relation;
 
         private int _province = NoProvince;
 
@@ -418,6 +603,16 @@ namespace GeoWar.Game
 
             VisualElement resources = UiBuilder.Passive(Root, "gw-resources");
             _info.AddDeposits(resources);
+
+            MetalPanel strip = UiBuilder.MetalButton().WithClick(openCountry);
+            strip.AddToClassList("gw-country-strip");
+            Root.Add(strip);
+            _country = UiBuilder.Text(strip, "", "gw-country-strip-name", "gw-f-oswald-600");
+            _relation = UiBuilder.Passive(strip, "gw-status-chip");
+            UiBuilder.Text(strip, "Ülkeyi aç", "gw-country-strip-action", "gw-f-600");
+            var arrow = new IconElement(session.Icons.Get("back"), UiColors.Gold, StrokeArrow);
+            arrow.AddToClassList("gw-country-strip-arrow");
+            strip.Add(arrow);
         }
 
         public void Open(int province)
@@ -426,6 +621,7 @@ namespace GeoWar.Game
             Show();
             Title.text = NumberFormat.Upper(_session.Map.ProvinceNames[province]);
             Title.EnableInClassList("gw-tag-long", Title.text.Length > LongNameLength);
+            _country.text = NumberFormat.Upper(_session.CountryTitle(_session.ProvinceOwner[province]));
             ShowRelation();
             _info.Show(province);
         }
@@ -435,8 +631,7 @@ namespace GeoWar.Game
         {
             if (IsOpen)
             {
-                int country = _session.ProvinceOwner[_province];
-                SetSubtitle(_session.CountryTitle(country) + " · " + CountryPanelView.RelationName(_session.Relations[country]));
+                CountryPanelView.FillStatus(_relation, _session, _session.Relations[_session.ProvinceOwner[_province]]);
             }
         }
 

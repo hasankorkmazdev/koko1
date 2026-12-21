@@ -227,7 +227,7 @@ namespace GeoWar.Game
                 _cameraController.Center.y,
                 _cameraController.Zoom,
                 _ui.SelectedProvince == MapHitTest.NotFound ? "-" : _session.Map.ProvinceNames[_ui.SelectedProvince],
-                _session.AlarmProvinceCount));
+                _session.StoppedFacilityCount));
 
             _logTime = 0f;
             _logFrames = 0;

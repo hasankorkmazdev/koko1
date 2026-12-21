@@ -18,6 +18,8 @@ namespace GeoWar.Game
         public string SatisfactionHighIcon;
         public string SatisfactionLowIcon;
         public string SurveyIcon;
+        public string ResearchIcon;
+        public string DemolishIcon;
         public string ScaleStandIcon;
         public string ScaleBeamIcon;
         public string ScalePanIcon;
@@ -71,6 +73,9 @@ namespace GeoWar.Game
     public sealed class ResourceGroupData
     {
         public string Name;
+
+        // Stok ekranında Kaynak yerine Savunma sekmesinde durur.
+        public bool IsMilitary;
         public string IconFolder;
         public List<string> Keys;
     }

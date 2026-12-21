@@ -75,7 +75,7 @@ namespace GeoWar.Game
                 + (FullPercent - balance.ConcessionProductionPermille / PercentDivisor) + " düşük.";
             _aid = AddOption("Yardım paketi", () => Answer(RebellionResponse.Aid));
 
-            Option military = AddOption("Askeri bastırma", UiBuilder.NoAction);
+            Option military = AddOption("Savunma ile bastırma", UiBuilder.NoAction);
             military.Description.text = "Daha sonra eklenecek.";
             ShowEnabled(military, false);
         }

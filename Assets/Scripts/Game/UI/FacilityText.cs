@@ -43,6 +43,12 @@ namespace GeoWar.Game
             return definition.OutputResource[definition.OutputStart[recipe]];
         }
 
+        public string ProductName(int recipe)
+        {
+            int resource = ProductResource(recipe);
+            return recipe == WorldState.NoRecipe ? "" : resource == NoResource ? "Enerji" : _session.ResourceViews[resource].Name;
+        }
+
         // Ürün bir kaynaksa adı yazılmaz; ekranda simgesiyle yanına konur.
         public string RateAmount(int building, int recipe, int level)
         {
@@ -111,12 +117,62 @@ namespace GeoWar.Game
             return need > 0 ? (int)(world.FacilityExperience[slot] * FullPercent / need) : FullPercent;
         }
 
+        // AR-GE barı: yükseltme sürerken geçen süreyi, öncesinde yükseltmeye ne kadar kaldığını gösterir.
+        public int ResearchPercent(int slot)
+        {
+            WorldState world = _session.World;
+            int left = world.FacilityUpgradeDays[slot];
+            if (left <= 0)
+            {
+                return ExperiencePercent(slot);
+            }
+
+            int total = OrderCosts.UpgradeDays(_session.Definition, world, world.FacilityCity[slot], world.FacilityBuilding[slot], world.FacilityLevel[slot]);
+            return Mathf.Clamp((total - left) * FullPercent / total, 0, FullPercent);
+        }
+
+        // Alarm veya durdurma bu barın rengini değiştirmez; onları kutunun çerçevesi gösterir.
+        public Color ResearchColor(int slot)
+        {
+            if (_session.World.FacilityUpgradeDays[slot] > 0)
+            {
+                return Steel;
+            }
+
+            return FacilityCommands.IsReadyToUpgrade(_session.Definition, _session.World, slot) ? UiColors.FrameBlue : WorkingBar;
+        }
+
+        // Enerji harcayan tesis yalnızca fabrikadır: maden enerji kullanmaz, santral üretir.
+        public bool UsesEnergy(int slot)
+        {
+            int recipe = _session.World.FacilityRecipe[slot];
+            return recipe != WorldState.NoRecipe && _session.Definition.Kinds[recipe] == RecipeKind.Factory;
+        }
+
+        // Enerji tesis başına dağıtılmaz: fabrikaların tümü, talebin karşılanan oranı kadar hızlı çalışır.
+        public int EnergyPercent()
+        {
+            return _session.World.EnergyFactoryPermille[_session.Player] * FullPercent / EconomyDefinition.Permille;
+        }
+
         public FacilityStatus Status(int slot)
         {
             WorldState world = _session.World;
+            if (world.FacilityDemolishDays[slot] > 0)
+            {
+                return new FacilityStatus { Text = "Yıkım: " + world.FacilityDemolishDays[slot] + " gün", TextColor = UiColors.Warn, BarColor = BuildingBar, Accent = UiColors.DangerTop };
+            }
+
             if (world.FacilityBuildDays[slot] > 0)
             {
                 return new FacilityStatus { Text = "İnşaat: " + world.FacilityBuildDays[slot] + " gün", TextColor = Steel, BarColor = BuildingBar, Accent = Steel };
+            }
+
+            if (world.FacilityPaused[slot])
+            {
+                // Oyuncunun kararıdır; girdisizlikten duran tesisin alarmıyla karışmasın diye ayrı yazılır ve uyarı rengi almaz.
+                string upgrade = world.FacilityUpgradeDays[slot] > 0 ? " · AR-GE: " + world.FacilityUpgradeDays[slot] + " gün" : "";
+                return new FacilityStatus { Text = "Durduruldu" + upgrade, TextColor = UiColors.Gold, BarColor = Muted, Accent = BuildingBar };
             }
 
             if (world.FacilityUpgradeDays[slot] > 0)
@@ -131,35 +187,17 @@ namespace GeoWar.Game
 
             if (world.FacilityAlarm[slot] == WorldState.AlarmActive)
             {
-                return new FacilityStatus { Text = "Alarm: " + MissingInput(slot) + " yok", TextColor = UiColors.Warn, BarColor = UiColors.Warn, Accent = UiColors.Alarm };
+                string missing = _session.ResourceViews[world.FacilityMissing[slot]].Name;
+                return new FacilityStatus { Text = "Alarm: " + NumberFormat.Lower(missing) + " yok", TextColor = UiColors.Warn, BarColor = UiColors.Warn, Accent = UiColors.Alarm };
             }
 
             if (FacilityCommands.IsReadyToUpgrade(_session.Definition, world, slot))
             {
-                return new FacilityStatus { Text = "Hazır", TextColor = UiColors.Gold, BarColor = UiColors.Gold, Accent = UiColors.Gold };
+                // Hazır kutunun mavi çerçevesi yanıp söner; onu şehir paneli çizer, altındaki çerçeve sade kalır.
+                return new FacilityStatus { Text = "Hazır", TextColor = UiColors.FrameBlue, BarColor = UiColors.FrameBlue, Accent = BuildingBar };
             }
 
             return new FacilityStatus { Text = "Çalışıyor", TextColor = Muted, BarColor = WorkingBar, Accent = BuildingBar };
-        }
-
-        // Alarmdaki tesisin eksik girdisini bulur.
-        private string MissingInput(int slot)
-        {
-            EconomyDefinition definition = _session.Definition;
-            WorldState world = _session.World;
-            int recipe = world.FacilityRecipe[slot];
-            int stockBase = _session.Player * world.ResourceCount;
-            for (int input = definition.InputStart[recipe]; input < definition.InputStart[recipe + 1]; input++)
-            {
-                int resource = definition.InputResource[input];
-                if (world.Stock[stockBase + resource] < definition.InputMilliPerDay[input])
-                {
-                    return NumberFormat.Lower(_session.ResourceViews[resource].Name);
-                }
-            }
-
-            int upkeep = world.FacilityMachineDays[slot] <= 0 ? definition.Machine : definition.Spare;
-            return NumberFormat.Lower(_session.ResourceViews[upkeep].Name);
         }
     }
 }

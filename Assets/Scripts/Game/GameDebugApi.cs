@@ -35,8 +35,8 @@ namespace GeoWar.Game
             json.Add("money", session.PlayerMoney());
             json.Add("satisfaction", session.PlayerSatisfactionPercent());
             json.Add("energy", session.PlayerEnergyPercent());
-            json.Add("alarmProvinces", session.AlarmProvinceCount);
-            json.Add("readyProvinces", session.ReadyProvinceCount);
+            json.Add("stoppedFacilities", session.StoppedFacilityCount);
+            json.Add("readyFacilities", session.ReadyFacilityCount);
             json.Add("builtFacilities", session.World.CountBuiltFacilities());
             json.Add("selected", selected == MapHitTest.NotFound ? "" : session.Map.ProvinceNames[selected]);
             json.Add("builderOpen", ui.IsBuilderOpen);

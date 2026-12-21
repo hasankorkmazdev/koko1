@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GeoWar.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,12 @@ namespace GeoWar.Game
         private const int CardsPerRow = 3;
         private const float CardGap = 3f;
         private const float StrokeCard = 2f;
+
+        // Kalan süre bu günden itibaren ay, sonrakinden itibaren yıl olarak yazılır.
+        private const long MonthsFromDays = 60;
+        private const long YearsFromDays = 730;
+        private const long DaysPerMonth = 30;
+        private const long DaysPerYear = 365;
 
         private static readonly Color CardFill = UiColors.Hex("#14130C");
         private static readonly Color CardFillSelected = UiColors.Hex("#3D3B2A");
@@ -34,13 +41,14 @@ namespace GeoWar.Game
 
         private readonly ResourceStats _stats;
         private readonly Label _outlook;
+        private readonly ResourceAdviceParts _advice;
         private readonly ResourceDetailView _detail;
         private readonly List<Card> _cards = new List<Card>();
 
         private int _cell = -1;
         private int _focus = -1;
 
-        public ResourceWindowView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed, Action barChanged)
+        public ResourceWindowView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed, Action barChanged, Action<int, Advice> act)
             : base(frame, session, WindowKind.Popup, "", "gw-resource-window")
         {
             _session = session;
@@ -54,6 +62,7 @@ namespace GeoWar.Game
             _stats = new ResourceStats(content, session);
 
             _outlook = UiBuilder.Text(content, "", "gw-resource-outlook", "gw-f-courier-700");
+            _advice = new ResourceAdviceParts(content, session, act);
 
             UiBuilder.Text(content, "Tüm kaynaklar", "gw-resource-all", "gw-f-oswald-700");
             UiBuilder.Text(content, "Karta dokununca detayı açılır. Raptiye, kaynağı açtığın kutuya taşır.", "gw-resource-hint");
@@ -175,21 +184,33 @@ namespace GeoWar.Game
             ShowResourceTitle(_focus);
             _stats.Refresh(_focus);
 
-            long net = _session.PlayerProducedMilli(_focus) - _session.PlayerConsumedMilli(_focus);
-            _outlook.style.color = ResourceStats.NetColor(net);
-            _outlook.text = Outlook(_session.PlayerStockMilli(_focus), net);
+            RefreshOutlook();
+            _advice.Refresh(_focus);
         }
 
-        private static string Outlook(long stock, long net)
+        // Yalnızca azalan stokta görünür; artışı üstteki net kutusu zaten yazar.
+        // Uyarı süresinden önce bitecekse turuncudur; yıllarca yetecek stok uyarı değildir.
+        private void RefreshOutlook()
         {
-            if (net > 0)
+            long net = _session.PlayerProducedMilli(_focus) - _session.PlayerConsumedMilli(_focus);
+            _outlook.style.display = net < 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (net < 0)
             {
-                return "Stok günde " + NumberFormat.Amount(net) + " artıyor.";
+                long days = _session.PlayerStockMilli(_focus) / -net;
+                _outlook.style.color = days < _session.Ui.BarWarningDays ? UiColors.Warn : UiColors.Text;
+                _outlook.text = days == 0 ? "Bu hızla stok bugün biter." : "Bu hızla stok " + Within(days) + " biter.";
+            }
+        }
+
+        // "12 günde", "5 ayda", "3 yılda".
+        private static string Within(long days)
+        {
+            if (days < MonthsFromDays)
+            {
+                return days + " günde";
             }
 
-            return net < 0
-                ? "Bu hızla stok " + NumberFormat.Compact(stock / -net) + " günde biter."
-                : "Stok sabit kalıyor.";
+            return days < YearsFromDays ? days / DaysPerMonth + " ayda" : NumberFormat.Compact(days / DaysPerYear) + " yılda";
         }
 
         // Günde ne kadar arttığı veya azaldığı: fazlaysa yeşil, açıksa turuncu, değişmiyorsa yazılmaz.

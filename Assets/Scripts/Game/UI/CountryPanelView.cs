@@ -127,7 +127,7 @@ namespace GeoWar.Game
             Title.text = NumberFormat.Upper(_session.CountryTitle(country));
             SetSubtitle("Başkent: " + _session.CapitalName(country) + " · " + CountryReport.CityCount(world, country) + " şehir");
 
-            BuildStatus(relation);
+            FillStatus(_status, _session, relation);
             ShowScore(country, isOwn);
 
             CountryReport.CollectEnemies(world, country, _countries);
@@ -200,9 +200,10 @@ namespace GeoWar.Game
             _scoreFill.style.backgroundColor = color;
         }
 
-        private void BuildStatus(CountryRelation relation)
+        // İlişkinin renkli kutucuğu; yabancı şehir panelindeki ülke şeridi de bunu kullanır.
+        public static void FillStatus(VisualElement chip, GameSession session, CountryRelation relation)
         {
-            _status.Clear();
+            chip.Clear();
             Color fill = relation == CountryRelation.Own ? UiColors.OwnChip
                 : relation == CountryRelation.Ally ? AllyChip
                 : relation == CountryRelation.War ? WarChip
@@ -212,15 +213,15 @@ namespace GeoWar.Game
                 : Color.white;
             string iconKey = relation == CountryRelation.Ally ? "shield" : relation == CountryRelation.War ? "swords" : null;
 
-            _status.style.backgroundColor = fill;
+            chip.style.backgroundColor = fill;
             if (iconKey != null)
             {
-                var icon = new IconElement(_session.Icons.Get(iconKey), text, StrokeChip);
+                var icon = new IconElement(session.Icons.Get(iconKey), text, StrokeChip);
                 icon.AddToClassList("gw-status-chip-icon");
-                _status.Add(icon);
+                chip.Add(icon);
             }
 
-            Label name = UiBuilder.Text(_status, RelationName(relation), "gw-f-700");
+            Label name = UiBuilder.Text(chip, RelationName(relation), "gw-f-700");
             name.style.color = text;
         }
 

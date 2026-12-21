@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using GeoWar.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,8 +10,8 @@ namespace GeoWar.Game
     {
         private const string ListSeparator = ", ";
         private const string NoteSeparator = " · ";
-        private const string InputSeparator = " + ";
         private const int NoResource = -1;
+        private const int FirstLevel = 1;
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
 
@@ -25,10 +24,12 @@ namespace GeoWar.Game
         }
 
         private readonly GameSession _session;
+        private readonly FacilityText _text;
         private readonly ScrollView _scroll;
         private readonly ResourceStats _stats;
         private readonly Label _price;
-        private readonly Label _makes;
+        private readonly ResourceAdviceParts _advice;
+        private readonly VisualElement _makes;
         private readonly Label _uses;
         private readonly Label _citiesTitle;
         private readonly Label _noCities;
@@ -39,19 +40,21 @@ namespace GeoWar.Game
 
         private int _resource = NoResource;
 
-        public ResourceDetailView(VisualElement frame, GameSession session)
+        public ResourceDetailView(VisualElement frame, GameSession session, System.Action<int, Advice> act)
             : base(frame, session, WindowKind.Popup, "", "gw-info")
         {
             _session = session;
+            _text = new FacilityText(session);
 
             _scroll = UiBuilder.VerticalScroll(Root, "gw-resource-scroll");
             VisualElement content = _scroll.contentContainer;
 
             _stats = new ResourceStats(content, session);
             _price = UiBuilder.Text(content, "", "gw-resource-outlook", "gw-f-courier-700");
+            _advice = new ResourceAdviceParts(content, session, act);
 
             UiBuilder.Text(content, "Nasıl üretilir", "gw-resource-group", "gw-f-oswald-600");
-            _makes = UiBuilder.Text(content, "", "gw-info-text");
+            _makes = UiBuilder.Passive(content, "gw-info-makes");
 
             UiBuilder.Text(content, "Nerede kullanılır", "gw-resource-group", "gw-f-oswald-600");
             _uses = UiBuilder.Text(content, "", "gw-info-text");
@@ -69,7 +72,7 @@ namespace GeoWar.Game
 
             ShowResourceTitle(resource);
 
-            _makes.text = MakesText();
+            BuildMakers();
             RefreshUses();
             Refresh();
             Debug.Log("GeoWarUi resource detail=" + _session.Definition.ResourceKeys[resource]);
@@ -86,61 +89,28 @@ namespace GeoWar.Game
             _stats.Refresh(_resource);
             _price.text = "Piyasa fiyatı " + NumberFormat.Amount(_session.World.PriceMilli[_resource])
                 + NoteSeparator + "Taban " + NumberFormat.Amount(_session.Definition.BasePriceMilli[_resource]);
+            _advice.Refresh(_resource);
             RefreshCities();
         }
 
-        private string MakesText()
+        // Kaynağı üreten her reçete: üstte tesisin adı, altında üretim satırı. Miktarlar seviye 1 ve normal yatak içindir.
+        private void BuildMakers()
         {
+            _makes.Clear();
             EconomyDefinition definition = _session.Definition;
             ProductionReport.CollectMakers(definition, _resource, _recipes);
             if (_recipes.Count == 0)
             {
-                return "Üretilmiyor, pazardan alınır.";
-            }
-
-            var text = new StringBuilder();
-            for (int i = 0; i < _recipes.Count; i++)
-            {
-                if (i > 0)
-                {
-                    text.Append('\n');
-                }
-
-                AppendRecipe(text, _recipes[i]);
-            }
-
-            return text.ToString();
-        }
-
-        // "Çelik fabrikası: günde 300 demir + 200 kömür + 100 krom → 300 çelik" veya "Altın madeni: günde 20 altın".
-        private void AppendRecipe(StringBuilder text, int recipe)
-        {
-            EconomyDefinition definition = _session.Definition;
-            text.Append(_session.BuildingViews[definition.RecipeBuilding[recipe]].Name).Append(": günde ");
-
-            int output = ProductionReport.FindOutput(definition, recipe, _resource);
-            string made = NumberFormat.Daily(definition.OutputMilliPerDay[output]) + " " + NumberFormat.Lower(_session.ResourceViews[_resource].Name);
-            int inputStart = definition.InputStart[recipe];
-            int inputEnd = definition.InputStart[recipe + 1];
-
-            if (inputStart == inputEnd)
-            {
-                text.Append(made);
+                UiBuilder.Text(_makes, "Üretilmiyor, pazardan alınır.", "gw-info-text");
                 return;
             }
 
-            for (int input = inputStart; input < inputEnd; input++)
+            foreach (int recipe in _recipes)
             {
-                if (input > inputStart)
-                {
-                    text.Append(InputSeparator);
-                }
-
-                text.Append(NumberFormat.Daily(definition.InputMilliPerDay[input])).Append(' ');
-                text.Append(NumberFormat.Lower(_session.ResourceViews[definition.InputResource[input]].Name));
+                int building = definition.RecipeBuilding[recipe];
+                UiBuilder.Text(_makes, _session.BuildingViews[building].Name, "gw-info-text", "gw-muted");
+                new RecipeLine(_makes, _session, _text).ShowRecipe(building, recipe, FirstLevel, EconomyDefinition.Permille);
             }
-
-            text.Append(" → ").Append(made);
         }
 
         private void RefreshUses()
@@ -245,6 +215,11 @@ namespace GeoWar.Game
             if (production.Building > 0)
             {
                 parts.Add(production.Building + " inşaatta");
+            }
+
+            if (production.Demolishing > 0)
+            {
+                parts.Add(production.Demolishing + " yıkılıyor");
             }
 
             return string.Join(NoteSeparator, parts);

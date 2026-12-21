@@ -38,7 +38,6 @@ namespace GeoWar.Game
         public readonly int[] ProvinceOwner;
         public readonly LabelSpan[] CitySpans;
         public readonly bool[] ProvinceAlarm;
-        public readonly bool[] ProvinceReady;
         public readonly bool[] ProvinceRebellion;
 
         // Oyuncunun şehirlerinin huzursuzluk düzeyi; harita bu düzeye göre karartır. Başka ülkelerin ilinde sıfırdır.
@@ -63,14 +62,9 @@ namespace GeoWar.Game
         private bool _ownersChanged;
 
         public long MoneyChangePerDay { get; private set; }
-        public int AlarmProvinceCount { get; private set; }
-        public int ReadyProvinceCount { get; private set; }
-
-        // Şirket teklifi mekaniği henüz yok.
-        public int OfferCount
-        {
-            get { return 0; }
-        }
+        // Fabrikalar düğmesinin üstündeki sayılar: girdisi eksik duran ve geliştirmeye hazır tesisler.
+        public int StoppedFacilityCount { get; private set; }
+        public int ReadyFacilityCount { get; private set; }
 
         public int Speed
         {
@@ -95,7 +89,6 @@ namespace GeoWar.Game
             ProvinceOwner = StartingOwners(map);
             CitySpans = BuildCitySpans(map);
             ProvinceAlarm = new bool[map.ProvinceCount];
-            ProvinceReady = new bool[map.ProvinceCount];
             ProvinceRebellion = new bool[map.ProvinceCount];
             ProvinceUnrest = new int[map.ProvinceCount];
             BuildingViews = MapBuildingViews(definition, ui);
@@ -378,9 +371,38 @@ namespace GeoWar.Game
             return changed;
         }
 
-        public bool Upgrade(int slot)
+        public bool CanPause(int slot)
         {
-            bool started = IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.TryUpgrade(Definition, World, Player, slot);
+            return IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.CanPause(World, slot);
+        }
+
+        public bool SetPaused(int slot, bool paused)
+        {
+            bool changed = CanPause(slot) && FacilityCommands.TrySetPaused(World, slot, paused);
+            RefreshDerived();
+            return changed;
+        }
+
+        public bool CanClose(int slot)
+        {
+            return IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.CanClose(World, slot);
+        }
+
+        public bool CloseFacility(int slot)
+        {
+            bool closed = CanClose(slot) && FacilityCommands.TryClose(Definition, World, slot);
+            RefreshDerived();
+            return closed;
+        }
+
+        public bool Upgrade(List<int> slots)
+        {
+            bool started = false;
+            foreach (int slot in slots)
+            {
+                started |= IsOwnProvince(World.FacilityCity[slot]) && FacilityCommands.TryUpgrade(Definition, World, Player, slot);
+            }
+
             RefreshDerived();
             return started;
         }
@@ -743,7 +765,6 @@ namespace GeoWar.Game
         private void RefreshDerived()
         {
             Array.Clear(ProvinceAlarm, 0, ProvinceAlarm.Length);
-            Array.Clear(ProvinceReady, 0, ProvinceReady.Length);
             Array.Clear(ProvinceRebellion, 0, ProvinceRebellion.Length);
             Rebellions.CollectCities(World, Player, RebellionCities);
             foreach (int city in RebellionCities)
@@ -759,28 +780,20 @@ namespace GeoWar.Game
                 ProvinceUnrest[city] = UnrestLevel.Of(Definition.Balance, World, city);
             }
 
-            int alarms = 0;
-            int ready = 0;
+            StoppedFacilityCount = 0;
+            ReadyFacilityCount = 0;
             int end = World.CountryFacilityStart[Player + 1];
             for (int i = World.CountryFacilityStart[Player]; i < end; i++)
             {
                 int slot = World.CountrySlots[i];
-                int city = World.FacilityCity[slot];
-                if (World.FacilityAlarm[slot] == WorldState.AlarmActive && !ProvinceAlarm[city])
+                if (World.FacilityAlarm[slot] == WorldState.AlarmActive)
                 {
-                    ProvinceAlarm[city] = true;
-                    alarms++;
+                    ProvinceAlarm[World.FacilityCity[slot]] = true;
+                    StoppedFacilityCount++;
                 }
 
-                if (!ProvinceReady[city] && FacilityCommands.IsReadyToUpgrade(Definition, World, slot))
-                {
-                    ProvinceReady[city] = true;
-                    ready++;
-                }
+                ReadyFacilityCount += FacilityCommands.IsReadyToUpgrade(Definition, World, slot) ? 1 : 0;
             }
-
-            AlarmProvinceCount = alarms;
-            ReadyProvinceCount = ready;
         }
 
         // Ülke adları, başkentler ve yol ücretinin dayandığı başkentler arası mesafe veri dosyasından gelir.

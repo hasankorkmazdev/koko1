@@ -6,11 +6,11 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Stok ekranı: ülkenin genel stoğu, günlük değişimi ve stoğun kaç gün yeteceği. Satıra dokununca bilgi penceresi açılır.
+    // Stok ekranı: ülkenin genel stoğu, günlük değişimi ve stoğun kaç gün yeteceği. Kaynaklar ve askeri ürünler ayrı sekmededir. Satıra dokununca bilgi penceresi açılır.
     public sealed class StockView : WindowBase
     {
-        private const int TabAll = 0;
-        private const int TabShrinking = 1;
+        private const int TabResources = 0;
+        private const int TabMilitary = 1;
         private const float TabGap = 3f;
         private const int ColumnStock = 0;
         private const int ColumnNet = 1;
@@ -18,21 +18,18 @@ namespace GeoWar.Game
         private const string NoEnd = "—";
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
-        private static readonly string[] TabNames = { "Tümü", "Azalan" };
+        private static readonly string[] TabNames = { "Kaynak", "Savunma" };
 
         private readonly GameSession _session;
         private readonly ResourceDetailView _detail;
         private readonly Action _closed;
         private readonly MetalPanel[] _tabs = new MetalPanel[TabNames.Length];
         private readonly Label[] _tabLabels = new Label[TabNames.Length];
-        private readonly ScrollView _allScroll;
-        private readonly ScrollView _shrinkingScroll;
-        private readonly Label _noneShrinking;
-        private readonly List<ResourceRow> _allRows = new List<ResourceRow>();
-        private readonly List<ResourceRow> _shrinkingRows = new List<ResourceRow>();
+        private readonly ScrollView[] _pages = new ScrollView[TabNames.Length];
+        private readonly List<ResourceRow>[] _rows = new List<ResourceRow>[TabNames.Length];
         private readonly List<int> _shrinking = new List<int>();
 
-        private int _tab = TabAll;
+        private int _tab = TabResources;
 
         public StockView(VisualElement frame, GameSession session, ResourceDetailView detail, Action closed)
             : base(frame, session, WindowKind.Screen, "GENEL STOK")
@@ -54,22 +51,26 @@ namespace GeoWar.Game
                 _tabLabels[i] = UiBuilder.Text(tab, TabNames[i], "gw-f-700");
             }
 
-            ResourceRow.AddHeader(Root, "Kaynak", "Stok", "Net/gün", "Yeter");
+            ResourceRow.AddHeader(Root, "Ürün", "Stok", "Net/gün", "Yeter");
 
-            _allScroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
-            foreach (ResourceGroupData group in session.Ui.ResourceGroups)
+            for (int i = 0; i < TabNames.Length; i++)
             {
-                UiBuilder.Text(_allScroll.contentContainer, group.Name, "gw-resource-group", "gw-f-oswald-600");
-                foreach (string key in group.Keys)
-                {
-                    var row = new ResourceRow(_allScroll.contentContainer, session, OpenDetail);
-                    row.SetResource(session.Definition.ResourceIndex(key));
-                    _allRows.Add(row);
-                }
+                _pages[i] = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
+                _rows[i] = new List<ResourceRow>();
             }
 
-            _shrinkingScroll = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
-            _noneShrinking = UiBuilder.Text(_shrinkingScroll.contentContainer, "Azalan kaynak yok.", "gw-info-text", "gw-muted");
+            foreach (ResourceGroupData group in session.Ui.ResourceGroups)
+            {
+                int tab = group.IsMilitary ? TabMilitary : TabResources;
+                VisualElement page = _pages[tab].contentContainer;
+                UiBuilder.Text(page, group.Name, "gw-resource-group", "gw-f-oswald-600");
+                foreach (string key in group.Keys)
+                {
+                    var row = new ResourceRow(page, session, OpenDetail);
+                    row.SetResource(session.Definition.ResourceIndex(key));
+                    _rows[tab].Add(row);
+                }
+            }
         }
 
         public void Open()
@@ -96,21 +97,12 @@ namespace GeoWar.Game
             for (int i = 0; i < _tabs.Length; i++)
             {
                 UiBuilder.StyleChoice(_tabs[i], _tabLabels[i], i == _tab);
+                _pages[i].style.display = i == _tab ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
-            _allScroll.style.display = _tab == TabAll ? DisplayStyle.Flex : DisplayStyle.None;
-            _shrinkingScroll.style.display = _tab == TabShrinking ? DisplayStyle.Flex : DisplayStyle.None;
-
-            if (_tab == TabAll)
+            foreach (ResourceRow row in _rows[_tab])
             {
-                foreach (ResourceRow row in _allRows)
-                {
-                    FillRow(row);
-                }
-            }
-            else
-            {
-                RefreshShrinking();
+                FillRow(row);
             }
         }
 
@@ -123,27 +115,6 @@ namespace GeoWar.Game
         private void OpenDetail(int resource)
         {
             _detail.Open(resource);
-        }
-
-        private void RefreshShrinking()
-        {
-            _noneShrinking.style.display = _shrinking.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
-
-            while (_shrinkingRows.Count < _shrinking.Count)
-            {
-                _shrinkingRows.Add(new ResourceRow(_shrinkingScroll.contentContainer, _session, OpenDetail));
-            }
-
-            for (int i = 0; i < _shrinkingRows.Count; i++)
-            {
-                bool used = i < _shrinking.Count;
-                _shrinkingRows[i].SetVisible(used);
-                if (used)
-                {
-                    _shrinkingRows[i].SetResource(_shrinking[i]);
-                    FillRow(_shrinkingRows[i]);
-                }
-            }
         }
 
         private void FillRow(ResourceRow row)

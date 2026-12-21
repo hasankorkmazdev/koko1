@@ -87,14 +87,14 @@ namespace GeoWar.Game
 
             _question.text = block == SurveyBlock.CityFull
                 ? "Bu şehirdeki bütün kaynaklar zaten bulundu."
-                : NumberFormat.Amount(cost) + " para harcanacak, kaynak çıkmayabilir. Aramak istediğine emin misin?";
+                : NumberFormat.Amount(cost) + " nakit harcanacak, kaynak çıkmayabilir. Aramak istediğine emin misin?";
             _treasury.text = NumberFormat.Amount(money) + (canStart ? ChangeArrow + NumberFormat.Amount(money - cost) : "");
             _treasury.style.color = block == SurveyBlock.NoMoney ? UiColors.Warn : UiColors.Text;
             _days.text = OrderCosts.SurveyDays(_session.Definition, _session.World, _city) + " gün";
 
             UiBuilder.ApplyGold(_confirm, canStart);
             _confirmLabel.style.color = canStart ? UiColors.DarkText : Muted;
-            _confirmLabel.text = block == SurveyBlock.NoMoney ? "PARA YETMİYOR" : "ARA";
+            _confirmLabel.text = block == SurveyBlock.NoMoney ? "NAKİT YETMİYOR" : "ARA";
         }
 
         private static Label AddRow(VisualElement parent, string caption)

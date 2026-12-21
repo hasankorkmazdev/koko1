@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Şehir panelindeki ÜRÜN düğmesinden açılan küçük pencere: çok ürünlü fabrikanın ne üreteceği buradan seçilir.
+    // Şehir panelinde üretilen ürüne dokununca açılan küçük pencere: çok ürünlü fabrikanın ne üreteceği buradan seçilir.
     // Satıra dokununca ürün hemen değişir ve pencere kapanır.
     public sealed class ProductView : WindowBase
     {
@@ -91,7 +91,7 @@ namespace GeoWar.Game
 
             VisualElement text = UiBuilder.Passive(row, "gw-product-row-text");
             UiBuilder.Text(text, view.Name, "gw-product-row-name", "gw-f-700");
-            UiBuilder.Text(text, _text.InputAmounts(recipe, level), "gw-doc");
+            new RecipeLine(text, _session, _text).ShowRecipe(building, recipe, level, EconomyDefinition.Permille);
 
             Label rate = UiBuilder.Text(row, _text.RateAmount(building, recipe, level), "gw-product-row-rate", "gw-f-700");
             rate.style.color = isCurrent ? UiColors.Gold : UiColors.Text;
