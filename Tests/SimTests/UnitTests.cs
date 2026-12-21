@@ -47,6 +47,8 @@ namespace GeoWar.Tests
             DataIsComplete(data);
         }
 
+        private const string OtherColor = "#5F8FB0";
+
         private static void PlacesFollowTheUnits()
         {
             WorldState world = NewWorld();
@@ -54,6 +56,7 @@ namespace GeoWar.Tests
 
             UnitTemplate second = Template("Dağ", 1, 0);
             second.Icon = "beret";
+            second.Color = OtherColor;
             UnitTemplateCommands.TryAdd(_military, world, Player, second);
             Raise(world, Armored, SmallCity, 1);
             Raise(world, Armored, Capital, 1);
@@ -65,6 +68,7 @@ namespace GeoWar.Tests
 
             Raise(world, 2, Capital, 1);
             _check("birlik: kutuda sayısı en çok olan şemanın simgesi görünür", UnitPlaces.Of(world, Player)[1].Icon == "beret" && UnitPlaces.Of(world, Player)[1].Count == 3);
+            _check("birlik: kutunun rengi de o şemanındır", UnitPlaces.Of(world, Player)[1].Color == OtherColor && UnitPlaces.Of(world, Player)[0].Color != OtherColor);
             _check("birlik: başka ülkenin birliği karışmaz", UnitPlaces.Of(world, Other).Count == 0);
         }
 
@@ -182,9 +186,12 @@ namespace GeoWar.Tests
             draft.Name = "Komando";
             draft.Counts[0] = 500;
             draft.LastNumber = 0;
+            draft.Icon = "beret";
+            draft.Color = OtherColor;
             UnitTemplateCommands.TryReplace(_military, world, Player, Armored, draft);
             MilitaryUnit old = world.CountryUnits[Player][0];
             _check("birlik: şema değişince kurulu birlik değişmez", old.Template.Name == "Zırhlı" && old.Template.Counts[0] == 100);
+            _check("birlik: şemanın yeni simgesi ve rengi kurulu birlikte de görünür", old.Template.Icon == "beret" && old.Template.Color == OtherColor);
 
             Raise(world, Armored, Capital, 1);
             MilitaryUnit fresh = world.CountryUnits[Player][1];
@@ -281,7 +288,7 @@ namespace GeoWar.Tests
 
         private static UnitTemplate Template(string name, int soldiers, int tanks)
         {
-            return new UnitTemplate { Name = name, Type = 0, Icon = "infantry", Counts = new[] { soldiers, tanks } };
+            return new UnitTemplate { Name = name, Type = 0, Icon = "infantry", Color = "#6F7A45", Counts = new[] { soldiers, tanks } };
         }
 
         // Oyuncunun iki şehri var; küçük şehrin nüfusu yalnızca bir birliğe yeter. Üçüncü şehir yabancıdır.
@@ -298,7 +305,7 @@ namespace GeoWar.Tests
             CityOwnership.RebuildCountryLists(world);
             UnitTemplateCommands.AddStarting(_military, world, Player, new List<UnitTemplateData>
             {
-                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } }
+                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", Color = "#6F7A45", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } }
             });
             UnitTemplateCommands.TryAdd(_military, world, Player, Template("Zırhlı", 100, 10));
             return world;

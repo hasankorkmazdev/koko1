@@ -16,6 +16,7 @@ namespace GeoWar.Game
         private readonly Dictionary<string, Texture2D> _resourceImages = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, Texture2D> _buildingImages = new Dictionary<string, Texture2D>();
         private readonly Dictionary<string, Texture2D> _unitImages = new Dictionary<string, Texture2D>();
+        private readonly string _defaultUnitColor;
         private readonly Texture2D _treasuryImage;
         private readonly Texture2D _moneyImage;
         private readonly Texture2D _populationImage;
@@ -64,6 +65,7 @@ namespace GeoWar.Game
                 }
             }
 
+            _defaultUnitColor = data.UnitColors[0];
             foreach (string key in data.UnitIcons)
             {
                 _unitImages.Add(key, Resources.Load<Texture2D>(data.UnitIconFolder + "/" + key));
@@ -107,11 +109,24 @@ namespace GeoWar.Game
             return element;
         }
 
+        // Şeması olmayan simge: ekran başlıkları ve düşman kutusu.
         public VisualElement CreateUnitIcon(string key)
+        {
+            return CreateUnitIcon(key, _defaultUnitColor);
+        }
+
+        public VisualElement CreateUnitIcon(string key, string color)
         {
             VisualElement element = CreateImage(_unitImages[key]);
             element.AddToClassList(UnitImageClass);
+            SetUnitColor(element, color);
             return element;
+        }
+
+        // Görsel beyaz gelir (IconImportRules.cs), renk doğrudan üstüne işler.
+        public static void SetUnitColor(VisualElement icon, string color)
+        {
+            icon.style.unityBackgroundImageTintColor = UiColors.Hex(color);
         }
 
         public VisualElement CreateTreasuryIcon()

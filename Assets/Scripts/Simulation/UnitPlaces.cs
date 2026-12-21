@@ -8,8 +8,9 @@ namespace GeoWar.Simulation
         public int City;
         public int Count;
 
-        // Şehirde sayısı en çok olan şemanın simgesi; eşitlikte o sayıya önce ulaşanın.
+        // Şehirde sayısı en çok olan şemanın simgesi ve rengi; eşitlikte o sayıya önce ulaşanın.
         public string Icon;
+        public string Color;
 
         internal int MostUnits;
     }
@@ -47,6 +48,7 @@ namespace GeoWar.Simulation
                 {
                     place.MostUnits = same;
                     place.Icon = unit.Template.Icon;
+                    place.Color = unit.Template.Color;
                 }
             }
 

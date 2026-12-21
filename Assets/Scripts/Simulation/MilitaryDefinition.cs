@@ -294,6 +294,7 @@ namespace GeoWar.Simulation
                 Name = data.Name,
                 Type = Array.IndexOf(UnitTypes, data.Type),
                 Icon = data.Icon,
+                Color = data.Color,
                 IsGarrison = data.IsGarrison,
                 Counts = new int[Parts.Length]
             };

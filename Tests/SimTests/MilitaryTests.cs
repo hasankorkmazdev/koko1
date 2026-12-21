@@ -106,6 +106,10 @@ namespace GeoWar.Tests
             UnitTemplate noIcon = Template("Dağ", 100, 0);
             noIcon.Icon = "";
             _check("şema: simgesiz olmaz", !UnitTemplateCommands.TryAdd(_small, world, Player, noIcon));
+
+            UnitTemplate noColor = Template("Dağ", 100, 0);
+            noColor.Color = null;
+            _check("şema: renksiz olmaz", !UnitTemplateCommands.TryAdd(_small, world, Player, noColor));
             _check("şema: reddedilen kaydedilmez", world.CountryTemplates[Player].Count == 0);
         }
 
@@ -181,11 +185,14 @@ namespace GeoWar.Tests
             _check("askeri arayüz: birlik simgelerinin görseli var", ui.UnitIcons.All(icon =>
                 File.Exists(Path.Combine(ArtResourcesRoot, ui.UnitIconFolder, icon + ".png"))));
             _check("askeri arayüz: yeni şemanın simgesi seçilebilir", ui.UnitIcons.Contains(fresh.Icon));
+            _check("askeri arayüz: yeni şemanın rengi varsayılandır", ui.UnitColors[0] == fresh.Color);
+            _check("askeri arayüz: renkler farklı ve #RRGGBB yazılı", ui.UnitColors.Distinct().Count() == ui.UnitColors.Count
+                && ui.UnitColors.All(color => System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-F]{6}$")));
         }
 
         private static UnitTemplate Template(string name, int infantry, int vehicles)
         {
-            return new UnitTemplate { Name = name, Type = 0, Icon = "infantry", Counts = new[] { infantry, vehicles } };
+            return new UnitTemplate { Name = name, Type = 0, Icon = "infantry", Color = "#6F7A45", Counts = new[] { infantry, vehicles } };
         }
 
         private static WorldState NewWorld()
@@ -218,8 +225,8 @@ namespace GeoWar.Tests
         {
             return new List<UnitTemplateData>
             {
-                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } },
-                new UnitTemplateData { Name = "Piyade", Type = "brigade", Icon = "infantry", Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 800 } } }
+                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", Color = "#6F7A45", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 300 } } },
+                new UnitTemplateData { Name = "Piyade", Type = "brigade", Icon = "infantry", Color = "#6F7A45", Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = 800 } } }
             };
         }
     }

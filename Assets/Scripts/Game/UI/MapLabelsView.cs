@@ -88,6 +88,9 @@ namespace GeoWar.Game
             public VisualElement Box;
             public VisualElement Icon;
             public string IconKey;
+
+            // Oyuncunun birliklerinde ilk gösterişte kurulur; düşman ve savaş kutusunda görünmez.
+            public EnduranceBar Endurance;
             public Label Count;
             public MapTokenKind Kind;
 
@@ -465,19 +468,22 @@ namespace GeoWar.Game
             _unitTokenCount = 0;
             foreach (UnitPlace place in UnitPlaces.Of(_session.World, _session.Player))
             {
-                ShowUnits(CityToken(MapTokenKind.Units, place.City), place.Count.ToString(), place.Icon);
+                UnitToken token = CityToken(MapTokenKind.Units, place.City);
+                ShowUnits(token, place.Count.ToString(), place.Icon, place.Color);
+                ShowEndurance(token);
             }
 
             foreach (UnitMarch march in _session.Marches)
             {
                 UnitToken token = NextToken(MapTokenKind.March, march.Target, march, MarchPosition(march));
-                ShowUnits(token, march.Units.Count.ToString(), march.Units[0].Template.Icon);
+                ShowUnits(token, march.Units.Count.ToString(), march.Units[0].Template.Icon, march.Units[0].Template.Color);
+                ShowEndurance(token);
             }
 
             _session.CollectEnemyUnits(_enemyCities);
             foreach (int city in _enemyCities)
             {
-                ShowUnits(CityToken(MapTokenKind.Enemy, city), EnemyCount, EnemyIcon);
+                ShowUnits(CityToken(MapTokenKind.Enemy, city), EnemyCount, EnemyIcon, _session.Ui.UnitColors[0]);
             }
 
             _session.CollectBattles(_battles);
@@ -533,6 +539,11 @@ namespace GeoWar.Game
             token.Anchor.style.display = DisplayStyle.Flex;
             token.Box.EnableInClassList("gw-unit-token-enemy", kind == MapTokenKind.Enemy);
             token.Box.EnableInClassList("gw-unit-token-battle", kind == MapTokenKind.Battle);
+            if (kind == MapTokenKind.Enemy || kind == MapTokenKind.Battle)
+            {
+                token.Endurance?.Hide();
+            }
+
             token.Count.style.color = StyleKeyword.Null;
             token.Box.style.borderTopColor = StyleKeyword.Null;
             token.Box.style.borderRightColor = StyleKeyword.Null;
@@ -580,13 +591,25 @@ namespace GeoWar.Game
             return token;
         }
 
-        private void ShowUnits(UnitToken token, string count, string icon)
+        private void ShowUnits(UnitToken token, string count, string icon, string color)
         {
             token.Count.text = count;
             if (token.IconKey != icon)
             {
                 SetTokenIcon(token, icon, _session.Icons.CreateUnitIcon(icon));
             }
+
+            IconLibrary.SetUnitColor(token.Icon, color);
+        }
+
+        private void ShowEndurance(UnitToken token)
+        {
+            if (token.Endurance == null)
+            {
+                token.Endurance = new EnduranceBar(token.Icon);
+            }
+
+            token.Endurance.Show(BattleText.AverageEndurancePercent(_session.Units, token.City, token.March));
         }
 
         // Savaş işareti, birliklerin arasında durur: 0-100 skor, rengi kimin önde olduğu.
@@ -611,6 +634,7 @@ namespace GeoWar.Game
             token.Icon.AddToClassList("gw-unit-token-icon");
             token.Icon.pickingMode = PickingMode.Ignore;
             token.Box.Insert(0, token.Icon);
+            token.Endurance?.MoveTo(token.Icon);
         }
 
         // Gün bitince çağrılır: alarmı veya isyanı olan illerin işaretini açar, biteninkini kapatır. İsyan kırmızı görünür.

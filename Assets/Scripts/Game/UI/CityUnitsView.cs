@@ -31,7 +31,7 @@ namespace GeoWar.Game
             public MilitaryUnit Unit;
             public MetalPanel Box;
             public VisualElement Battle;
-            public Label Endurance;
+            public EnduranceBar Endurance;
         }
 
         private readonly GameSession _session;
@@ -164,14 +164,14 @@ namespace GeoWar.Game
         private Row AddRow(MilitaryUnit unit)
         {
             MetalPanel box = AddLine(_list.contentContainer, () => Toggle(unit));
-            VisualElement icon = _session.Icons.CreateUnitIcon(unit.Template.Icon);
+            VisualElement icon = _session.Icons.CreateUnitIcon(unit.Template.Icon, unit.Template.Color);
             icon.AddToClassList("gw-units-icon");
             box.Add(icon);
+            var endurance = new EnduranceBar(icon);
             UiBuilder.Text(box, _session.UnitTitle(unit), "gw-units-name");
             var battle = new IconElement(_session.Icons.Get(BattleIcon), UiColors.Warn, BattleIconStroke);
             battle.AddToClassList("gw-units-battle");
             box.Add(battle);
-            Label endurance = UiBuilder.Text(box, "", "gw-units-endurance", "gw-f-600");
             UiBuilder.Text(box, MoreText, "gw-units-more", "gw-f-700");
             return new Row { Unit = unit, Box = box, Battle = battle, Endurance = endurance };
         }
@@ -223,7 +223,7 @@ namespace GeoWar.Game
             {
                 MarkSelected(row.Box, _selected.Contains(row.Unit));
                 row.Battle.style.display = row.Unit.Battle != null ? DisplayStyle.Flex : DisplayStyle.None;
-                row.Endurance.text = BattleText.Endurance(row.Unit);
+                row.Endurance.Show(BattleText.EndurancePercent(row.Unit));
             }
 
             MarkSelected(_head, _selected.Count == _rows.Count);

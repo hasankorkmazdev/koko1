@@ -16,8 +16,9 @@
   "BuildingIconFolder": "Icons/Facilities",
   "UnitIconFolder": "Icons/Military",
   "UnitIcons": ["infantry", "tank", "artillery", "mechanized", "supply", "garrison", "crossed_rifles", "beret"],
+  "UnitColors": ["#6F7A45", "#C2A05A", "#5F8FB0", "#B5533C", "#D08A3A", "#9474AE", "#4F9C93", "#C9C4B0"],
   "UnitBranches": [
-    { "Key": "land", "Name": "Kara", "IsReady": true, "Note": "Henüz kara birliğin yok. Şemasını, şehrini ve sayısını seçip kur." },
+    { "Key": "land", "Name": "Kara", "IsReady": true, "Note": "Henüz kara birliğin yok. Şemasını, şehrini ve sayısını seçip konuşlandır." },
     { "Key": "air", "Name": "Hava", "IsReady": false, "Note": "Hava birlikleri daha sonra eklenecek." },
     { "Key": "sea", "Name": "Deniz", "IsReady": false, "Note": "Deniz birlikleri daha sonra eklenecek." }
   ],

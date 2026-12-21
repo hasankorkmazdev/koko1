@@ -3,10 +3,11 @@
    1. Her ülkenin çok sayıda birliği olabilir.
    2. Her birlik, oyuncunun belirlediği bir birlik şemasına göre kurulur.
    3. Birlikler ekranda kara, hava ve deniz diye üç sekmeye ayrılır; şemalar tek listededir.
-   4. Haritada oyuncunun birliği olan her şehirde tek bir kutu durur: sayısı en çok olan şemanın simgesi ve şehirdeki birlik sayısı. Kutuya dokununca o şehrin birlikleri haritanın solunda ince bir tabloda, hepsi seçili olarak listelenir; birlikler tek tek veya hepsi birden seçilip bırakılabilir.
+   4. Haritada oyuncunun birliği olan her şehirde tek bir kutu durur: sayısı en çok olan şemanın kendi rengindeki simgesi ve şehirdeki birlik sayısı. Kutuya dokununca o şehrin birlikleri haritanın solunda ince bir tabloda, hepsi seçili olarak listelenir; birlikler tek tek veya hepsi birden seçilip bırakılabilir.
    5. Garnizon haritada gösterilmez. Yabancı birliklerden yalnızca savaşta olunan ülkeninkiler görünür: `WAR.md` 9.
+   6. Oyuncunun birliğinin simgesinin altında, dayanıklılığı kadar dolan bir bar durur; sayı yazmaz. Haritadaki kutuda bar, kutudaki birliklerin ortalamasıdır. Düşman kutusunda bar yoktur.
 3. Birlik şeması:
-   1. Oyuncu şemaya ad ve simge verir, türünü listeden seçer (tümen, tugay, alay, tabur, bölük, birlik); asker, tank, topçu, zırhlı araç ve tedarik kamyonu sayısını belirler.
+   1. Oyuncu şemaya ad, simge ve renk verir, türünü listeden seçer (tümen, tugay, alay, tabur, bölük, birlik); asker, tank, topçu, zırhlı araç ve tedarik kamyonu sayısını belirler.
    2. Her parçanın saldırı, savunma, dayanıklılık ve hız değeri veri dosyasındadır.
    3. Birliğin saldırı, savunma ve dayanıklılık skoru parçalarının toplamıdır.
    4. Birliğin hızı en yavaş parçasının hızıdır.
@@ -26,13 +27,13 @@
    5. Stok yetmezse önce ordu alır, eksik halkın payından düşer.
    6. Sarfın yetmemesi yürüyüş hızını değiştirmez.
    7. Savaştaki sarf ve mühimmat: `WAR.md` 6.
-6. Birlik kurma:
+6. Birlik kurma (ekranda "Birlik Konuşlandır"):
    1. Birlik, ülkenin istediği şehrinde kurulur; ayrı bir bina gerekmez. İsyandaki şehirde kurulmaz.
    2. Askerler o şehrin nüfusundan düşer.
    3. Eğitim 7 gün sürer.
    4. Birliğin adı numara, şemanın adı ve türüdür (ör. 1. Zırhlı Tugayı, 2. Dağ Alayı); numara her şemada 1'den başlar ve kurulan her birlikte artar.
    5. Aynı şemadan bir seferde en çok 20 birlik kurulur.
-   6. Şema sonradan değişirse kurulmuş birlikler eski haliyle kalır, yeniler yeni şemayla kurulur.
+   6. Şema sonradan değişirse kurulmuş birlikler eski haliyle kalır, yeniler yeni şemayla kurulur. Yalnızca simge ve renk kurulmuş birliklerde de değişir.
    7. Şehri elden çıkan birlik başkente çekilir.
    8. Her ülke başkentinde 3 Piyade Tugayı ile başlar (tugay başına 1.000 asker); ülkeye göre değiştirmek `INITIAL_DATA.md` dosyasındadır.
 7. Hareket:

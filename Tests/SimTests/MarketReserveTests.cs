@@ -213,7 +213,7 @@ namespace GeoWar.Tests
             {
                 Name = "Zırhlı",
                 Type = "brigade",
-                Icon = "infantry",
+                Icon = "infantry", Color = "#6F7A45",
                 Parts = new System.Collections.Generic.List<UnitPartAmount>
                 {
                     new UnitPartAmount { Key = "soldier", Amount = Soldiers },

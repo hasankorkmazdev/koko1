@@ -691,7 +691,7 @@ namespace GeoWar.Tests
         {
             foreach (int country in new[] { Player, Enemy })
             {
-                world.CountryTemplates[country].Add(new UnitTemplate { Name = "Garnizon", Icon = "garrison", IsGarrison = true, Counts = new[] { GarrisonSoldiers, 0 } });
+                world.CountryTemplates[country].Add(new UnitTemplate { Name = "Garnizon", Icon = "garrison", Color = "#6F7A45", IsGarrison = true, Counts = new[] { GarrisonSoldiers, 0 } });
             }
         }
 
@@ -729,7 +729,7 @@ namespace GeoWar.Tests
             CityOwnership.RebuildCountryLists(world);
             for (int country = 0; country < world.CountryCount; country++)
             {
-                world.CountryTemplates[country].Add(new UnitTemplate { Name = "Piyade", Icon = "infantry", Counts = new[] { Soldiers, 0 } });
+                world.CountryTemplates[country].Add(new UnitTemplate { Name = "Piyade", Icon = "infantry", Color = "#6F7A45", Counts = new[] { Soldiers, 0 } });
             }
 
             int[][] roads =

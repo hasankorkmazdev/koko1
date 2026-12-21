@@ -7,8 +7,8 @@
     { "Key": "tank", "Units": 20 }, { "Key": "artillery", "Units": 12 }, { "Key": "armoredVehicle", "Units": 20 }, { "Key": "supplyTruck", "Units": 20 }
   ],
   "Templates": [
-    { "Name": "Sınır", "Type": "brigade", "Icon": "mechanized", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 6 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] },
-    { "Name": "Zırhlı", "Type": "brigade", "Icon": "tank", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "tank", "Amount": 20 }, { "Key": "artillery", "Amount": 4 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] }
+    { "Name": "Sınır", "Type": "brigade", "Icon": "mechanized", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 6 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] },
+    { "Name": "Zırhlı", "Type": "brigade", "Icon": "tank", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "tank", "Amount": 20 }, { "Key": "artillery", "Amount": 4 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] }
   ],
   "Units": [
     { "Template": "Zırhlı", "City": "SYR-137", "Count": 1 },

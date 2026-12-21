@@ -42,7 +42,7 @@ namespace GeoWar.Game
         private int _count = 1;
 
         public UnitRaiseView(VisualElement frame, GameSession session, Action exit, Action raised)
-            : base(frame, session, WindowKind.Screen, "BİRLİK KUR", exit: exit, hasBack: true)
+            : base(frame, session, WindowKind.Screen, "BİRLİK KONUŞLANDIR", exit: exit, hasBack: true)
         {
             _session = session;
             _military = session.Military;
@@ -59,7 +59,7 @@ namespace GeoWar.Game
             UnitUiParts.AddArrow(session, _cityButton);
 
             VisualElement countRow = AddRow(choices, "Birlik sayısı", out Label countNote);
-            countNote.text = "Hepsi aynı şemadan kurulur";
+            countNote.text = "Hepsi aynı şemadan";
             _minus = UnitUiParts.AddStepButton(countRow, UnitUiParts.MinusSign, () => SetCount(_count - 1));
             _countLabel = UiBuilder.Text(countRow, "", "gw-template-count", "gw-f-700");
             _plus = UnitUiParts.AddStepButton(countRow, UnitUiParts.PlusSign, () => SetCount(_count + 1));
@@ -202,7 +202,7 @@ namespace GeoWar.Game
         {
             switch (block)
             {
-                case UnitBlock.None: return (_count == 1 ? "KUR" : _count + " BİRLİK KUR") + " · " + OrderCosts.TrainingDays(_military, _session.World, _city) + " GÜN EĞİTİM";
+                case UnitBlock.None: return (_count == 1 ? "KONUŞLANDIR" : _count + " BİRLİK KONUŞLANDIR") + " · " + OrderCosts.TrainingDays(_military, _session.World, _city) + " GÜN EĞİTİM";
                 case UnitBlock.NoPeople: return "ŞEHRİN NÜFUSU YETMİYOR";
                 case UnitBlock.CityInRebellion: return "ŞEHİR İSYANDA";
                 case UnitBlock.NotOwnCity: return "ŞEHİR SEÇ";

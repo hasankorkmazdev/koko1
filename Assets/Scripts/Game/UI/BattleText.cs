@@ -39,15 +39,26 @@ namespace GeoWar.Game
             }
         }
 
-        // Dinlenmiş birlikte boştur.
-        public static string Endurance(MilitaryUnit unit)
-        {
-            return unit.EndurancePerMillion < EconomyDefinition.Million ? "%" + EndurancePercent(unit) : "";
-        }
-
         public static int EndurancePercent(MilitaryUnit unit)
         {
             return unit.EndurancePerMillion / EconomyDefinition.Permille / PercentDivisor;
+        }
+
+        // Haritadaki bir kutunun birliklerinin ortalaması: march verilirse o yürüyüştekiler, verilmezse şehirde duranlar.
+        public static int AverageEndurancePercent(List<MilitaryUnit> units, int city, UnitMarch march)
+        {
+            int sum = 0;
+            int count = 0;
+            foreach (MilitaryUnit unit in units)
+            {
+                if (unit.March == march && (march != null || unit.City == city))
+                {
+                    sum += EndurancePercent(unit);
+                    count++;
+                }
+            }
+
+            return count > 0 ? sum / count : 0;
         }
 
         private static int LostOf(MilitaryDefinition military, BattleNews losses, string equipment)

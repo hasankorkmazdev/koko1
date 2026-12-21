@@ -53,7 +53,7 @@ namespace GeoWar.Game
         {
             UnitStats stats = session.Military.StatsOf(template.Counts);
             MetalPanel card = NewCard(click);
-            AddCardIcon(session, card, template.Icon);
+            AddCardIcon(session, card, template.Icon, template.Color);
             UiBuilder.Text(card, session.UnitName(template), "gw-unit-card-name", "gw-f-600");
             UiBuilder.Text(card, sub, "gw-unit-card-sub");
             VisualElement scores = UiBuilder.Passive(card, "gw-unit-card-scores");
@@ -62,9 +62,9 @@ namespace GeoWar.Game
             return card;
         }
 
-        public static void AddCardIcon(GameSession session, VisualElement card, string key)
+        public static void AddCardIcon(GameSession session, VisualElement card, string key, string color)
         {
-            VisualElement icon = session.Icons.CreateUnitIcon(key);
+            VisualElement icon = session.Icons.CreateUnitIcon(key, color);
             icon.AddToClassList("gw-unit-card-icon");
             card.Add(icon);
         }

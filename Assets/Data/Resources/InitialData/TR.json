@@ -15,9 +15,9 @@
     { "Key": "infantryKit", "Units": 6000 }, { "Key": "ammunition", "Units": 10000 }, { "Key": "tank", "Units": 40 }, { "Key": "artillery", "Units": 24 }, { "Key": "armoredVehicle", "Units": 40 }, { "Key": "supplyTruck", "Units": 40 }
   ],
   "Templates": [
-    { "Name": "Zırhlı", "Type": "brigade", "Icon": "tank", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "tank", "Amount": 20 }, { "Key": "artillery", "Amount": 4 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] },
-    { "Name": "Mekanize", "Type": "brigade", "Icon": "mechanized", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 6 }, { "Key": "armored_vehicle", "Amount": 20 }, { "Key": "supply_truck", "Amount": 10 }] },
-    { "Name": "Komando", "Type": "brigade", "Icon": "beret", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 2 }, { "Key": "supply_truck", "Amount": 5 }] }
+    { "Name": "Zırhlı", "Type": "brigade", "Icon": "tank", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "tank", "Amount": 20 }, { "Key": "artillery", "Amount": 4 }, { "Key": "armored_vehicle", "Amount": 10 }, { "Key": "supply_truck", "Amount": 10 }] },
+    { "Name": "Mekanize", "Type": "brigade", "Icon": "mechanized", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 6 }, { "Key": "armored_vehicle", "Amount": 20 }, { "Key": "supply_truck", "Amount": 10 }] },
+    { "Name": "Komando", "Type": "brigade", "Icon": "beret", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }, { "Key": "artillery", "Amount": 2 }, { "Key": "supply_truck", "Amount": 5 }] }
   ],
   "Units": [
     { "Template": "Zırhlı", "City": "TR-59", "Count": 1 },

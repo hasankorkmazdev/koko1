@@ -101,6 +101,7 @@ namespace GeoWar.Simulation
         public string Name;
         public string Type;
         public string Icon;
+        public string Color;
         public bool IsGarrison;
         public List<UnitPartAmount> Parts;
     }

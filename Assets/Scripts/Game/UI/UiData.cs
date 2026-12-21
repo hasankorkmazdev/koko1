@@ -26,6 +26,9 @@ namespace GeoWar.Game
         // Birlik şemasında seçilen tek renk simgeler; stok ürünlerinin boyalı görsellerinden ayrıdır.
         public string UnitIconFolder;
         public List<string> UnitIcons;
+
+        // Birlik simgesinin seçilebilir renkleri; ilki varsayılandır.
+        public List<string> UnitColors;
         public List<UnitBranchViewData> UnitBranches;
         public List<UnitTypeViewData> UnitTypes;
         public List<UnitPartViewData> UnitParts;

@@ -26,5 +26,5 @@
     { "Key": "armored_vehicle", "AttackMilli": 300, "DefenseMilli": 400, "EnduranceMilli": 300, "SpeedKmPerDay": 80, "FoodCivilians": 0, "FuelMilli": 20, "AmmoMilli": 1000, "Step": 5, "Max": 1000, "Equipment": [{ "Key": "armoredVehicle", "Amount": 1 }] },
     { "Key": "supply_truck", "AttackMilli": 0, "DefenseMilli": 0, "EnduranceMilli": 100, "SpeedKmPerDay": 70, "FoodCivilians": 0, "FuelMilli": 20, "AmmoMilli": 0, "Step": 5, "Max": 1000, "Equipment": [{ "Key": "supplyTruck", "Amount": 1 }] }
   ],
-  "NewTemplate": { "Name": "", "Type": "brigade", "Icon": "infantry", "Parts": [{ "Key": "soldier", "Amount": 1000 }] }
+  "NewTemplate": { "Name": "", "Type": "brigade", "Icon": "infantry", "Color": "#6F7A45", "Parts": [{ "Key": "soldier", "Amount": 1000 }] }
 }

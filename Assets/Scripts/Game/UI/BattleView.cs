@@ -12,7 +12,6 @@ namespace GeoWar.Game
     public sealed class BattleView : WindowBase
     {
         private const int PercentDivisor = 10;
-        private const int FullPercent = 100;
 
         private readonly GameSession _session;
         private readonly Action _retreated;
@@ -103,7 +102,7 @@ namespace GeoWar.Game
                 : CityBattles.DefenseScore(_session.Military, _session.World, battle));
             _endurance.text = "%" + endurance;
             _enduranceFill.style.width = Length.Percent(endurance);
-            _enduranceFill.style.backgroundColor = endurance * 2 > FullPercent ? UiColors.Good : UiColors.Warn;
+            _enduranceFill.style.backgroundColor = EnduranceBar.ColorOf(endurance);
             _losses.text = "Kaybın: " + BattleText.Losses(_session, CityBattles.LossesOf(battle, _session.Player));
             ShowSupply(_session.World.CountrySupply[_session.Player]);
 

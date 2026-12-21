@@ -51,6 +51,7 @@ namespace GeoWar.Simulation
             if (!HasName(template)
                 || template.Name.Trim().Length > definition.MaxNameLength
                 || string.IsNullOrEmpty(template.Icon)
+                || string.IsNullOrEmpty(template.Color)
                 || template.Type < 0
                 || template.Type >= definition.UnitTypes.Length
                 || template.Counts.Length != definition.Parts.Length
@@ -98,7 +99,21 @@ namespace GeoWar.Simulation
             }
 
             templates[index] = Saved(template, current.LastNumber);
+            ShowOnUnits(world, country, index, template);
             return true;
+        }
+
+        // Kurulmuş birlik eski şemasıyla kalır; yalnızca görünüşü, yani simgesi ve rengi yenilenir.
+        private static void ShowOnUnits(WorldState world, int country, int index, UnitTemplate template)
+        {
+            foreach (MilitaryUnit unit in world.CountryUnits[country])
+            {
+                if (unit.TemplateIndex == index)
+                {
+                    unit.Template.Icon = template.Icon;
+                    unit.Template.Color = template.Color;
+                }
+            }
         }
 
         // Ekrandaki taslak sonradan değişse de kayıtlı şema değişmesin diye kopya saklanır. Birlik numarası taslaktan alınmaz.

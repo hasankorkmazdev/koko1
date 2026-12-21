@@ -7,6 +7,9 @@ namespace GeoWar.Simulation
         public int Type;
         public string Icon;
 
+        // Simgenin rengi, ui.json UnitColors listesinden (#RRGGBB).
+        public string Color;
+
         // Ülkenin tek garnizon şeması; adı ve türü değişmez.
         public bool IsGarrison;
         public int[] Counts;
@@ -16,7 +19,7 @@ namespace GeoWar.Simulation
 
         public UnitTemplate Copy()
         {
-            return new UnitTemplate { Name = Name, Type = Type, Icon = Icon, IsGarrison = IsGarrison, Counts = (int[])Counts.Clone(), LastNumber = LastNumber };
+            return new UnitTemplate { Name = Name, Type = Type, Icon = Icon, Color = Color, IsGarrison = IsGarrison, Counts = (int[])Counts.Clone(), LastNumber = LastNumber };
         }
     }
 

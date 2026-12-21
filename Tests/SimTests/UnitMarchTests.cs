@@ -218,8 +218,8 @@ namespace GeoWar.Tests
             world.CountryCapital[Player] = Capital;
             world.CountryCapital[Other] = Foreign;
             CityOwnership.RebuildCountryLists(world);
-            world.CountryTemplates[Player].Add(new UnitTemplate { Name = "Piyade", Icon = "infantry", Counts = new[] { 100, 0 } });
-            world.CountryTemplates[Player].Add(new UnitTemplate { Name = "Tank", Icon = "tank", Counts = new[] { 0, 10 } });
+            world.CountryTemplates[Player].Add(new UnitTemplate { Name = "Piyade", Icon = "infantry", Color = "#6F7A45", Counts = new[] { 100, 0 } });
+            world.CountryTemplates[Player].Add(new UnitTemplate { Name = "Tank", Icon = "tank", Color = "#6F7A45", Counts = new[] { 0, 10 } });
 
             int[][] roads =
             {

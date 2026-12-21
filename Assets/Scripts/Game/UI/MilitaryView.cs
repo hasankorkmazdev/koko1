@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Askeri ekranı: birlikler tabloda, birlik şemaları kare kartlarda durur. Kurallar docs/MILITARY.md dosyasındadır.
+    // Savunma ekranı: birlikler tabloda, birlik şemaları kare kartlarda durur. Kurallar docs/MILITARY.md dosyasındadır.
     // Birlikler kara, hava ve deniz diye ayrılır; şimdilik yalnızca kara birliği vardır.
     public sealed class MilitaryView : WindowBase
     {
@@ -41,17 +41,17 @@ namespace GeoWar.Game
         private int _shownCities;
 
         public MilitaryView(VisualElement frame, GameSession session, Action closed)
-            : base(frame, session, WindowKind.Screen, "ASKERİ")
+            : base(frame, session, WindowKind.Screen, "SAVUNMA")
         {
             _session = session;
             _closed = closed;
-            SetIcon("swords");
+            SetIcon("shield");
 
             VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
             _branchRow = UiBuilder.Passive(Root, "gw-unit-branches");
             _branchButtons = new MetalPanel[session.Ui.UnitBranches.Count];
             _branchLabels = new Label[_branchButtons.Length];
-            _unitHeader = ResourceRow.AddHeader(Root, "Birlik", "Saldırı", "Savunma", "Ekipman");
+            _unitHeader = UnitRow.AddHeader(Root);
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int tab = i;
@@ -176,7 +176,7 @@ namespace GeoWar.Game
             bool canRaise = _tab == UnitsTab && _session.Ui.UnitBranches[_branch].IsReady;
             _unitHeader.style.display = canRaise && _unitRows.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _unitFooter.style.display = canRaise ? DisplayStyle.Flex : DisplayStyle.None;
-            _newUnitLabel.text = HasTemplate() ? "BİRLİK KUR" : "ÖNCE ŞEMA HAZIRLA";
+            _newUnitLabel.text = HasTemplate() ? "BİRLİK KONUŞLANDIR" : "ÖNCE ŞEMA HAZIRLA";
         }
 
         // Son kurulan birlik öndedir: yeni birlik tablonun başında hemen görünür.
@@ -196,7 +196,7 @@ namespace GeoWar.Game
 
             if (_unitRows.Count == 0)
             {
-                string note = !view.IsReady || HasTemplate() ? view.Note : "Birlikler şemaya göre kurulur. Asker ve araç sayısını şemada sen belirlersin.";
+                string note = !view.IsReady || HasTemplate() ? view.Note : "Birlikler şemaya göre konuşlandırılır. Asker ve araç sayısını şemada sen belirlersin.";
                 UiBuilder.Text(page, note, "gw-info-text", "gw-muted", "gw-unit-note");
             }
 

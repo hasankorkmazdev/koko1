@@ -67,6 +67,7 @@ namespace GeoWar.Tests
             IEnumerable<int> withoutStock = countries.Where(country => data[country].Stock.Count == 0);
             _check("başlangıç: stok yazmayan ülkenin askeri ürünü yok", withoutStock.All(country => Stock(world, country, "rifle") == 0 && Stock(world, country, "tank") == 0));
             _check("başlangıç: her ülkenin tek garnizon şeması var", countries.All(country => world.CountryTemplates[country].Count(template => template.IsGarrison) == 1));
+            _check("başlangıç: şemaların rengi seçilebilir", countries.All(country => world.CountryTemplates[country].All(template => ui.UnitColors.Contains(template.Color))));
             _check("başlangıç: şemaların simgesi seçilebilir", countries.All(country => world.CountryTemplates[country].All(template => ui.UnitIcons.Contains(template.Icon))));
             IEnumerable<int> withSharedUnits = countries.Where(country => data[country].Units == files[InitialData.SharedName].Units);
             _check("başlangıç: birlik yazmayan ülkenin başkentinde üç tugay var", withSharedUnits.Any() && withSharedUnits.All(country =>
@@ -332,7 +333,7 @@ namespace GeoWar.Tests
             {
                 Name = name,
                 Type = "brigade",
-                Icon = "infantry",
+                Icon = "infantry", Color = "#6F7A45",
                 IsGarrison = isGarrison,
                 Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = soldiers } }
             };

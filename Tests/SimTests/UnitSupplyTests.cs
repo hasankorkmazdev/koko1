@@ -189,10 +189,10 @@ namespace GeoWar.Tests
             CityOwnership.RebuildCountryLists(world);
             UnitTemplateCommands.AddStarting(_military, world, Player, new List<UnitTemplateData>
             {
-                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = GarrisonSoldiers } } },
+                new UnitTemplateData { Name = "Garnizon", Type = "brigade", Icon = "garrison", Color = "#6F7A45", IsGarrison = true, Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = GarrisonSoldiers } } },
                 new UnitTemplateData
                 {
-                    Name = "Zırhlı", Type = "brigade", Icon = "infantry",
+                    Name = "Zırhlı", Type = "brigade", Icon = "infantry", Color = "#6F7A45",
                     Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = Soldiers }, new UnitPartAmount { Key = "tank", Amount = Tanks } }
                 }
             });

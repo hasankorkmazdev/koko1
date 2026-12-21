@@ -37,6 +37,8 @@ namespace GeoWar.Game
         private readonly Label _typeLabel;
         private readonly Label _preview;
         private readonly MetalPanel[] _iconCells;
+        private readonly VisualElement[] _cellIcons;
+        private readonly MetalPanel[] _colorCells;
         private readonly PartRow[] _rows;
 
         private readonly Label _attack;
@@ -115,7 +117,9 @@ namespace GeoWar.Game
             _saveLabel = UiBuilder.Text(_saveButton, "", "gw-f-oswald-700");
 
             _iconList = new DropdownPanel(Root, "gw-template-type-list", "gw-template-icon-list");
+            _cellIcons = new VisualElement[session.Ui.UnitIcons.Count];
             _iconCells = BuildIconCells(_iconList.Content);
+            _colorCells = BuildColorCells(_iconList.Content);
             _typeList = new DropdownPanel(Root, "gw-template-type-list");
             _typeItems = new MetalPanel[session.UnitTypeViews.Length];
             _typeItemLabels = new Label[_typeItems.Length];
@@ -136,9 +140,9 @@ namespace GeoWar.Game
             Title.text = index == NewTemplate ? "YENİ ŞEMA" : _draft.IsGarrison ? "GARNİZON" : "ŞEMA";
             SetSubtitle(_draft.IsGarrison
                 ? _session.PlayerCityCount + " şehirde kullanılır"
-                : index == NewTemplate ? "Adını ve türünü seç" : _session.UnitCount(index) + " birlik kurdun · değişiklik yenilere işler");
+                : index == NewTemplate ? "Adını ve türünü seç" : _session.UnitCount(index) + " birlik konuşlu · sayılar yalnızca yenilere işler");
 
-            // Garnizonun adı ve türü değişmez, simgesi değişir.
+            // Garnizonun adı ve türü değişmez, simgesi ve rengi değişir.
             DisplayStyle named = _draft.IsGarrison ? DisplayStyle.None : DisplayStyle.Flex;
             _name.style.display = named;
             _typeButton.style.display = named;
@@ -190,6 +194,30 @@ namespace GeoWar.Game
                 VisualElement icon = _session.Icons.CreateUnitIcon(key);
                 icon.AddToClassList("gw-template-icon");
                 cell.Add(icon);
+                _cellIcons[i] = icon;
+                cells[i] = cell;
+            }
+
+            return cells;
+        }
+
+        // Renkler simgelerin altındadır: renge dokununca liste açık kalır, simgeler yeni rengi hemen gösterir.
+        private MetalPanel[] BuildColorCells(VisualElement parent)
+        {
+            VisualElement row = null;
+            var cells = new MetalPanel[_session.Ui.UnitColors.Count];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                if (i % IconsPerRow == 0)
+                {
+                    row = UiBuilder.Passive(parent, "gw-template-icons");
+                }
+
+                string color = _session.Ui.UnitColors[i];
+                MetalPanel cell = new MetalPanel().WithClick(() => OnColor(color));
+                cell.AddToClassList("gw-template-color-cell");
+                row.Add(cell);
+                UiBuilder.Passive(cell, "gw-template-color").style.backgroundColor = UiColors.Hex(color);
                 cells[i] = cell;
             }
 
@@ -253,10 +281,17 @@ namespace GeoWar.Game
             }
 
             ShowIcon(_draft.Icon);
+            IconLibrary.SetUnitColor(_icon, _draft.Color);
             for (int i = 0; i < _iconCells.Length; i++)
             {
                 bool selected = _session.Ui.UnitIcons[i] == _draft.Icon;
                 UnitUiParts.MarkSelected(_iconCells[i], selected, UiColors.Well, UiColors.Well);
+                IconLibrary.SetUnitColor(_cellIcons[i], _draft.Color);
+            }
+
+            for (int i = 0; i < _colorCells.Length; i++)
+            {
+                UnitUiParts.MarkSelected(_colorCells[i], _session.Ui.UnitColors[i] == _draft.Color, UiColors.Well, UiColors.Well);
             }
 
             for (int i = 0; i < _rows.Length; i++)
@@ -323,6 +358,12 @@ namespace GeoWar.Game
         {
             _draft.Icon = key;
             CloseLists();
+            Refresh();
+        }
+
+        private void OnColor(string color)
+        {
+            _draft.Color = color;
             Refresh();
         }
 
