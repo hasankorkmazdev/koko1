@@ -44,6 +44,7 @@ namespace GeoWar.Game
         public const int DockMarket = 2;
         public const int DockEnergy = 3;
         public const int DockMilitary = 4;
+        public const int DockOptions = 5;
 
         private static readonly string[] SpeedLabels = { "II", "1x", "2x", "3x" };
 
@@ -56,6 +57,7 @@ namespace GeoWar.Game
         private readonly Action _openEnergy;
         private readonly Action _openMilitary;
         private readonly Action _openTax;
+        private readonly Action _openMenu;
         private readonly List<MetalPanel> _dockButtons = new List<MetalPanel>();
         private readonly List<Label> _dockLabels = new List<Label>();
         private readonly List<IconElement> _dockIcons = new List<IconElement>();
@@ -92,7 +94,8 @@ namespace GeoWar.Game
             Action openMarket,
             Action openEnergy,
             Action openMilitary,
-            Action openTax)
+            Action openTax,
+            Action openMenu)
         {
             _session = session;
             _openResource = openResource;
@@ -102,6 +105,7 @@ namespace GeoWar.Game
             _openEnergy = openEnergy;
             _openMilitary = openMilitary;
             _openTax = openTax;
+            _openMenu = openMenu;
             _openRebellions = openRebellions;
             BuildRebellionButton(frame);
             BuildZoom(frame, zoomIn, zoomOut, fitCountry);
@@ -465,7 +469,7 @@ namespace GeoWar.Game
             AddDockButton(dock, "chart", "Pazar", DockGap, _openMarket);
             AddDockButton(dock, EnergyIcon, "Enerji", DockGap, _openEnergy);
             AddDockButton(dock, "shield", "Savunma", DockGap, _openMilitary);
-            AddDockButton(dock, "flag", "Diplomasi", DockGap, UiBuilder.NoAction);
+            AddDockButton(dock, "gear", "Seçenekler", DockGap, _openMenu);
         }
 
         // Düğmenin köşesindeki sayı; sıfırken görünmez.

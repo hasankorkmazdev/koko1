@@ -104,6 +104,9 @@
   "MapViews": [
     { "Key": "resources", "Icon": "ore" }
   ],
+  "EventLogLimit": 50,
+  "EventLogVisible": 5,
+  "EventLogSeconds": 15,
   "Transports": [
     { "Key": "road", "Name": "Karayolu" },
     { "Key": "sea", "Name": "Deniz" },

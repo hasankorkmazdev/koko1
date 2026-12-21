@@ -355,6 +355,37 @@
     text-shadow: 0 1px 2px #0A0906;
 }
 
+/* Ana menü ekranı: oyunun adı, ülke ve tarih, altında düğmeler ortalanır. */
+.gw-menu-body {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.gw-menu-name {
+    font-size: 54px;
+    letter-spacing: 3px;
+    color: #CFC6A6;
+    -unity-font-definition: resource("Fonts/SairaStencilOne-400");
+}
+
+.gw-menu-state {
+    margin: 4px 0 24px 0;
+    font-size: 14px;
+    color: #B5AE92;
+}
+
+.gw-menu-choice {
+    width: 260px;
+    height: 52px;
+    margin-bottom: 10px;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: #0A0906;
+    font-size: 17px;
+}
+
 /* Alt şerit */
 .gw-dock {
     position: absolute;
@@ -2401,6 +2432,54 @@
 }
 
 .gw-unit-token-battle > .gw-unit-token-icon { width: 11px; height: 11px; }
+
+/* Olay akışı: solda, uyarı şeridinin altında; sağ kenarı savaş haberine dayanır. */
+.gw-events {
+    position: absolute;
+    left: 6px;
+    top: 122px;
+    width: 182px;
+    background-color: rgba(20, 19, 12, 0.45);
+}
+
+/* Yükseklik EventFeedView.RowHeight ile aynıdır. */
+.gw-event {
+    height: 28px;
+    flex-shrink: 0;
+    justify-content: center;
+    padding: 0 1px 0 4px;
+    border-left-width: 3px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(44, 43, 32, 0.45);
+}
+
+/* Arka plan saydam olduğu için yazıyı haritadan gölge ayırır. */
+.gw-event-title, .gw-event-detail, .gw-event-date { text-shadow: 0 1px 2px #0A0906; }
+
+.gw-event-title {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gw-event-line { flex-direction: row; }
+
+.gw-event-detail {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    font-size: 10px;
+    color: #B5AE92;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gw-event-date {
+    margin: 0 2px 0 4px;
+    flex-shrink: 0;
+    font-size: 10px;
+    color: #B5AE92;
+}
 
 /* Biten savaşın haberi; soldaki birlik tablosu ile sağdaki yakınlaştırma düğmelerinin arasında durur. */
 .gw-news {

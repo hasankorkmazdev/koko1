@@ -57,6 +57,7 @@ namespace GeoWar.Tests
             UnitSupplyTests.Run((name, passed) => Check(name, passed, true), _definition);
             CityBattleTests.Run((name, passed) => Check(name, passed, true), _definition, military);
             MarketReserveTests.Run((name, passed) => Check(name, passed, true), _definition);
+            EventLogTests.Run((name, passed) => Check(name, passed, true), _definition);
 
             InitialDataTests.Run((name, passed) => Check(name, passed, true));
             QuantityBaseTests.Run((name, passed) => Check(name, passed, true));

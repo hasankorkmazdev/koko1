@@ -45,6 +45,7 @@ namespace GeoWar.Game
         private Mesh _warBorderMesh;
         private Color32[] _baseColors;
         private Color32[] _colors;
+        private Material _fillMaterial;
         private Material _lineMaterial;
         private LineMeshBuilder _selectionLines;
         private int _selectedProvince = MapHitTest.NotFound;
@@ -68,10 +69,10 @@ namespace GeoWar.Game
             _paintedUnrest = (int[])provinceUnrest.Clone();
             ApplyLineScale();
 
-            var fillMaterial = new Material(Resources.Load<Shader>(FillShaderName));
+            _fillMaterial = new Material(Resources.Load<Shader>(FillShaderName));
             _lineMaterial = new Material(Resources.Load<Shader>(LineShaderName));
 
-            BuildFill(fillMaterial);
+            BuildFill(_fillMaterial);
             AddLineLayer("Grid", BuildGrid(), GridOrder);
             AddLineLayer("CoastGlow", BuildLines(map.CoastLines, MapPalette.CoastGlow, MapPalette.CoastGlowWidth), CoastOrder);
             _provinceLines = AddLineLayer(ProvinceLinesName, BuildProvinceLines(), ProvinceLineOrder);
@@ -88,6 +89,19 @@ namespace GeoWar.Game
             _selectionMesh = new Mesh { name = "Selection", indexFormat = IndexFormat.UInt32 };
             _selectionMesh.MarkDynamic();
             AddRenderer("Selection", _selectionMesh, _lineMaterial, SelectionOrder);
+        }
+
+        // Kodla kurulan mesh ve malzemeler nesneyle birlikte silinmez; yeni oyuna geçerken eskileri bellekte kalmasın diye tek tek silinir.
+        public void Remove()
+        {
+            foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
+            {
+                Destroy(filter.sharedMesh);
+            }
+
+            Destroy(_fillMaterial);
+            Destroy(_lineMaterial);
+            Destroy(gameObject);
         }
 
         // Çizgi kalınlığı ekran ölçeğine bağlıdır; pencere boyutu değişince yeniden ayarlanır.

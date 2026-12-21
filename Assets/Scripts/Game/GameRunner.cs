@@ -28,7 +28,10 @@ namespace GeoWar.Game
         private const string TestViewRebelState = "rebel-state";
         private const string TestViewRebelMap = "rebel-map";
         private const string TestViewTax = "tax";
+        private const string TestViewMenu = "menu";
         private const string TestViewResourceMap = "resource-map";
+        private const string TestViewNewGame = "new-game";
+        private const int NoSpeed = -1;
         private const int TestResourceCell = 1;
         private const int TestRebellionCities = 3;
         private const float ForeignTestLon = 44.4f;
@@ -70,7 +73,8 @@ namespace GeoWar.Game
             }
         }
 #endif
-        private int _appliedSpeed = -1;
+        private int _appliedSpeed = NoSpeed;
+        private bool _isNewGameRequested;
 
         private float _logTime;
         private int _logFrames;
@@ -94,6 +98,19 @@ namespace GeoWar.Game
             Screen.orientation = ScreenOrientation.Portrait;
             ReadTestArguments();
 
+            _mainCamera = CreateCamera();
+            _cameraController = gameObject.AddComponent<MapCameraController>();
+            _cameraController.Tapped += OnMapTapped;
+            StartGame();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Current = this;
+#endif
+        }
+
+        // Oyunu başlangıç verisiyle kurar: açılışta ve yeni oyunda. Kamera ve dokunuş bağlantısı uygulama açık kaldıkça aynıdır.
+        private void StartGame()
+        {
             long start = Stopwatch.GetTimestamp();
             _session = GameSession.Load();
             long sessionLoaded = Stopwatch.GetTimestamp();
@@ -102,19 +119,13 @@ namespace GeoWar.Game
             _mapView.Build(_session.Map, _session.Relations, _session.CountryColors, _session.ProvinceOwner, _session.ProvinceUnrest);
             long mapBuilt = Stopwatch.GetTimestamp();
 
-            _mainCamera = CreateCamera();
-            _cameraController = gameObject.AddComponent<MapCameraController>();
             Vector2 world = MapLayout.ToWorld(MapLayout.CountryCenterLon, MapLayout.CountryCenterLat);
             _cameraController.Configure(_mainCamera, world, MapLayout.StartZoom, MapLayout.OpenFocusY);
-            _cameraController.Tapped += OnMapTapped;
 
-            _ui = new GameUi(gameObject, _session, _mapView, _cameraController);
+            _ui = new GameUi(gameObject, _session, _mapView, _cameraController, RequestNewGame);
             _cameraController.IsOverUi = _ui.IsOverUi;
+            _appliedSpeed = NoSpeed;
             long uiBuilt = Stopwatch.GetTimestamp();
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Current = this;
-#endif
 
             double ticksToMs = 1000.0 / Stopwatch.Frequency;
             UnityEngine.Debug.Log(string.Format(
@@ -125,6 +136,24 @@ namespace GeoWar.Game
                 (uiBuilt - mapBuilt) * ticksToMs,
                 _mapView.VertexCount,
                 _mapView.TriangleCount));
+        }
+
+        // Düğmenin içinden çağrılır; arayüz kendi olayını işlerken silinmesin diye iş oyun döngüsüne bırakılır.
+        private void RequestNewGame()
+        {
+            _isNewGameRequested = true;
+        }
+
+        // Eski oyundan hiçbir nesne kalmaz. Unity nesneleri karenin sonunda sildiği için yeni oyun bir sonraki karede kurulur:
+        // iki harita aynı anda bellekte durmaz.
+        private void EndGame()
+        {
+            _cameraController.IsOverUi = null;
+            _ui.Remove();
+            _mapView.Remove();
+            _ui = null;
+            _mapView = null;
+            _session = null;
         }
 
         private static Camera CreateCamera()
@@ -147,6 +176,19 @@ namespace GeoWar.Game
 
         private void Update()
         {
+            if (_isNewGameRequested)
+            {
+                _isNewGameRequested = false;
+                EndGame();
+                return;
+            }
+
+            if (_session == null)
+            {
+                StartGame();
+                return;
+            }
+
             float deltaTime = Time.unscaledDeltaTime;
             ApplySleepSetting();
             _cameraController.Tick();
@@ -329,6 +371,14 @@ namespace GeoWar.Game
                 {
                     _ui.SelectProvince(MapHitTest.NotFound);
                     _ui.ToggleMapView(MapViewButtons.Resources);
+                }
+                else if (_testView == TestViewMenu)
+                {
+                    _ui.OpenMenu();
+                }
+                else if (_testView == TestViewNewGame)
+                {
+                    RequestNewGame();
                 }
                 else if (_testView == TestViewRebellion)
                 {

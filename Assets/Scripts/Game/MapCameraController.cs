@@ -79,8 +79,13 @@ namespace GeoWar.Game
             SetView(Center, Zoom);
         }
 
+        // Yeni oyunda yeniden çağrılır: süren kaydırma ve animasyon yarıda kesilir.
         public void Configure(Camera targetCamera, Vector2 worldPoint, float zoom, float focusY)
         {
+            _isAnimating = false;
+            _isDragging = false;
+            _lastPinchDistance = 0f;
+
             // Dokunuşlar ayrıca fare olayı üretmesin, yoksa bir dokunuş iki kez sayılabilir.
             Input.simulateMouseWithTouches = false;
             _camera = targetCamera;

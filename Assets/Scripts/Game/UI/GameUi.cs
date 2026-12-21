@@ -58,12 +58,16 @@ namespace GeoWar.Game
         private readonly CityUnitsView _cityUnits;
         private readonly BattleView _battle;
         private readonly BattleNewsView _battleNews;
+        private readonly MainMenuView _mainMenu;
+        private readonly NewGameView _newGame;
+        private readonly EventFeedView _eventFeed;
 
         // Bütün pencereler, üstte duran önce: geri hareketi bu sırayla kapatır.
         private readonly WindowBase[] _windows;
 
         // Seçili şehre ait pencereler; seçim değişince kapanır.
         private readonly WindowBase[] _cityWindows;
+        private readonly GameObject _documentObject;
         private readonly PanelSettings _panelSettings;
         private readonly VisualElement _frame;
         private readonly VisualElement _safeTopBar;
@@ -88,7 +92,11 @@ namespace GeoWar.Game
         // İsyan penceresi oyunu durdurur; pencere kapanınca oyun bu hızla devam eder.
         private int _speedBeforeRebellions;
 
-        public GameUi(GameObject host, GameSession session, MapView mapView, MapCameraController cameraController)
+        // Ana menü de oyunu durdurur.
+        private int _speedBeforeMenu;
+
+        // startNewGame, onay düğmesinin içinden çağrılır; arayüz o sırada çalıştığı için burada silinmez, Remove daha sonra çağrılır.
+        public GameUi(GameObject host, GameSession session, MapView mapView, MapCameraController cameraController, System.Action startNewGame)
         {
             _session = session;
             _mapView = mapView;
@@ -103,6 +111,7 @@ namespace GeoWar.Game
             _panelSettings.match = MapLayout.PanelMatch;
             document.panelSettings = _panelSettings;
             documentObject.SetActive(true);
+            _documentObject = documentObject;
 
             VisualElement documentRoot = document.rootVisualElement;
             documentRoot.pickingMode = PickingMode.Ignore;
@@ -137,10 +146,12 @@ namespace GeoWar.Game
                 ToggleMarket,
                 ToggleEnergy,
                 ToggleMilitary,
-                ToggleCountryTax);
+                ToggleCountryTax,
+                ToggleMenu);
 
             // Pencerelerden önce kurulur, onların arkasında kalır.
             _mapViews = new MapViewButtons(frame, session, OnMapViewChanged);
+            _eventFeed = new EventFeedView(frame, session);
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey, OpenClose, OnFacilityChanged);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
@@ -164,9 +175,11 @@ namespace GeoWar.Game
             _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
             _battle = new BattleView(frame, session, OnRetreated);
             _battleNews = new BattleNewsView(frame, session);
+            _newGame = new NewGameView(frame, session, startNewGame);
+            _mainMenu = new MainMenuView(frame, session, _newGame.Open, OnMenuClosed);
             _windows = new WindowBase[]
             {
-                _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder,
+                _newGame, _mainMenu, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder,
                 _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
             };
             _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder, _countryPanel };
@@ -499,6 +512,51 @@ namespace GeoWar.Game
             RefreshUnits();
             _battleNews.Show(_session.TakeBattleNews());
             ShowRebellionNews();
+            _eventFeed.Refresh();
+        }
+
+        // Yeni oyun kurulmadan önce çağrılır: paneli ve üstündeki bütün ekranları siler.
+        public void Remove()
+        {
+            _documentObject.SetActive(false);
+            Object.Destroy(_documentObject);
+            Object.Destroy(_panelSettings);
+        }
+
+        // Alt şeritteki Seçenekler düğmesi ana menüyü açar, menü açıkken kapatır.
+        private void ToggleMenu()
+        {
+            if (_mainMenu.IsOpen)
+            {
+                CloseScreens();
+            }
+            else
+            {
+                OpenMenu();
+            }
+        }
+
+        // Menü açıkken oyun durur; kapanınca önceki hızla devam eder.
+        public void OpenMenu()
+        {
+            CloseScreens();
+            _speedBeforeMenu = _session.Speed;
+            _session.SetSpeed(0);
+            _hud.RefreshSpeed();
+            _mainMenu.Open();
+            _hud.SetActiveDock(HudView.DockOptions);
+        }
+
+        private void OnMenuClosed()
+        {
+            _hud.SetActiveDock(HudView.NoDock);
+            if (_speedBeforeMenu > 0 && _session.Speed == 0)
+            {
+                _session.SetSpeed(_speedBeforeMenu);
+                _hud.RefreshSpeed();
+            }
+
+            _speedBeforeMenu = 0;
         }
 
         private void OnRetreated()
@@ -761,6 +819,10 @@ namespace GeoWar.Game
             }
 
             _hud.SetDayProgress(_session.DayProgress);
+            _eventFeed.SetCovered(_cityUnits.IsOpen);
+
+            // deltaTime uzun karede sınırlıdır; arka plandan dönünce satırlar görülmeden silinmez.
+            _eventFeed.Tick(Time.deltaTime);
             OpenTappedCountry();
 
             if (_marchLines.Advance(_camera.Zoom))

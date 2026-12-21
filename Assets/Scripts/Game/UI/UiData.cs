@@ -44,6 +44,12 @@ namespace GeoWar.Game
         // Üst bardaki kutu, kaynağı bu kadar gün içinde bitecekse kırmızı çerçeveyle yanıp söner.
         public int BarWarningDays;
 
+        // Olay akışında saklanan ve kaydırmadan görünen satır sayısı.
+        public int EventLogLimit;
+        public int EventLogVisible;
+
+        // Bir olay satırının ekranda en çok kaldığı süre (gerçek saniye).
+        public int EventLogSeconds;
         public List<TransportViewData> Transports;
         public List<MapViewData> MapViews;
         public List<BuildingViewData> Buildings;

@@ -16,6 +16,8 @@
     <Compile Include="..\..\Assets\Scripts\Simulation\**\*.cs" LinkBase="Simulation" />
     <Compile Include="..\..\Assets\Scripts\Map\**\*.cs" LinkBase="Map" />
     <Compile Include="..\..\Tools\Shared\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Game\EventLog.cs" LinkBase="Game" />
+    <Compile Include="..\..\Assets\Scripts\Game\EventWatcher.cs" LinkBase="Game" />
     <Compile Include="..\..\Assets\Scripts\Game\UI\NumberFormat.cs" LinkBase="Ui" />
     <Compile Include="..\..\Assets\Scripts\Game\UI\CityBrief.cs" LinkBase="Ui" />
     <Compile Include="..\..\Assets\Scripts\Game\UI\SvgPathParser.cs" LinkBase="Ui" />

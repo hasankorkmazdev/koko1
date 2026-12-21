@@ -23,6 +23,7 @@ namespace GeoWar.Game
         private const int WorldSeed = 1;
         private const int SampleFacilitiesPerCity = 2;
         private const int SampleMaxStartingLevel = 2;
+        private const int ShortMonthLength = 3;
 
         public readonly MapData Map;
         public readonly EconomyDefinition Definition;
@@ -51,12 +52,16 @@ namespace GeoWar.Game
         public readonly UnitPartViewData[] UnitPartViews;
         public readonly ResourceBar Bar;
 
+        // Sol üstteki akışın olayları.
+        public readonly EventLog Events;
+
         private readonly SimulationClock _clock;
         private readonly DateTime _startDate;
         private readonly string[] _countryTitles;
         private readonly string[] _transportNames;
         private long _moneyAtDayStart;
         private readonly RebellionAlerts _rebellionAlerts = new RebellionAlerts();
+        private readonly EventWatcher _eventWatcher;
         private int _seenOwnersVersion;
         private int _seenLostCities;
         private bool _ownersChanged;
@@ -123,6 +128,8 @@ namespace GeoWar.Game
             World.StartDate = _startDate;
             _moneyAtDayStart = World.Money[Player];
             _clock = new SimulationClock(definition.Balance.SecondsPerDay, military) { Speed = 1 };
+            Events = new EventLog(ui.EventLogLimit);
+            _eventWatcher = new EventWatcher(definition, World, Player, Events, map.ProvinceNames, _countryTitles, Array.ConvertAll(BuildingViews, view => view.Name));
             RefreshDerived();
         }
 
@@ -731,6 +738,13 @@ namespace GeoWar.Game
             return date.Day + " " + Ui.Months[date.Month - 1] + " " + date.Year;
         }
 
+        // "4 May": olay akışındaki tarih.
+        public string ShortDateText(int day)
+        {
+            DateTime date = _startDate.AddDays(day);
+            return date.Day + " " + Ui.Months[date.Month - 1].Substring(0, ShortMonthLength);
+        }
+
         private void ApplyWorldChanges()
         {
             if (_seenOwnersVersion != World.OwnersVersion)
@@ -741,6 +755,7 @@ namespace GeoWar.Game
             }
 
             RefreshDerived();
+            _eventWatcher.Scan();
         }
 
         // Şehir el değiştirdi: illerin sahibi güncellenir, yeni isyancı devletin adı ve ilişkisi yazılır.
