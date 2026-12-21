@@ -19,16 +19,14 @@
     { "Template": "Piyade", "City": "capital", "Count": 3 }
   ],
   "Facilities": [
-    { "City": "SYR-134", "Building": "machine_factory", "Level": 1 },
+    { "City": "SYR-134", "Building": "machine_factory", "Level": 1 }, { "City": "SYR-134", "Building": "coal_plant", "Level": 3 },
     { "City": "SYR-135", "Building": "limestone_mine", "Level": 1 }, { "City": "SYR-135", "Building": "cement_factory", "Level": 1 }, { "City": "SYR-135", "Building": "refinery", "Level": 2 },
-    { "City": "SYR-136", "Building": "farm", "Level": 2 },
-    { "City": "SYR-137", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-137", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-137", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Level": 1 }, { "City": "SYR-137", "Building": "farm", "Level": 2 },
-    { "City": "SYR-138", "Building": "steel_factory", "Level": 1 }, { "City": "SYR-138", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-138", "Building": "farm", "Level": 2 },
-    { "City": "SYR-139", "Building": "gas_well", "Level": 2 }, { "City": "SYR-139", "Building": "refinery", "Level": 2 }, { "City": "SYR-139", "Building": "gas_plant", "Level": 2 }, { "City": "SYR-139", "Building": "chemical_plant", "Recipe": "fertilizer", "Level": 1 },
-    { "City": "SYR-140", "Building": "solar_plant", "Level": 1 },
-    { "City": "SYR-141", "Building": "farm", "Level": 3 },
-    { "City": "SYR-142", "Building": "oil_well", "Level": 2 }, { "City": "SYR-142", "Building": "gas_plant", "Level": 1 },
-    { "City": "SYR-146", "Building": "farm", "Level": 1 },
-    { "City": "SYR-4843", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-4843", "Building": "gas_plant", "Level": 3 }, { "City": "SYR-4843", "Building": "gas_plant", "Level": 1 }, { "City": "SYR-4843", "Building": "weapon_equipment_factory", "Level": 1 }, { "City": "SYR-4843", "Building": "cement_factory", "Level": 1 }, { "City": "SYR-4843", "Building": "solar_plant", "Level": 1 }
+    { "City": "SYR-136", "Building": "farm", "Level": 1 }, { "City": "SYR-136", "Building": "dam", "Level": 1 },
+    { "City": "SYR-137", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-137", "Building": "gas_plant", "Level": 3 }, { "City": "SYR-137", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Level": 1 }, { "City": "SYR-137", "Building": "farm", "Level": 1 }, { "City": "SYR-137", "Building": "dam", "Level": 1 },
+    { "City": "SYR-138", "Building": "steel_factory", "Level": 1 }, { "City": "SYR-138", "Building": "gas_plant", "Level": 3 }, { "City": "SYR-138", "Building": "farm", "Level": 1 },
+    { "City": "SYR-139", "Building": "gas_well", "Level": 3 }, { "City": "SYR-139", "Building": "refinery", "Level": 2 }, { "City": "SYR-139", "Building": "chemical_plant", "Recipe": "fertilizer", "Level": 1 },
+    { "City": "SYR-141", "Building": "farm", "Level": 1 },
+    { "City": "SYR-142", "Building": "oil_well", "Level": 2 }, { "City": "SYR-142", "Building": "gas_plant", "Level": 3 },
+    { "City": "SYR-4843", "Building": "medicine_factory", "Level": 2 }, { "City": "SYR-4843", "Building": "gas_plant", "Level": 3 }, { "City": "SYR-4843", "Building": "weapon_equipment_factory", "Level": 1 }, { "City": "SYR-4843", "Building": "cement_factory", "Level": 1 }
   ]
 }

@@ -87,7 +87,7 @@ namespace GeoWar.Tests
         {
             WorldState world = MakeWorld(1);
             Place(world, 0, 0, "steel_factory", 1);
-            Place(world, 0, 1, "solar_plant", 1);
+            Place(world, 0, 1, "wind_plant", 1);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
             List<CityProduction> rows = Cities(world, "steel");
@@ -111,7 +111,7 @@ namespace GeoWar.Tests
         {
             WorldState world = MakeWorld(1);
             int slot = Place(world, 0, 0, "steel_factory", 1);
-            Place(world, 0, 1, "solar_plant", 1);
+            Place(world, 0, 1, "wind_plant", 1);
             int kombina = _definition.Balance.KombinaPermillePerLink;
             world.FacilityKombinaPermille[slot] = kombina;
             SetStock(world, "iron", 100);

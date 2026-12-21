@@ -16,10 +16,10 @@ namespace GeoWar.Simulation
 
         public long Money = NotSet;
 
-        // Askeri ürünler dışındaki her kaynaktan stok.
-        public long StockUnits = NotSet;
+        // Stok ülkenin nüfusuna göredir: milyon kişi başına miktar. Yazılmayan kaynağın stoğu yoktur.
+        public List<InitialStock> StockPerMillion;
 
-        // Stoğu farklı olan kaynaklar; askeri ürün de yazılabilir.
+        // Miktarı ülkeye özel yazılan kaynaklar; nüfusa bakılmaz, yukarıdakinin yerine geçer. Askeri ürünler buraya yazılır.
         public List<InitialStock> Stock;
         public List<UnitTemplateData> Templates;
         public List<InitialUnit> Units;
@@ -44,7 +44,7 @@ namespace GeoWar.Simulation
         public int Count;
     }
 
-    // Çalışır halde bir devlet tesisi. Recipe boşsa ilk ürün, Level yoksa 1. seviye.
+    // Çalışır halde bir devlet tesisi. Recipe boşsa ilk ürün, Level yoksa 1. seviye. Progress sonraki seviyeye ilerlemedir, yüzde.
     [Serializable]
     public sealed class InitialFacility
     {
@@ -52,6 +52,7 @@ namespace GeoWar.Simulation
         public string Building;
         public string Recipe;
         public int Level;
+        public int Progress;
     }
 
     // Veri yanlışsa hata verir; oyun sessizce yanlış başlangıçla açılmaz.
@@ -59,6 +60,8 @@ namespace GeoWar.Simulation
     {
         public const string SharedName = "default";
         public const string CapitalCity = "capital";
+        private const int FullPercent = 100;
+        private const long PeoplePerMillion = 1000000;
 
         // Dosya adı -> içerik. Dönen dizinin sırası ülkelerinkiyle aynıdır.
         public static InitialCountryData[] ForCountries(Dictionary<string, InitialCountryData> files, string[] countries)
@@ -69,9 +72,9 @@ namespace GeoWar.Simulation
                 throw Error(SharedName, "dosya yok");
             }
 
-            if (shared.Money < 0 || shared.StockUnits < 0)
+            if (shared.Money < 0 || !IsWritten(shared.StockPerMillion))
             {
-                throw Error(SharedName, "Money ve StockUnits yazılmalı");
+                throw Error(SharedName, "Money ve StockPerMillion yazılmalı");
             }
 
             foreach (string name in files.Keys)
@@ -97,7 +100,7 @@ namespace GeoWar.Simulation
             {
                 Core = IsWritten(own.Core) ? own.Core : shared.Core,
                 Money = own.Money >= 0 ? own.Money : shared.Money,
-                StockUnits = own.StockUnits >= 0 ? own.StockUnits : shared.StockUnits,
+                StockPerMillion = Overlaid(shared.StockPerMillion, own.StockPerMillion, stock => stock.Key),
                 Stock = Overlaid(shared.Stock, own.Stock, stock => stock.Key),
                 Templates = Overlaid(shared.Templates, own.Templates, template => template.Name),
                 Units = IsWritten(own.Units) ? own.Units : shared.Units,
@@ -153,19 +156,30 @@ namespace GeoWar.Simulation
             world.Money[country] = data.Money * economy.QuantityBase * EconomyDefinition.MilliPerUnit;
             for (int resource = 0; resource < economy.ResourceCount; resource++)
             {
-                SetStock(economy, world, country, resource, economy.ResourceStartsEmpty[resource] ? 0 : data.StockUnits);
+                SetStock(economy, world, country, resource, 0);
+            }
+
+            foreach (InitialStock stock in data.StockPerMillion)
+            {
+                long units = stock.Units * world.CountryPopulation[country] / PeoplePerMillion;
+                SetStock(economy, world, country, StockResource(economy, countries[country], stock), units);
             }
 
             foreach (InitialStock stock in data.Stock)
             {
-                int resource = Array.IndexOf(economy.ResourceKeys, stock.Key);
-                if (resource < 0 || stock.Units < 0)
-                {
-                    throw Error(countries[country], "stok geçersiz: " + stock.Key);
-                }
-
-                SetStock(economy, world, country, resource, stock.Units);
+                SetStock(economy, world, country, StockResource(economy, countries[country], stock), stock.Units);
             }
+        }
+
+        private static int StockResource(EconomyDefinition economy, string country, InitialStock stock)
+        {
+            int resource = Array.IndexOf(economy.ResourceKeys, stock.Key);
+            if (resource < 0 || stock.Units < 0)
+            {
+                throw Error(country, "stok geçersiz: " + stock.Key);
+            }
+
+            return resource;
         }
 
         private static void SetStock(EconomyDefinition economy, WorldState world, int country, int resource, long units)
@@ -217,12 +231,13 @@ namespace GeoWar.Simulation
                     : Array.IndexOf(economy.RecipeKeys, facility.Recipe);
                 int level = Math.Max(1, facility.Level);
                 string name = facility.City + " " + facility.Building + " " + facility.Recipe;
-                if (building < 0 || recipe < 0 || economy.RecipeBuilding[recipe] != building || level > economy.Balance.MaxFacilityLevel)
+                if (building < 0 || recipe < 0 || economy.RecipeBuilding[recipe] != building || level > economy.Balance.MaxFacilityLevel
+                    || facility.Progress < 0 || facility.Progress > FullPercent)
                 {
                     throw Error(countries[country], "tesis geçersiz: " + name);
                 }
 
-                BuildBlock block = FacilityCommands.PlaceReady(economy, world, city, building, recipe, level);
+                BuildBlock block = FacilityCommands.PlaceReady(economy, world, city, building, recipe, level, facility.Progress);
                 if (block != BuildBlock.None)
                 {
                     throw Error(countries[country], "tesis kurulamaz (" + block + "): " + name);

@@ -169,17 +169,26 @@ namespace GeoWar.Tests
             WorldState world = MakeWorld(3);
             int steel = _definition.ResourceIndex("steel");
             int gold = _definition.ResourceIndex("gold");
-            SetOffer(world, 2, steel, 5);
-            SetOffer(world, 1, steel, 5);
-            SetOffer(world, 0, steel, 5);
+            SetOffer(world, 2, steel, 5000);
+            SetOffer(world, 1, steel, 5000);
+            SetOffer(world, 0, steel, 5000);
             var sellers = new List<int>();
 
-            MarketCommands.CollectOffers(world, 0, steel, sellers);
+            MarketCommands.CollectOffers(_definition, world, 0, steel, sellers);
             _check("teklif listesi: en yakın başta, kendi teklifi yok", sellers.Count == 2 && sellers[0] == 1 && sellers[1] == 2);
-            _check("teklif listesi: toplama kendi teklifi girmez", MarketCommands.OthersOfferMilli(world, 0, steel) == 10 * Unit);
+            _check("teklif listesi: toplama kendi teklifi girmez", MarketCommands.OthersOfferMilli(_definition, world, 0, steel) == 10000 * Unit);
 
-            MarketCommands.CollectOffers(world, 0, gold, sellers);
+            MarketCommands.CollectOffers(_definition, world, 0, gold, sellers);
             _check("teklif listesi: teklif yoksa boş", sellers.Count == 0);
+
+            int artillery = _definition.ResourceIndex("artillery");
+            SetOffer(world, 1, steel, 5);
+            SetOffer(world, 1, artillery, 5);
+            MarketCommands.CollectOffers(_definition, world, 0, steel, sellers);
+            _check("teklif listesi: tükenmek üzere olan teklif görünmez", sellers.Count == 1 && sellers[0] == 2);
+            _check("teklif listesi: görünmeyen teklif toplama girmez", MarketCommands.OthersOfferMilli(_definition, world, 0, steel) == 5000 * Unit);
+            MarketCommands.CollectOffers(_definition, world, 0, artillery, sellers);
+            _check("teklif listesi: az ama değerli teklif görünür", sellers.Count == 1);
         }
 
         private static void WithdrawReturnsTheOffer()

@@ -10,6 +10,7 @@ namespace GeoWar.Tests
     {
         private const int Factor = 100;
         private const int Days = 120;
+        private const long StartingStock = 5000;
         private const long Unit = EconomyDefinition.MilliPerUnit;
 
         // Büyük çarpan küsuratı daha ince böldüğü için iki dünya birebir değil, bu paya kadar aynı kalır.
@@ -71,9 +72,10 @@ namespace GeoWar.Tests
         {
             BalanceData one = _one.Balance;
             BalanceData many = _many.Balance;
-            _check("base: vergi, yardım ve arama bedeli", many.TaxIncomePerMillionPerPercent == one.TaxIncomePerMillionPerPercent * Factor
+            _check("base: vergi, yardım, arama bedeli ve en küçük teklif", many.TaxIncomePerMillionPerPercent == one.TaxIncomePerMillionPerPercent * Factor
                 && many.AidCostMilliPerMillion == one.AidCostMilliPerMillion * Factor
-                && many.SurveyMoney == one.SurveyMoney * Factor);
+                && many.SurveyMoney == one.SurveyMoney * Factor
+                && many.MarketMinOfferValue == one.MarketMinOfferValue * Factor);
             _check("base: halkın ve fabrikanın tüketimi", many.FoodMilliPerMillion == one.FoodMilliPerMillion * Factor
                 && many.GoodsMilliPerMillion == one.GoodsMilliPerMillion * Factor
                 && many.PopulationEnergyMilliPerMillion == one.PopulationEnergyMilliPerMillion * Factor
@@ -81,7 +83,7 @@ namespace GeoWar.Tests
                 && many.FactoryEnergyNeedMilli == one.FactoryEnergyNeedMilli * Factor);
 
             // Geri kalan alanlar gün, oran veya sınırdır; çarpılan alan sayısı değişirse bu kontrol uyarır.
-            const int scaledFields = 8;
+            const int scaledFields = 9;
             int changed = typeof(BalanceData).GetFields().Count(field => !field.GetValue(one).Equals(field.GetValue(many)));
             _check("base: gün, oran ve sınırlar değişmez", changed == scaledFields);
         }
@@ -169,7 +171,7 @@ namespace GeoWar.Tests
             {
                 CountryCount = 8,
                 CityCount = 160,
-                StartingStockUnits = start.StockUnits,
+                StartingStockUnits = StartingStock,
                 StartingMoney = start.Money * Unit
             });
         }

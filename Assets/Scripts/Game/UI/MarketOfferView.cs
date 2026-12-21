@@ -202,7 +202,7 @@ namespace GeoWar.Game
         private void RefreshOffers()
         {
             WorldState world = _session.World;
-            MarketCommands.CollectOffers(world, _session.Player, _resource, _sellers);
+            MarketCommands.CollectOffers(_session.Definition, world, _session.Player, _resource, _sellers);
 
             int count = _sellers.Count;
             _offersTitle.text = "Satış teklifleri (" + count + ")";

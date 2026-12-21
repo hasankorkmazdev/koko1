@@ -18,6 +18,7 @@ namespace GeoWar.Simulation
     // Arayüz durumu doğrudan değiştirmez, bu komutları çağırır.
     public static class FacilityCommands
     {
+        private const int FullPercent = 100;
         private const int Permille = EconomyDefinition.Permille;
 
         // Malzeme hesabında yükseltme değil yeni kurulum olduğunu belirtir.
@@ -54,7 +55,7 @@ namespace GeoWar.Simulation
             return (world.CityDeposits[city] & (1L << building)) != 0;
         }
 
-        // Yatağın yoğunluğu (binde); çıkarma tesisinin üretimi bununla çarpılır. Verisi olmayan yatak normal yoğunluktadır.
+        // Yatağın yoğunluğu (binde); üretim bununla çarpılır. Yatak istemeyen tesiste ve verisi olmayan yatakta normal yoğunluktur.
         public static int DepositPermille(WorldState world, int city, int building)
         {
             int index = city * world.DepositStride + building;
@@ -75,7 +76,7 @@ namespace GeoWar.Simulation
                 return BuildBlock.NeedsCoast;
             }
 
-            if (IsExtraction(definition, building))
+            if (definition.BuildingNeedsDeposit[building])
             {
                 if (!HasDeposit(world, city, building))
                 {
@@ -139,7 +140,7 @@ namespace GeoWar.Simulation
         }
 
         // Oyun başındaki devlet tesisi: bedelsizdir, kurulmuş ve çalışır haldedir. Kombina sonradan hesaplanır.
-        public static BuildBlock PlaceReady(EconomyDefinition definition, WorldState world, int city, int building, int recipe, int level)
+        public static BuildBlock PlaceReady(EconomyDefinition definition, WorldState world, int city, int building, int recipe, int level, int progressPercent)
         {
             BuildBlock block = CheckPlacement(definition, world, city, building);
             if (block != BuildBlock.None)
@@ -154,6 +155,7 @@ namespace GeoWar.Simulation
             }
 
             Fill(definition, world, slot, building, recipe, level);
+            world.FacilityExperience[slot] = ExperienceNeeded(definition, level) * progressPercent / FullPercent;
             world.RoutesDirty |= definition.BuildingIsTransport[building];
             return BuildBlock.None;
         }
@@ -306,12 +308,6 @@ namespace GeoWar.Simulation
                     ? 0
                     : LinkCount(definition, world, city, building) * definition.Balance.KombinaPermillePerLink;
             }
-        }
-
-        public static bool IsExtraction(EconomyDefinition definition, int building)
-        {
-            int recipe = definition.BuildingDefaultRecipe(building);
-            return recipe != WorldState.NoRecipe && definition.Kinds[recipe] == RecipeKind.Extraction;
         }
 
         private static bool CityHasBuilding(WorldState world, int city, int building)

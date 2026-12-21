@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
@@ -66,9 +67,9 @@ namespace GeoWar.Simulation
             }
 
             var world = new WorldState(settings.CountryCount, settings.CityCount, slotCount, definition.ResourceCount, definition.Balance.RebelStateSlots);
-            int[] extraction = BuildingsOf(definition, RecipeKind.Extraction);
-            int[] factories = BuildingsOf(definition, RecipeKind.Factory);
-            int[] energy = BuildingsOf(definition, RecipeKind.Energy);
+            int[] extraction = PlaceableBuildings(definition, building => definition.BuildingNeedsDeposit[building]);
+            int[] factories = PlaceableBuildings(definition, building => definition.HasKind(building, RecipeKind.Factory));
+            int[] energy = PlaceableBuildings(definition, building => definition.HasKind(building, RecipeKind.Energy) && !definition.BuildingNeedsDeposit[building]);
             if (settings.DepositPermille != null)
             {
                 if (settings.DepositPermille.Length != settings.CityCount * definition.BuildingCount)
@@ -332,35 +333,19 @@ namespace GeoWar.Simulation
             return false;
         }
 
-        private static int[] BuildingsOf(EconomyDefinition definition, RecipeKind kind)
-        {
-            int count = 0;
-            for (int building = 0; building < definition.BuildingCount; building++)
-            {
-                if (CanBePlaced(definition, building, kind))
-                {
-                    count++;
-                }
-            }
-
-            var buildings = new int[count];
-            int next = 0;
-            for (int building = 0; building < definition.BuildingCount; building++)
-            {
-                if (CanBePlaced(definition, building, kind))
-                {
-                    buildings[next++] = building;
-                }
-            }
-
-            return buildings;
-        }
-
         // Savunma sanayi rastgele dağıtılmaz: askeri üretimi ülke kendisi kurar.
-        private static bool CanBePlaced(EconomyDefinition definition, int building, RecipeKind kind)
+        private static int[] PlaceableBuildings(EconomyDefinition definition, Predicate<int> isWanted)
         {
-            int recipe = definition.BuildingDefaultRecipe(building);
-            return recipe != WorldState.NoRecipe && definition.Kinds[recipe] == kind && !definition.BuildingStateOnly[building];
+            var buildings = new List<int>();
+            for (int building = 0; building < definition.BuildingCount; building++)
+            {
+                if (definition.BuildingDefaultRecipe(building) != WorldState.NoRecipe && !definition.BuildingStateOnly[building] && isWanted(building))
+                {
+                    buildings.Add(building);
+                }
+            }
+
+            return buildings.ToArray();
         }
     }
 }

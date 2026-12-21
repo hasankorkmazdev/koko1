@@ -281,7 +281,7 @@ namespace GeoWar.Tests
             {
                 CitiesPerCountry = new[] { playerCities, aiCities },
                 FacilitiesPerCity = 2,
-                Seed = 34,
+                Seed = 35,
                 StartingStockUnits = LargeStockUnits,
                 StartingMoney = LargeMoneyMilli,
                 TaxPercent = StartRate

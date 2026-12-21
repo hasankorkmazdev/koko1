@@ -10,6 +10,11 @@
 6. Demir, krom ve kireçtaşı talebi inşaattan gelir. Altın şimdilik tüketilmez, titanyumu yalnızca tank üretimi harcar; kapasiteleri ordu gelince yeniden hesaplanır.
 7. Tarla her ilde kurulabilir.
 8. Ülke payları ve yatak illeri veri dosyasındadır: `Assets/Data/Resources/deposits.json` (il adları dosyada yazılıdır).
-9. Paylar gerçek sıralamaya yakın tutulur, denge için elle ayarlanır. Azerbaycan petrolde Türkiye'den fazla üretir.
+9. Paylar gerçek sıralamaya yakın tutulur, denge için elle ayarlanır. Türkiye'nin kömür ve demir payı %10'dur. Azerbaycan petrolde Türkiye'den fazla üretir.
 10. Gizli yatakların üretimi bilinen payların üstüne eklenir. Suudi Arabistan'da Kuzey Sınır gizli petrol yatağı adayıdır.
 11. Ülke dengesi tarım hariç ölçülür: tarım dışı yatakların günlük değeri ÷ nüfusun gıda dışı günlük ham ihtiyacının değeri
+12. Akarsular (baraj yerleri) da yataktır ve aynı hesapla çalışır:
+   1. Gerçekte en az 250 MW barajı olan iller akarsuludur; barajı 2000'den sonra yapılan iller de sayılır, oyuncu orada kendisi kurar.
+   2. Her 450 MW bir yoğunluktur, en yakın tam sayıya yuvarlanır ve en az 1'dir (ör. Asvan ×6).
+   3. Türkiye'de 2000'de barajı olan ilin gücü o günkü barajlarındandır. Türkiye'nin akarsuları denge için dörtte bir azaltılmıştır (ör. Şanlıurfa ×5, Artvin ×3).
+   4. Kaynaklar: Türkiye için Vikipedi baraj listesi, diğer ülkeler için WRI Global Power Plant Database (CC BY 4.0). Pompaj depolamalı santraller sayılmaz. Rusya'da veritabanında eksik olan Sayano-Şuşenskaya (6.400 MW) elle eklendi.

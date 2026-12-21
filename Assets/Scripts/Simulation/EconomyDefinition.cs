@@ -62,6 +62,7 @@ namespace GeoWar.Simulation
         public string[] BuildingTabs;
         public bool[] BuildingLocked;
         public bool[] BuildingCoastal;
+        public bool[] BuildingNeedsDeposit;
         public bool[] BuildingEveryCity;
         public bool[] BuildingStateOnly;
         public long[] BuildingMoneyMilli;
@@ -72,7 +73,7 @@ namespace GeoWar.Simulation
         public int[] BuildingMaterialResource;
         public long[] BuildingMaterialMilli;
 
-        // Biri diğerine girdi veren iki fabrika türü: [a * BuildingCount + b]
+        // a türüne kombina bonusu veren b türü: [a * BuildingCount + b]. Bonusu yalnızca fabrika alır.
         public bool[] BuildingLinked;
 
         // Sonraki seviyenin açılması için gereken deneyim; son seviyede 0.
@@ -282,6 +283,7 @@ namespace GeoWar.Simulation
             definition.BuildingTabs = new string[count];
             definition.BuildingLocked = new bool[count];
             definition.BuildingCoastal = new bool[count];
+            definition.BuildingNeedsDeposit = new bool[count];
             definition.BuildingEveryCity = new bool[count];
             definition.BuildingStateOnly = new bool[count];
             definition.BuildingMoneyMilli = new long[count];
@@ -306,6 +308,7 @@ namespace GeoWar.Simulation
                 definition.BuildingTabs[i] = building.Tab;
                 definition.BuildingLocked[i] = building.Locked;
                 definition.BuildingCoastal[i] = building.Coastal;
+                definition.BuildingNeedsDeposit[i] = building.NeedsDeposit;
                 definition.BuildingEveryCity[i] = building.EveryCity;
                 definition.BuildingStateOnly[i] = building.StateOnly;
                 definition.BuildingMoneyMilli[i] = building.Money * MilliPerUnit;
@@ -341,7 +344,8 @@ namespace GeoWar.Simulation
             definition.BuildingMaterialMilli = materialAmounts.ToArray();
         }
 
-        // Bağlantılar reçetelerden otomatik çıkar: fabrikanın ürünü diğerinin girdisiyse kombina olur.
+        // Bağlantılar reçetelerden otomatik çıkar. Biri diğerine girdi veren iki fabrikanın ikisi de bonus alır;
+        // maden ve kuyu yalnızca verir, hammaddesini kullanan fabrika alır.
         private static void BuildBuildingLinks(EconomyDefinition definition)
         {
             int count = definition.BuildingCount;
@@ -350,10 +354,14 @@ namespace GeoWar.Simulation
             {
                 for (int b = 0; b < count; b++)
                 {
-                    if (a != b && definition.IsFactory(a) && definition.IsFactory(b) && (definition.Feeds(a, b) || definition.Feeds(b, a)))
+                    if (a == b || !definition.IsFactory(a))
                     {
-                        definition.BuildingLinked[a * count + b] = true;
+                        continue;
                     }
+
+                    definition.BuildingLinked[a * count + b] = definition.IsFactory(b)
+                        ? definition.Feeds(a, b) || definition.Feeds(b, a)
+                        : definition.HasKind(b, RecipeKind.Extraction) && definition.Feeds(b, a);
                 }
             }
         }
@@ -366,8 +374,13 @@ namespace GeoWar.Simulation
 
         public bool IsFactory(int building)
         {
+            return HasKind(building, RecipeKind.Factory);
+        }
+
+        public bool HasKind(int building, RecipeKind kind)
+        {
             int recipe = BuildingDefaultRecipe(building);
-            return recipe != WorldState.NoRecipe && Kinds[recipe] == RecipeKind.Factory;
+            return recipe != WorldState.NoRecipe && Kinds[recipe] == kind;
         }
 
         private bool Feeds(int from, int to)

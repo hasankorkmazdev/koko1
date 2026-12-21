@@ -144,7 +144,7 @@ namespace GeoWar.Game
                 row.SetValue(ColumnChange, "−%" + -percent, UiColors.Good);
             }
 
-            long offered = MarketCommands.OthersOfferMilli(world, _session.Player, resource);
+            long offered = MarketCommands.OthersOfferMilli(_session.Definition, world, _session.Player, resource);
             row.SetValue(ColumnOffered, NumberFormat.Amount(offered), offered > 0 ? UiColors.Text : UiColors.Warn);
 
             row.SetWarning(StockReport.RunsOutWithin(world, _session.Player, resource, _session.Ui.MarketWarningDays));

@@ -116,8 +116,8 @@ namespace GeoWar.Tests
             WorldState low = MakeWorld();
             WorldState high = MakeWorld();
             EnergyCommands.SetGridLevel(_definition, high, Player, 3);
-            Place(low, 0, "solar_plant");
-            Place(high, 0, "solar_plant");
+            Place(low, 0, "wind_plant");
+            Place(high, 0, "wind_plant");
 
             EconomySimulator.AdvanceCountry(_definition, low, Player);
             EconomySimulator.AdvanceCountry(_definition, high, Player);
@@ -194,7 +194,7 @@ namespace GeoWar.Tests
             WorldState world = MakeWorld();
             world.GridCapacityMilli[Player] = Unit;
             world.GridLossPermille[Player] = 200;
-            Place(world, 0, "solar_plant");
+            Place(world, 0, "wind_plant");
             Place(world, 1, "steel_factory");
 
             EconomySimulator.AdvanceCountry(_definition, world, Player);
@@ -223,9 +223,9 @@ namespace GeoWar.Tests
             var rows = new EnergyPlantRow[buildings.Length];
             EnergyReport.CollectPlants(_definition, world, Player, buildings, rows);
 
-            _check("santral: dört tür listelenir", buildings.Length == 4);
+            _check("santral: beş tür listelenir", buildings.Length == 5);
             EnergyPlantRow solarRow = Row(rows, "solar_plant");
-            _check("santral: çalışan ve üretimi", solarRow.Working == 1 && solarRow.ProducedMilli == 2 * Unit * _definition.Balance.LevelBonusPermille / Permille + 2 * Unit);
+            _check("santral: çalışan ve üretimi", solarRow.Working == 1 && solarRow.ProducedMilli == 3 * Unit / 2 * (Permille + _definition.Balance.LevelBonusPermille) / Permille);
             EnergyPlantRow coalRow = Row(rows, "coal_plant");
             _check("santral: yakıtsız duran sayılır", coalRow.Stopped == 1 && coalRow.Working == 0 && coalRow.ProducedMilli == 0 && world.FacilityAlarm[coalPlant] != WorldState.AlarmNone);
             _check("santral: inşaattaki ayrı sayılır", Row(rows, "wind_plant").UnderConstruction == 1);
@@ -259,7 +259,7 @@ namespace GeoWar.Tests
             world.CountryPopulation[Player] = 1000000;
             world.Satisfaction[0] = _definition.Balance.BaseSatisfactionPermille;
             world.CountryEnergyPriority[Player] = priority;
-            Place(world, 0, "solar_plant");
+            Place(world, 0, "wind_plant");
             Place(world, 1, "steel_factory");
             foreach (string key in new[] { "iron", "coal", "chrome", "spare", "food", "medicine", "fuel" })
             {

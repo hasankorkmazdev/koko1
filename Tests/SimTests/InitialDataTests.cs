@@ -16,6 +16,9 @@ namespace GeoWar.Tests
         private const int CitiesPerCountry = 4;
         private const int Factor = 100;
         private const long Unit = EconomyDefinition.MilliPerUnit;
+
+        // docs/INITIAL_DATA.md 12.4
+        private const int SyriaMinEnergyPermille = 850;
         private static readonly string[] Countries = { "AA", "BB" };
 
         private static Action<string, bool> _check;
@@ -76,6 +79,7 @@ namespace GeoWar.Tests
             SyriaStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "SY"), files["SY"]);
             TurkeyStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "TR"), files["TR"]);
             EnergyPriorityIsARealChoiceForTurkey(world, Array.IndexOf(map.Countries, "TR"));
+            TurkeyMakesPowerAsIn2000(world, Array.IndexOf(map.Countries, "TR"));
         }
 
         private static void SyriaGuardsTheTurkishBorder(WorldState world, MapData map)
@@ -103,8 +107,13 @@ namespace GeoWar.Tests
             EconomySimulator.AdvanceCountry(_economy, world, syria, _military);
             int food = syria * world.ResourceCount + _economy.Food;
             _check("başlangıç: Suriye ordusuyla birlikte yediğinden çok gıda üretir", world.DailyConsumed[food] > 0 && world.DailyProduced[food] > world.DailyConsumed[food]);
+            _check("başlangıç: Suriye'nin enerjisi en az %85", world.EnergyRatioPermille[syria] >= SyriaMinEnergyPermille);
+            int gas = syria * world.ResourceCount + Array.IndexOf(_economy.ResourceKeys, "gas");
+            _check("başlangıç: Suriye yaktığı doğalgazı kendisi çıkarır", world.DailyConsumed[gas] > 0 && world.DailyProduced[gas] >= world.DailyConsumed[gas]);
+            _check("başlangıç: Suriye'nin Fırat üstünde iki barajı var", slots.Count(slot => world.FacilityBuilding[slot] == _economy.BuildingIndex("dam")) == 2);
         }
 
+        // Türkiye enerji açığıyla başlar: docs/INITIAL_DATA.md 11.4. Oyuncu açığı kapatana kadar kimin öncelikli olacağını seçer.
         // Fabrikaların talebi küçük kalırsa "Önce fabrika" halka bir şey kaybettirmez: docs/ENERGY.md 4.
         private static void EnergyPriorityIsARealChoiceForTurkey(WorldState world, int turkey)
         {
@@ -112,28 +121,60 @@ namespace GeoWar.Tests
             long delivered = world.EnergyDeliveredMilli[turkey];
             long people = world.EnergyPeopleDemandMilli[turkey];
             long factories = world.EnergyFactoryDemandMilli[turkey];
-            EnergyCommands.Share(EnergyPriority.Equal, delivered, people, factories, out int equalPeople, out int equalFactories);
-            EnergyCommands.Share(EnergyPriority.Factories, delivered, people, factories, out int lastPeople, out _);
-            EnergyCommands.Share(EnergyPriority.People, delivered, people, factories, out _, out int lastFactories);
-            _check("enerji dengesi: Türkiye'de talebin yarıya yakını fabrikaların", factories * 10 > (people + factories) * 4 && factories < people);
-            _check("enerji dengesi: önce fabrika halkın payını belirgin düşürür", equalPeople - lastPeople > 200);
-            _check("enerji dengesi: önce halk fabrikaları durdurmaz", lastFactories > 0 && lastFactories < equalFactories);
+            long percent = delivered * 100 / (people + factories);
+            _check("enerji dengesi: Türkiye enerjisinin yaklaşık beşte biri eksik başlar", percent >= 78 && percent <= 84);
+
+            long shortDelivery = (people + factories) * 2 / 3;
+            EnergyCommands.Share(EnergyPriority.Equal, shortDelivery, people, factories, out int equalPeople, out int equalFactories);
+            EnergyCommands.Share(EnergyPriority.Factories, shortDelivery, people, factories, out int lastPeople, out _);
+            EnergyCommands.Share(EnergyPriority.People, shortDelivery, people, factories, out _, out int lastFactories);
+            _check("enerji dengesi: Türkiye'de talebin yaklaşık üçte biri fabrikaların", factories * 10 > (people + factories) * 3 && factories < people);
+            _check("enerji dengesi: açıkta önce fabrika halkın payını belirgin düşürür", equalPeople - lastPeople > 150);
+            _check("enerji dengesi: açıkta önce halk fabrikaları durdurmaz", lastFactories > 0 && lastFactories < equalFactories);
+        }
+
+        // Dünya Bankası, 2000: baraj %24,7, kömür %30,6, doğalgaz %37 ve petrol %7,5. Oyunda petrol santrali yoktur, payı doğalgazdadır.
+        private static void TurkeyMakesPowerAsIn2000(WorldState world, int turkey)
+        {
+            int[] plants = EnergyReport.EnergyBuildings(_economy);
+            var rows = new EnergyPlantRow[plants.Length];
+            EnergyReport.CollectPlants(_economy, world, turkey, plants, rows);
+            long total = rows.Sum(row => row.ProducedMilli);
+            long Share(string plant) => rows.First(row => row.Building == _economy.BuildingIndex(plant)).ProducedMilli * 100 / total;
+            _check("enerji 2000: üretim santrallerin toplamıdır", total > 0 && total == world.EnergyProducedMilli[turkey]);
+            _check("enerji 2000: baraj payı gerçeğe yakın", Math.Abs(Share("dam") - 25) <= 3);
+            _check("enerji 2000: kömür payı gerçeğe yakın", Math.Abs(Share("coal_plant") - 31) <= 3);
+            _check("enerji 2000: doğalgaz payı gerçeğe yakın", Math.Abs(Share("gas_plant") - 44) <= 3);
+            _check("enerji 2000: güneş ve rüzgar yok", Share("solar_plant") == 0 && Share("wind_plant") == 0);
         }
 
         private static void TurkeyStartsWithItsOwnFacilities(WorldState world, int turkey, InitialCountryData file)
         {
             int[] slots = SlotsOf(world, turkey).Where(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding).ToArray();
             _check("başlangıç: Türkiye'nin tesisleri listeden gelir", slots.Length > 0 && slots.Length == file.Facilities.Count);
+            _check("başlangıç: Türkiye'nin tesisleri aynı gün hazır olmaz", slots.Select(slot => world.FacilityExperience[slot]).Distinct().Count() > 20
+                && slots.All(slot => !FacilityCommands.IsReadyToUpgrade(_economy, world, slot)));
+            _check("başlangıç: Türkiye'nin 15 tugayı hazır", world.CountryUnits[turkey].Count == 15
+                && world.CountryUnits[turkey].All(unit => unit.TrainingDays == 0 && _military.FillPermille(unit) == EconomyDefinition.Permille));
             _check("başlangıç: Türkiye'nin tesisleri devletindir", slots.All(slot => !world.FacilityPrivate[slot]));
 
-            // Kurulumda kalan boş yer oyuncunundur: hiçbir fabrika türü eksik değil, ülkenin en az üçte biri boş.
+            // Kurulumda kalan boş yer oyuncunundur: ülkenin en az üçte biri boş. 2000'de Türkiye tank üretmiyordu; öbür ürünlerin hepsinin fabrikası var.
+            // Santraller sayılmaz: 2000'de güneş ve rüzgar santrali yoktu.
             int[] missing = Enumerable.Range(0, _economy.RecipeCount)
-                .Where(recipe => _economy.Kinds[recipe] != RecipeKind.Extraction && slots.All(slot => world.FacilityRecipe[slot] != recipe)).ToArray();
-            _check("başlangıç: Türkiye her fabrika ürününü üretir", missing.Length == 0);
+                .Where(recipe => _economy.Kinds[recipe] == RecipeKind.Factory && slots.All(slot => world.FacilityRecipe[slot] != recipe)).ToArray();
+            _check("başlangıç: Türkiye tank dışında her fabrika ürününü üretir", missing.Length == 1 && _economy.RecipeKeys[missing[0]] == "tank");
             _check("başlangıç: Türkiye'de kuracak yer kalır", slots.Length * 3 <= SlotsOf(world, turkey).Count() * 2);
 
             EconomySimulator.AdvanceDay(_economy, world);
             int food = turkey * world.ResourceCount + _economy.Food;
+            // Stok birkaç aylıktır: oyuncu yıl dolmadan ya fabrika kurar ya da pazardan alır.
+            string[] lacking = { "medicine", "fuel", "gas", "oil", "steel", "spare" };
+            _check("başlangıç: Türkiye'nin eksik kaynakları 4-8 ay yeter", lacking.All(key =>
+            {
+                int index = turkey * world.ResourceCount + _economy.ResourceIndex(key);
+                long shortage = world.DailyConsumed[index] - world.DailyProduced[index];
+                return shortage > 0 && world.Stock[index] / world.DailyConsumed[index] >= 120 && world.Stock[index] / world.DailyConsumed[index] <= 240;
+            }));
             _check("başlangıç: Türkiye yediğinden çok gıda üretir", world.DailyConsumed[food] > 0 && world.DailyProduced[food] > world.DailyConsumed[food]);
         }
 
@@ -145,8 +186,9 @@ namespace GeoWar.Tests
                 Stock = new List<InitialStock> { new InitialStock { Key = "steel", Units = 9 }, new InitialStock { Key = "tank", Units = 2 } }
             });
             _check("başlangıç: para çarpanla büyür", world.Money[First] == 7 * Factor * Unit && world.Money[Second] == 50 * Factor * Unit);
-            _check("başlangıç: yazılan stok geçerlidir", Stock(world, First, "steel") == 9 * Factor * Unit && Stock(world, Second, "steel") == 5 * Factor * Unit);
-            _check("başlangıç: tane ile sayılan çarpılmaz", Stock(world, First, "tank") == 2 * Unit && Stock(world, First, "machine") == 5 * Unit);
+            _check("başlangıç: yazılan stok geçerlidir", Stock(world, First, "steel") == 9 * Factor * Unit && Stock(world, First, "iron") == 0);
+            _check("başlangıç: yazılmayan stok nüfusa göredir", world.CountryPopulation[Second] > 1000000 && Stock(world, Second, "steel") == 5 * world.CountryPopulation[Second] / 1000000 * Factor * Unit);
+            _check("başlangıç: tane ile sayılan çarpılmaz", Stock(world, First, "tank") == 2 * Unit && Stock(world, First, "machine") == 3 * world.CountryPopulation[First] / 1000000 * Unit);
             _check("başlangıç: askeri ürün yazılmadıysa boştur", Stock(world, First, "rifle") == 0 && Stock(world, Second, "tank") == 0);
         }
 
@@ -156,12 +198,12 @@ namespace GeoWar.Tests
             shared.Stock = new List<InitialStock> { new InitialStock { Key = "gold", Units = 1 } };
             InitialCountryData merged = InitialData.Merge(shared, new InitialCountryData
             {
-                StockUnits = 0,
+                StockPerMillion = new List<InitialStock> { new InitialStock { Key = "steel", Units = 0 } },
                 Stock = new List<InitialStock> { new InitialStock { Key = "steel", Units = 3 } },
                 Templates = new List<UnitTemplateData> { Template("Piyade", false, 500), Template("Dağ", false, 100) }
             });
             _check("başlangıç: yazılmayan değer ortak dosyadan gelir", merged.Money == shared.Money && merged.Units == shared.Units);
-            _check("başlangıç: sıfır da yazılabilir", merged.StockUnits == 0);
+            _check("başlangıç: nüfusa göre stokta sıfır da yazılabilir", merged.StockPerMillion.Single(stock => stock.Key == "steel").Units == 0 && merged.StockPerMillion.Count == shared.StockPerMillion.Count);
             _check("başlangıç: stok maddeleri üst üste biner", merged.Stock.Select(stock => stock.Key).SequenceEqual(new[] { "gold", "steel" }));
             _check("başlangıç: aynı adlı şema değişir, yenisi eklenir",
                 merged.Templates.Select(template => template.Name).SequenceEqual(new[] { "Garnizon", "Piyade", "Dağ" }) && merged.Templates[1].Parts[0].Amount == 500);
@@ -203,7 +245,7 @@ namespace GeoWar.Tests
                     Facility("AA-1", "steel_factory", null, 0),
                     Facility("AA-1", "machine_factory", "machine", 3),
                     Facility("AA-2", "gold_mine", null, 1),
-                    Facility("AA-3", "weapon_equipment_factory", "ammunition", 2)
+                    new InitialFacility { City = "AA-3", Building = "weapon_equipment_factory", Recipe = "ammunition", Level = 2, Progress = 40 }
                 }
             });
             int[] slots = SlotsOf(world, First).Where(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding).ToArray();
@@ -211,6 +253,8 @@ namespace GeoWar.Tests
                 .SequenceEqual(new[] { "steel_factory", "machine_factory", "gold_mine", "weapon_equipment_factory" }));
             _check("başlangıç: seviye ve ürün yazıldığı gibidir", slots.Select(slot => world.FacilityLevel[slot]).SequenceEqual(new[] { 1, 3, 1, 2 })
                 && slots.Select(slot => _economy.RecipeKeys[world.FacilityRecipe[slot]]).SequenceEqual(new[] { "steel", "machine", "gold_mine", "ammunition" }));
+            _check("başlangıç: ilerleme yüzdeyle yazılır", world.FacilityExperience[slots[0]] == 0
+                && world.FacilityExperience[slots[3]] == FacilityCommands.ExperienceNeeded(_economy, 2) * 40 / 100);
             _check("başlangıç: tesis kurulmuş ve devletindir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && !world.FacilityPrivate[slot] && world.FacilityMachineDays[slot] > 0));
             int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityBuilding[slots[0]]);
             _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[0]] == links * _economy.Balance.KombinaPermillePerLink);
@@ -229,6 +273,7 @@ namespace GeoWar.Tests
             _check("başlangıç: tesisin ürünü kendisinin olmalı", Fails(() => AppliedFacilities(Facility("AA-1", "steel_factory", "machine", 1))));
             _check("başlangıç: yatağı olmayan şehre maden kurulmaz", Fails(() => AppliedFacilities(Facility("AA-1", "gold_mine", null, 1))));
             _check("başlangıç: seviye sınırı aşılmaz", Fails(() => AppliedFacilities(Facility("AA-1", "steel_factory", null, _economy.Balance.MaxFacilityLevel + 1))));
+            _check("başlangıç: ilerleme yüzdeyi aşmaz", Fails(() => AppliedFacilities(new InitialFacility { City = "AA-1", Building = "steel_factory", Level = 1, Progress = 101 })));
             InitialFacility[] tooMany = Enumerable.Repeat(Facility("AA-1", "steel_factory", null, 1), _economy.Balance.MaxCitySlots + 1).ToArray();
             _check("başlangıç: slottan fazla tesis hatadır", Fails(() => AppliedFacilities(tooMany)));
         }
@@ -275,7 +320,7 @@ namespace GeoWar.Tests
             return new InitialCountryData
             {
                 Money = 50,
-                StockUnits = 5,
+                StockPerMillion = new List<InitialStock> { new InitialStock { Key = "steel", Units = 5 }, new InitialStock { Key = "machine", Units = 3 } },
                 Templates = new List<UnitTemplateData> { Template("Garnizon", true, 300), Template("Piyade", false, 1000) },
                 Units = new List<InitialUnit> { Units("Piyade", InitialData.CapitalCity, 3) }
             };

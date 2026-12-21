@@ -6,7 +6,7 @@
    2. Her kaynağın taban fiyatı veri dosyasındadır; alım fiyatı yükseltir, satış düşürür, fiyat zamanla tabana döner.
    3. Satılan mal stoktan çıkıp o ülkenin teklifi olur; para alıcı çıkınca gelir, satılmayan mal geri çekilebilir.
    4. Alıcı piyasa fiyatını ve yol ücretini öder; piyasa fiyatı satıcıya gider.
-   5. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır. AI otomatik alıp satar, en yakın tekliften başlar.
+   5. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır; tükenmek üzere olan teklif listede görünmez. AI otomatik alıp satar, en yakın tekliften başlar.
    6. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
    7. Başkenti alınan ülkenin ticareti, başkent geri alınana kadar durur.
    8. AI ülkesi yalnızca elinde tutacağından fazlasını satar; stoğu bunun altına inerse satılmamış malını geri çeker. Tuttuğu miktar:

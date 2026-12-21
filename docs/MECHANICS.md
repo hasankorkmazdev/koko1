@@ -77,7 +77,8 @@
     5. Birden fazla ürün üretebilen binada oyuncu ne üretileceğini seçer; ürün sonradan bedelsiz değiştirilir, seviye ve deneyim kalır.
     6. Kombina bonusu:
        1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır.
-       2. Bağlantılar reçetelerden otomatik çıkar.
+       2. Fabrika, girdisini çıkaran maden veya kuyu aynı şehirde kuruluysa da +%2,5 verim kazanır (ör. petrol kuyusu olan şehirde rafineri). Yatağın bulunması yetmez; maden ve santral bu bonusu almaz.
+       3. Bağlantılar reçetelerden otomatik çıkar.
 14. Stok:
     1. Her ülkenin tek bir genel stoğu vardır; devlet tesislerinin üretimi ve şirket tesislerindeki devlet payı buraya gider.
     2. Binalar girdilerini genel stoktan alır.

@@ -30,8 +30,8 @@
     {
       "Building": "coal_mine", "WorldCapacity": 350,
       "Countries": [
-        { "Country": "RU", "SharePermille": 450, "Provinces": [{ "Id": "RUS-2401", "Name": "Kemerovo", "SharePermille": 800 }, { "Id": "RUS-2612", "Name": "Yakutistan", "SharePermille": 200 }] },
-        { "Country": "TR", "SharePermille": 250, "Provinces": [{ "Id": "TR-46", "Name": "Kahramanmaraş", "SharePermille": 400 }, { "Id": "TR-45", "Name": "Manisa", "SharePermille": 350 }, { "Id": "TR-67", "Name": "Zonguldak", "SharePermille": 250 }] },
+        { "Country": "RU", "SharePermille": 600, "Provinces": [{ "Id": "RUS-2401", "Name": "Kemerovo", "SharePermille": 800 }, { "Id": "RUS-2612", "Name": "Yakutistan", "SharePermille": 200 }] },
+        { "Country": "TR", "SharePermille": 100, "Provinces": [{ "Id": "TR-46", "Name": "Kahramanmaraş", "SharePermille": 400 }, { "Id": "TR-45", "Name": "Manisa", "SharePermille": 350 }, { "Id": "TR-67", "Name": "Zonguldak", "SharePermille": 250 }] },
         { "Country": "BG", "SharePermille": 80, "Provinces": [{ "Id": "BGR-2233", "Name": "Eski Zağra", "SharePermille": 1000 }] },
         { "Country": "GR", "SharePermille": 80, "Provinces": [{ "Id": "GRC-2892", "Name": "Batı Makedonya", "SharePermille": 1000 }] },
         { "Country": "IR", "SharePermille": 70, "Provinces": [{ "Id": "IRN-3244", "Name": "Güney Horasan", "SharePermille": 1000 }] },
@@ -42,9 +42,9 @@
     {
       "Building": "iron_mine", "WorldCapacity": 120,
       "Countries": [
-        { "Country": "RU", "SharePermille": 350, "Provinces": [{ "Id": "RUS-2370", "Name": "Belgorod", "SharePermille": 500 }, { "Id": "RUS-2362", "Name": "Kursk", "SharePermille": 300 }, { "Id": "RUS-2333", "Name": "Murmansk", "SharePermille": 200 }] },
+        { "Country": "RU", "SharePermille": 410, "Provinces": [{ "Id": "RUS-2370", "Name": "Belgorod", "SharePermille": 500 }, { "Id": "RUS-2362", "Name": "Kursk", "SharePermille": 300 }, { "Id": "RUS-2333", "Name": "Murmansk", "SharePermille": 200 }] },
         { "Country": "IR", "SharePermille": 300, "Provinces": [{ "Id": "IRN-3248", "Name": "Kirman", "SharePermille": 600 }, { "Id": "IRN-3217", "Name": "Yezd", "SharePermille": 400 }] },
-        { "Country": "TR", "SharePermille": 160, "Provinces": [{ "Id": "TR-58", "Name": "Sivas", "SharePermille": 600 }, { "Id": "TR-44", "Name": "Malatya", "SharePermille": 400 }] },
+        { "Country": "TR", "SharePermille": 100, "Provinces": [{ "Id": "TR-58", "Name": "Sivas", "SharePermille": 600 }, { "Id": "TR-44", "Name": "Malatya", "SharePermille": 400 }] },
         { "Country": "EG", "SharePermille": 80, "Provinces": [{ "Id": "EGY-1544", "Name": "Gize", "SharePermille": 1000 }] },
         { "Country": "SA", "SharePermille": 60, "Provinces": [{ "Id": "SAU-848", "Name": "Tebük", "SharePermille": 1000 }] },
         { "Country": "AZ", "SharePermille": 50, "Provinces": [{ "Id": "AZE-1679", "Name": "Gence", "SharePermille": 1000 }] }
@@ -103,6 +103,22 @@
         { "Country": "RU", "SharePermille": 450, "Provinces": [{ "Id": "RUS-2167", "Name": "Tomsk", "SharePermille": 1000 }] },
         { "Country": "IR", "SharePermille": 300, "Provinces": [{ "Id": "IRN-3248", "Name": "Kirman", "SharePermille": 1000 }] },
         { "Country": "EG", "SharePermille": 250, "Provinces": [{ "Id": "EGY-1556", "Name": "Kızıldeniz", "SharePermille": 1000 }] }
+      ]
+    },
+    {
+      "Building": "dam", "WorldCapacity": 346,
+      "Countries": [
+        { "Country": "RU", "SharePermille": 561, "Provinces": [{ "Id": "RUS-2603", "Name": "Krasnoyarsk", "SharePermille": 374 }, { "Id": "RUS-2602", "Name": "İrkutsk", "SharePermille": 206 }, { "Id": "RUS-2609", "Name": "Amur", "SharePermille": 76 }, { "Id": "RUS-2369", "Name": "Volgograd", "SharePermille": 61 }, { "Id": "RUS-2392", "Name": "Samara", "SharePermille": 57 }, { "Id": "RUS-2393", "Name": "Saratov", "SharePermille": 32 }, { "Id": "RUS-2417", "Name": "Dağıstan", "SharePermille": 32 }, { "Id": "RUS-2389", "Name": "Çuvaşistan", "SharePermille": 31 }, { "Id": "RUS-2394", "Name": "Tataristan", "SharePermille": 28 }, { "Id": "RUS-2387", "Name": "Udmurtya", "SharePermille": 23 }, { "Id": "RUS-2615", "Name": "Magadan", "SharePermille": 21 }, { "Id": "RUS-2612", "Name": "Yakutistan", "SharePermille": 16 }, { "Id": "RUS-3200", "Name": "Perm", "SharePermille": 12 }, { "Id": "RUS-2357", "Name": "Nijniy Novgorod", "SharePermille": 12 }, { "Id": "RUS-2403", "Name": "Novosibirsk", "SharePermille": 11 }, { "Id": "RUS-2360", "Name": "Yaroslavl", "SharePermille": 8 }] },
+        { "Country": "TR", "SharePermille": 142, "Provinces": [{ "Id": "TR-63", "Name": "Şanlıurfa", "SharePermille": 208 }, { "Id": "TR-21", "Name": "Diyarbakır", "SharePermille": 136 }, { "Id": "TR-08", "Name": "Artvin", "SharePermille": 133 }, { "Id": "TR-23", "Name": "Elazığ", "SharePermille": 90 }, { "Id": "TR-55", "Name": "Samsun", "SharePermille": 81 }, { "Id": "TR-47", "Name": "Mardin", "SharePermille": 81 }, { "Id": "TR-80", "Name": "Osmaniye", "SharePermille": 44 }, { "Id": "TR-01", "Name": "Adana", "SharePermille": 37 }, { "Id": "TR-07", "Name": "Antalya", "SharePermille": 37 }, { "Id": "TR-57", "Name": "Sinop", "SharePermille": 35 }, { "Id": "TR-70", "Name": "Karaman", "SharePermille": 32 }, { "Id": "TR-46", "Name": "Kahramanmaraş", "SharePermille": 28 }, { "Id": "TR-12", "Name": "Bingöl", "SharePermille": 21 }, { "Id": "TR-26", "Name": "Eskişehir", "SharePermille": 19 }, { "Id": "TR-56", "Name": "Siirt", "SharePermille": 18 }] },
+        { "Country": "IR", "SharePermille": 118, "Provinces": [{ "Id": "IRN-3219", "Name": "Huzistan", "SharePermille": 865 }, { "Id": "IRN-3218", "Name": "Çaharmahal ve Bahtiyari", "SharePermille": 83 }, { "Id": "IRN-3221", "Name": "İlam", "SharePermille": 52 }] },
+        { "Country": "GR", "SharePermille": 45, "Provinces": [{ "Id": "GRC-2892", "Name": "Batı Makedonya", "SharePermille": 242 }, { "Id": "GRC-2949", "Name": "Epir", "SharePermille": 155 }, { "Id": "GRC-3001", "Name": "Doğu Makedonya ve Trakya", "SharePermille": 140 }, { "Id": "GRC-2886", "Name": "Batı Yunanistan", "SharePermille": 134 }, { "Id": "GRC-2989", "Name": "Orta Yunanistan", "SharePermille": 125 }, { "Id": "GRC-2991", "Name": "Orta Makedonya", "SharePermille": 121 }, { "Id": "GRC-2900", "Name": "Tesalya", "SharePermille": 83 }] },
+        { "Country": "EG", "SharePermille": 34, "Provinces": [{ "Id": "EGY-1548", "Name": "Asvan", "SharePermille": 1000 }] },
+        { "Country": "IQ", "SharePermille": 27, "Provinces": [{ "Id": "IRQ-3051", "Name": "Nineve", "SharePermille": 498 }, { "Id": "IRQ-3471", "Name": "Anbar", "SharePermille": 313 }, { "Id": "IRQ-3050", "Name": "Erbil", "SharePermille": 189 }] },
+        { "Country": "GE", "SharePermille": 20, "Provinces": [{ "Id": "GEO-3029", "Name": "Samegrelo-Zemo Svaneti", "SharePermille": 835 }, { "Id": "GEO-3030", "Name": "İmereti", "SharePermille": 165 }] },
+        { "Country": "SY", "SharePermille": 19, "Provinces": [{ "Id": "SYR-136", "Name": "Rakka", "SharePermille": 559 }, { "Id": "SYR-137", "Name": "Halep", "SharePermille": 441 }] },
+        { "Country": "AM", "SharePermille": 12, "Provinces": [{ "Id": "ARM-1673", "Name": "Kotayk", "SharePermille": 631 }, { "Id": "ARM-1732", "Name": "Syunik", "SharePermille": 369 }] },
+        { "Country": "BG", "SharePermille": 12, "Provinces": [{ "Id": "BGR-2234", "Name": "Pazarcık", "SharePermille": 1000 }] },
+        { "Country": "AZ", "SharePermille": 10, "Provinces": [{ "Id": "AZE-1685", "Name": "Şemkir", "SharePermille": 502 }, { "Id": "AZE-1688", "Name": "Yevlah", "SharePermille": 498 }] }
       ]
     }
   ]

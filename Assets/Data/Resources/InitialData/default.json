@@ -1,6 +1,10 @@
 {
   "Money": 500000,
-  "StockUnits": 5000,
+  "StockPerMillion": [
+    { "Key": "food", "Units": 600 }, { "Key": "medicine", "Units": 180 }, { "Key": "fuel", "Units": 200 }, { "Key": "gas", "Units": 120 }, { "Key": "oil", "Units": 120 }, { "Key": "coal", "Units": 100 },
+    { "Key": "steel", "Units": 100 }, { "Key": "spare", "Units": 60 }, { "Key": "iron", "Units": 80 }, { "Key": "cement", "Units": 40 }, { "Key": "limestone", "Units": 40 }, { "Key": "chemical", "Units": 30 },
+    { "Key": "chrome", "Units": 20 }, { "Key": "fertilizer", "Units": 20 }, { "Key": "machine", "Units": 4 }, { "Key": "titanium", "Units": 2 }, { "Key": "gold", "Units": 2 }
+  ],
   "Stock": [],
   "Templates": [
     { "Name": "Garnizon", "Type": "unit", "Icon": "garrison", "IsGarrison": true, "Parts": [{ "Key": "soldier", "Amount": 300 }, { "Key": "artillery", "Amount": 4 }] },

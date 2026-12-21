@@ -12,13 +12,6 @@ namespace GeoWar.Tests
         private const string PopulationFile = "Assets/Data/Resources/population.json";
         private const string RegionFile = "Assets/Data/Resources/map_region.bytes";
         private const int MapCityCount = 376;
-        private const long GreeceCensusTotal = 10482487;
-        private const long GreeceSourceRounding = 10;
-        private const long IranProjectionTotal = 86736000;
-        private const long AzerbaijanTotal = 10424377;
-
-        // Kaynak 31 ili bine yuvarlar: toplam en çok 31 * 500 kişi sapabilir.
-        private const long IranSourceRounding = 15500;
 
         public static void Run(Action<string, bool> check, EconomyDefinition definition)
         {
@@ -53,56 +46,43 @@ namespace GeoWar.Tests
             check("nüfus: her kayıt haritadadır", allOnMap);
 
             long[] populations = PopulationTable.ForCities(data, map.ProvinceIds, MapCityCount);
-            check("nüfus: şehir sırası il sırasıdır", populations[Array.IndexOf(map.ProvinceIds, "TR-34")] == 15754053);
+            check("nüfus: şehir sırası il sırasıdır", populations[Array.IndexOf(map.ProvinceIds, "TR-34")] == 10018735);
         }
 
         private static void KnownCitiesAreExact(Action<string, bool> check, PopulationData data)
         {
-            check("nüfus: İstanbul 2025", PopulationOf(data, "TR-34") == 15754053);
-            check("nüfus: Ankara 2025", PopulationOf(data, "TR-06") == 5910320);
-            check("nüfus: İzmir 2025", PopulationOf(data, "TR-35") == 4504185);
-            check("nüfus: Bursa 2025", PopulationOf(data, "TR-16") == 3263011);
-            check("nüfus: Antalya 2025", PopulationOf(data, "TR-07") == 2777677);
-            check("nüfus: Bayburt 2025", PopulationOf(data, "TR-69") == 82836);
-            check("nüfus: Tunceli 2025", PopulationOf(data, "TR-62") == 85083);
-            check("nüfus: Bağdat 2024", PopulationOf(data, "IRQ-3063") == 9780429);
-            check("nüfus: Tahran 2023", PopulationOf(data, "IRN-3216") == 14437000);
-            check("nüfus: Halep 2026", PopulationOf(data, "SYR-137") == 5702889);
-
-            long largest = 0;
-            string largestId = "";
-            foreach (CityPopulationData city in data.Cities)
-            {
-                if (city.Population > largest)
-                {
-                    largest = city.Population;
-                    largestId = city.Id;
-                }
-            }
-
-            check("nüfus: haritanın en kalabalığı İstanbul", largestId == "TR-34");
+            check("nüfus: İstanbul 2000", PopulationOf(data, "TR-34") == 10018735);
+            check("nüfus: Ankara 2000", PopulationOf(data, "TR-06") == 4007860);
+            check("nüfus: İzmir 2000", PopulationOf(data, "TR-35") == 3370866);
+            check("nüfus: Bursa 2000", PopulationOf(data, "TR-16") == 2125140);
+            check("nüfus: Antalya 2000", PopulationOf(data, "TR-07") == 1719751);
+            check("nüfus: Bayburt 2000", PopulationOf(data, "TR-69") == 97358);
+            check("nüfus: Tunceli 2000", PopulationOf(data, "TR-62") == 93584);
+            check("nüfus: Bağdat 2000", PopulationOf(data, "IRQ-3063") == 5179618);
+            check("nüfus: Tahran 2000", PopulationOf(data, "IRN-3216") == 11054972);
+            check("nüfus: Halep 2000", PopulationOf(data, "SYR-137") == 3401164);
         }
 
         private static void CountryTotalsMatchTheirSources(Action<string, bool> check, PopulationData data, MapData map)
         {
-            check("toplam: Türkiye TÜİK ile aynı", TotalOf(data, map, "TR") == 86092168);
-            check("toplam: Bulgaristan", TotalOf(data, map, "BG") == 6423207);
-            check("toplam: Ermenistan", TotalOf(data, map, "AM") == 3076200);
-            check("toplam: Irak sayımı", TotalOf(data, map, "IQ") == 46118793);
-            check("toplam: İran projeksiyonu", Math.Abs(TotalOf(data, map, "IR") - IranProjectionTotal) <= IranSourceRounding);
-            check("toplam: Yunanistan sayımı", Math.Abs(TotalOf(data, map, "GR") - GreeceCensusTotal) <= GreeceSourceRounding);
-            check("toplam: Gürcistan sayım + Abhazya + Güney Osetya", TotalOf(data, map, "GE") == 3929581 + 244236 + 56520);
-            check("toplam: Suriye IOM", TotalOf(data, map, "SY") == 27897517);
-            check("toplam: Azerbaycan birleşmeden etkilenmez", TotalOf(data, map, "AZ") == AzerbaijanTotal);
-            check("toplam: Rusya Rosstat + Kırım + Sivastopol", TotalOf(data, map, "RU") == 143659377 + 1934630 + 547820);
-            check("toplam: Mısır CAPMAS", TotalOf(data, map, "EG") == 105174090);
-            check("toplam: Suudi Arabistan sayımı", TotalOf(data, map, "SA") == 32175224);
-            check("toplam: Ürdün", TotalOf(data, map, "JO") == 11734000);
-            check("toplam: İsrail illeri", TotalOf(data, map, "IL") == 8987700);
-            check("toplam: Filistin", TotalOf(data, map, "PS") == 5483450);
-            check("toplam: Kıbrıs sayımı", TotalOf(data, map, "CY") == 923381);
-            check("toplam: KKTC", TotalOf(data, map, "KKTC") == 382836);
-            check("toplam: Lübnan", TotalOf(data, map, "LB") == 5416225);
+            // Türkiye dışındakiler Dünya Bankası'nın 2000 yılı toplamlarıdır.
+            check("toplam: Türkiye sayımı", TotalOf(data, map, "TR") == 67803927);
+            check("toplam: Bulgaristan", TotalOf(data, map, "BG") == 8170172);
+            check("toplam: Ermenistan", TotalOf(data, map, "AM") == 3221100);
+            check("toplam: Irak", TotalOf(data, map, "IQ") == 24424056);
+            check("toplam: İran", TotalOf(data, map, "IR") == 66418659);
+            check("toplam: Yunanistan", TotalOf(data, map, "GR") == 10805808);
+            check("toplam: Gürcistan", TotalOf(data, map, "GE") == 4077131);
+            check("toplam: Suriye", TotalOf(data, map, "SY") == 16637888);
+            check("toplam: Azerbaycan", TotalOf(data, map, "AZ") == 8048600);
+            check("toplam: Rusya", TotalOf(data, map, "RU") == 146596869);
+            check("toplam: Mısır", TotalOf(data, map, "EG") == 73083284);
+            check("toplam: Suudi Arabistan", TotalOf(data, map, "SA") == 16177722);
+            check("toplam: Ürdün", TotalOf(data, map, "JO") == 5386945);
+            check("toplam: İsrail", TotalOf(data, map, "IL") == 6289000);
+            check("toplam: Filistin", TotalOf(data, map, "PS") == 2922153);
+            check("toplam: Lübnan", TotalOf(data, map, "LB") == 4329340);
+            check("toplam: Kıbrıs ve KKTC adanın tamamıdır", TotalOf(data, map, "CY") + TotalOf(data, map, "KKTC") == 947667);
         }
 
         private static void EverySourceIsNamed(Action<string, bool> check, PopulationData data, MapData map)

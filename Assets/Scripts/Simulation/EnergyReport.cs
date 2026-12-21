@@ -80,7 +80,7 @@ namespace GeoWar.Simulation
             }
 
             row.Working++;
-            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, world.FacilityLevel[facility]);
+            int speed = EconomySimulator.InputSpeedPermille(definition, world, world.FacilityCity[facility], world.FacilityBuilding[facility], world.FacilityLevel[facility], Permille);
             row.ProducedMilli += definition.EnergyMilliPerDay[world.FacilityRecipe[facility]] * speed / Permille;
         }
     }

@@ -1,8 +1,8 @@
 {
   "PlayerCountry": "TR",
-  "StartYear": 2026,
-  "StartMonth": 5,
-  "StartDay": 4,
+  "StartYear": 2000,
+  "StartMonth": 1,
+  "StartDay": 1,
   "Months": ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
   "TreasuryIcon": "Icons/Economy/treasury",
   "MoneyIcon": "Icons/Economy/money",
@@ -93,7 +93,7 @@
     { "Label": "Ulaşım", "Groups": [{ "Key": "transport", "Label": "", "Hint": "", "Note": "" }] }
   ],
   "BuildMaterials": ["steel", "cement", "machine"],
-  "MarketAmounts": [1, 10, 100, 1000, 10000],
+  "MarketAmounts": [100, 1000, 5000, 20000],
   "MarketWarningDays": 90,
   "BarWarningDays": 90,
   "Transports": [
@@ -121,6 +121,7 @@
     { "Key": "gas_plant", "Name": "Doğalgaz santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
     { "Key": "solar_plant", "Name": "Güneş enerjisi santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
     { "Key": "wind_plant", "Name": "Rüzgar enerjisi santrali", "Icon": "bolt", "ProducesIcon": "bolt" },
+    { "Key": "dam", "Name": "Baraj", "Icon": "fuel", "ProducesIcon": "bolt", "Deposit": "Akarsu" },
     { "Key": "weapon_equipment_factory", "Name": "Silah ve ekipman fabrikası", "Icon": "weapon" },
     { "Key": "tracked_vehicle_factory", "Name": "Paletli araç fabrikası", "Icon": "factory" },
     { "Key": "wheeled_vehicle_factory", "Name": "Tekerlekli araç fabrikası", "Icon": "factory" },

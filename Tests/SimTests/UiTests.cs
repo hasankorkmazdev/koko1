@@ -125,7 +125,7 @@ namespace GeoWar.Tests
             check("arayüz: malzemeler kaynak", data.BuildMaterials.All(resources.Contains));
             check("arayüz: her ulaşım türünün adı var", definition.TransportKeys.All(key => data.Transports.Any(view => view.Key == key && !string.IsNullOrEmpty(view.Name))));
             check("arayüz: her çıkarma tesisinde kaynak adı var", data.Buildings.All(building =>
-                !GeoWar.Simulation.FacilityCommands.IsExtraction(definition, definition.BuildingIndex(building.Key)) || !string.IsNullOrEmpty(building.Deposit)));
+                !definition.BuildingNeedsDeposit[definition.BuildingIndex(building.Key)] || !string.IsNullOrEmpty(building.Deposit)));
             check("arayüz: ülke başlıkları var", data.Countries.All(country => !string.IsNullOrEmpty(country.Title)));
             List<string> grouped = data.ResourceGroups.SelectMany(group => group.Keys).ToList();
             check("arayüz: her kaynak bir gruptadır", resources.All(grouped.Contains));

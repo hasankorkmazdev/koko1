@@ -59,6 +59,7 @@ namespace GeoWar.Simulation
                     Days = building.Days,
                     Materials = Scaled(building.Materials, scales),
                     Coastal = building.Coastal,
+                    NeedsDeposit = building.NeedsDeposit,
                     Locked = building.Locked,
                     EveryCity = building.EveryCity,
                     StateOnly = building.StateOnly
@@ -86,6 +87,7 @@ namespace GeoWar.Simulation
         {
             BalanceData balance = source.Copy();
             balance.SurveyMoney *= factor;
+            balance.MarketMinOfferValue *= factor;
             balance.TaxIncomePerMillionPerPercent *= factor;
             balance.AidCostMilliPerMillion *= factor;
             balance.FoodMilliPerMillion *= factor;

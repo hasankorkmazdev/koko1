@@ -98,7 +98,7 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                int speed = LevelSpeedPermille(balance, world.FacilityLevel[facility]);
+                int speed = InputSpeedPermille(definition, world, world.FacilityCity[facility], world.FacilityBuilding[facility], world.FacilityLevel[facility], Permille);
                 if (!HasInputs(definition, world, stockBase, recipe, speed))
                 {
                     world.FacilityAlarm[facility] = WorldState.AlarmActive;
@@ -158,14 +158,9 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                int work = WorkPermille(balance, world, facility, kind, energyRatio);
-                int speed = (int)((long)LevelSpeedPermille(balance, world.FacilityLevel[facility]) * work / Permille);
-                if (kind == RecipeKind.Extraction)
-                {
-                    // Yoğun yatak aynı tesisle daha çok çıkarır.
-                    speed = (int)((long)speed * FacilityCommands.DepositPermille(world, world.FacilityCity[facility], world.FacilityBuilding[facility]) / Permille);
-                }
-
+                int city = world.FacilityCity[facility];
+                int work = WorkPermille(balance, world, city, kind, energyRatio);
+                int speed = InputSpeedPermille(definition, world, city, world.FacilityBuilding[facility], world.FacilityLevel[facility], work);
                 bool isPrivate = world.FacilityPrivate[facility];
 
                 // Girdisi eksik tesis çalışmaz; makine ömrü ve yedek parça da harcamaz.
@@ -194,11 +189,7 @@ namespace GeoWar.Simulation
 
                 world.FacilityAlarm[facility] = WorldState.AlarmNone;
                 AddExperience(definition, world, facility, work);
-
-                // Kombina bonusu verimdir: aynı girdiyle daha çok ürün çıkar.
-                int outputSpeed = kind == RecipeKind.Factory
-                    ? speed * (Permille + world.FacilityKombinaPermille[facility]) / Permille
-                    : speed;
+                int outputSpeed = OutputSpeedPermille(kind, speed, world.FacilityKombinaPermille[facility]);
                 world.FacilityOutputSpeedPermille[facility] = outputSpeed;
                 DeliverOutputs(definition, world, facility, recipe, outputSpeed, stockBase, isPrivate);
             }
@@ -245,12 +236,11 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Tesisin seviyeden bağımsız çalışma oranı: memnuniyet, taviz ve enerji düşürür.
-        private static int WorkPermille(BalanceData balance, WorldState world, int facility, RecipeKind kind, int energyRatio)
+        // Şehirdeki tesisin seviyeden bağımsız çalışma oranı: memnuniyet, taviz ve enerji düşürür. Kaynak penceresinin önerileri de bunu kullanır.
+        public static int WorkPermille(BalanceData balance, WorldState world, int city, RecipeKind kind, int energyRatio)
         {
             long work = Permille;
 
-            int city = world.FacilityCity[facility];
             int satisfaction = world.Satisfaction[city];
             if (satisfaction < balance.LowSatisfactionPermille)
             {
@@ -269,6 +259,19 @@ namespace GeoWar.Simulation
             }
 
             return (int)work;
+        }
+
+        // Girdinin harcandığı hız: seviye ve çalışma oranı; yoğun yatak aynı tesisle daha çok üretir.
+        public static int InputSpeedPermille(EconomyDefinition definition, WorldState world, int city, int building, int level, int work)
+        {
+            int speed = (int)((long)LevelSpeedPermille(definition.Balance, level) * work / Permille);
+            return (int)((long)speed * FacilityCommands.DepositPermille(world, city, building) / Permille);
+        }
+
+        // Kombina bonusu verimdir: aynı girdiyle daha çok ürün çıkar.
+        public static int OutputSpeedPermille(RecipeKind kind, int inputSpeed, int kombinaPermille)
+        {
+            return kind == RecipeKind.Factory ? inputSpeed * (Permille + kombinaPermille) / Permille : inputSpeed;
         }
 
         // Fabrikalar makine ve yedek parça ister; ikisi yoksa üretim yapmaz.

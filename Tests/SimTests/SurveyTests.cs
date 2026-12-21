@@ -70,7 +70,7 @@ namespace GeoWar.Tests
             int added = 0;
             for (int building = 0; building < _definition.BuildingCount && added < max; building++)
             {
-                if (FacilityCommands.IsExtraction(_definition, building) && !_definition.BuildingEveryCity[building])
+                if (_definition.BuildingNeedsDeposit[building] && !_definition.BuildingEveryCity[building])
                 {
                     _check("arama: " + added + " kaynaklı şehirde olur", SurveyCommands.CheckStart(_definition, world, Player, City) == SurveyBlock.None);
                     world.CityDeposits[City] |= 1L << building;

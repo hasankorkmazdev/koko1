@@ -194,7 +194,7 @@ namespace GeoWar.Game
             {
                 // Maden ve kuyu yalnızca kaynağı bulunan şehirde görünür.
                 if (definition.BuildingTabs[building] != group.Key
-                    || (FacilityCommands.IsExtraction(definition, building) && !FacilityCommands.HasDeposit(_session.World, _city, building)))
+                    || (definition.BuildingNeedsDeposit[building] && !FacilityCommands.HasDeposit(_session.World, _city, building)))
                 {
                     continue;
                 }

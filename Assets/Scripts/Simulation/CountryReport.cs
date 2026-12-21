@@ -6,6 +6,8 @@ namespace GeoWar.Simulation
     // Panel açılınca veya gün başına bir kez okunur; hesap döngüsünde çağrılmaz.
     public static class CountryReport
     {
+        public const int NoResource = -1;
+
         public static int CityCount(WorldState world, int country)
         {
             return world.CountryCityStart[country + 1] - world.CountryCityStart[country];
@@ -35,7 +37,7 @@ namespace GeoWar.Simulation
             buildings.Clear();
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                if (FacilityCommands.IsExtraction(definition, building)
+                if (definition.BuildingNeedsDeposit[building]
                     && !definition.BuildingEveryCity[building]
                     && FacilityCommands.HasDeposit(world, city, building))
                 {
@@ -44,11 +46,11 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Çıkarma tesisinin verdiği kaynak: rezervin ikonu ve rengi buradan gelir.
+        // Yatağın verdiği kaynak: rezervin ikonu ve rengi buradan gelir. Barajın yatağı kaynak vermez, NoResource döner.
         public static int DepositResource(EconomyDefinition definition, int building)
         {
             int recipe = definition.BuildingDefaultRecipe(building);
-            return definition.OutputResource[definition.OutputStart[recipe]];
+            return definition.Kinds[recipe] == RecipeKind.Energy ? NoResource : definition.OutputResource[definition.OutputStart[recipe]];
         }
     }
 }

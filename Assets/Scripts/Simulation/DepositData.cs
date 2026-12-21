@@ -11,7 +11,7 @@ namespace GeoWar.Simulation
         public List<DepositResourceData> Resources;
     }
 
-    // Bir çıkarma tesisinin yatakları. Dünya kapasitesi 1. seviyede, yoğunluk 1'de günlük birimdir.
+    // Yatak isteyen bir tesisin yatakları. Dünya kapasitesi 1. seviyede günlük üretimdir; barajda enerjidir.
     [Serializable]
     public sealed class DepositResourceData
     {
@@ -56,11 +56,9 @@ namespace GeoWar.Simulation
             var densities = new int[cityCount * definition.BuildingCount];
             foreach (DepositResourceData resource in data.Resources)
             {
-                int building = ExtractionBuilding(definition, resource.Building);
-                int recipe = definition.BuildingDefaultRecipe(building);
-                int output = definition.OutputStart[recipe];
-                long baseMilliPerDay = definition.OutputMilliPerDay[output];
-                long worldMilliPerDay = resource.WorldCapacity * EconomyDefinition.MilliPerUnit * definition.ResourceScale[definition.OutputResource[output]];
+                int building = DepositBuilding(definition, resource.Building);
+                long baseMilliPerDay = BaseMilliPerDay(definition, building);
+                long worldMilliPerDay = WorldMilliPerDay(definition, resource);
                 int countryShares = 0;
 
                 foreach (DepositCountryData country in resource.Countries)
@@ -108,13 +106,31 @@ namespace GeoWar.Simulation
             return densities;
         }
 
-        private static int ExtractionBuilding(EconomyDefinition definition, string key)
+        // Tesisin 1. seviyede, yoğunluk 1'de bir günlük üretimi.
+        public static long BaseMilliPerDay(EconomyDefinition definition, int building)
+        {
+            int recipe = definition.BuildingDefaultRecipe(building);
+            return definition.Kinds[recipe] == RecipeKind.Energy
+                ? definition.EnergyMilliPerDay[recipe]
+                : definition.OutputMilliPerDay[definition.OutputStart[recipe]];
+        }
+
+        public static long WorldMilliPerDay(EconomyDefinition definition, DepositResourceData resource)
+        {
+            int recipe = definition.BuildingDefaultRecipe(definition.BuildingIndex(resource.Building));
+            int scale = definition.Kinds[recipe] == RecipeKind.Energy
+                ? definition.QuantityBase
+                : definition.ResourceScale[definition.OutputResource[definition.OutputStart[recipe]]];
+            return resource.WorldCapacity * EconomyDefinition.MilliPerUnit * scale;
+        }
+
+        private static int DepositBuilding(EconomyDefinition definition, string key)
         {
             for (int building = 0; building < definition.BuildingCount; building++)
             {
                 if (definition.BuildingKeys[building] == key)
                 {
-                    if (!FacilityCommands.IsExtraction(definition, building) || definition.BuildingEveryCity[building])
+                    if (!definition.BuildingNeedsDeposit[building] || definition.BuildingEveryCity[building])
                     {
                         throw new InvalidOperationException("Yatağı olamayacak tesis: " + key);
                     }

@@ -59,13 +59,20 @@ namespace GeoWar.Simulation
             return world.OfferMilli[seller * world.ResourceCount + resource];
         }
 
-        // Başka ülkelerin bu kaynaktaki toplam teklifi.
-        public static long OthersOfferMilli(WorldState world, int buyer, int resource)
+        // Tükenmek üzere olan teklif listelenmez. Ölçü miktar değil değerdir: 12 top az değildir, 12 çelik azdır.
+        private static bool IsListed(EconomyDefinition definition, WorldState world, int seller, int resource)
+        {
+            long offer = OfferMilli(world, seller, resource);
+            return offer > 0 && offer * definition.BasePriceMilli[resource] / OneUnit >= definition.Balance.MarketMinOfferValue * OneUnit;
+        }
+
+        // Başka ülkelerin bu kaynakta listelenen toplam teklifi.
+        public static long OthersOfferMilli(EconomyDefinition definition, WorldState world, int buyer, int resource)
         {
             long total = 0;
             for (int seller = 0; seller < world.CountryCount; seller++)
             {
-                if (seller != buyer)
+                if (seller != buyer && IsListed(definition, world, seller, resource))
                 {
                     total += OfferMilli(world, seller, resource);
                 }
@@ -75,14 +82,14 @@ namespace GeoWar.Simulation
         }
 
         // Bu kaynağı satan ülkeler, en yakından uzağa. Aynı fiyatta en yakın olan en ucuzdur. Kendi teklifi listelenmez.
-        public static void CollectOffers(WorldState world, int buyer, int resource, List<int> sellers)
+        public static void CollectOffers(EconomyDefinition definition, WorldState world, int buyer, int resource, List<int> sellers)
         {
             sellers.Clear();
             int count = world.CountryCount;
             for (int i = 0; i < count; i++)
             {
                 int seller = world.NearestCountries[buyer * count + i];
-                if (seller != buyer && OfferMilli(world, seller, resource) > 0)
+                if (seller != buyer && IsListed(definition, world, seller, resource))
                 {
                     sellers.Add(seller);
                 }

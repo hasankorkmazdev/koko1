@@ -90,14 +90,15 @@ namespace GeoWar.Tests
             bool allHaveResource = true;
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                if (FacilityCommands.IsExtraction(definition, building))
+                if (definition.HasKind(building, RecipeKind.Extraction))
                 {
                     int resource = CountryReport.DepositResource(definition, building);
-                    allHaveResource &= resource >= 0 && resource < definition.ResourceCount;
+                    allHaveResource &= definition.BuildingNeedsDeposit[building] && resource >= 0 && resource < definition.ResourceCount;
                 }
             }
 
             check("rezerv: her çıkarma tesisi bir kaynak verir", allHaveResource);
+            check("rezerv: barajın yatağı kaynak vermez", CountryReport.DepositResource(definition, definition.BuildingIndex("dam")) == CountryReport.NoResource);
         }
 
         private static void GenitiveFollowsVowelHarmony(Action<string, bool> check)

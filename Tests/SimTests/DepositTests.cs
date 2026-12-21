@@ -59,6 +59,7 @@ namespace GeoWar.Tests
             DataWorldUsesDeposits();
             FarmFitsEveryCityButIsNotBuiltAtStart();
             DensityMultipliesExtraction();
+            DamNeedsARiverAndFollowsItsSize();
         }
 
         private static int[] RealDataLoads(DepositData data)
@@ -120,8 +121,7 @@ namespace GeoWar.Tests
             foreach (DepositResourceData resource in data.Resources)
             {
                 int building = _definition.BuildingIndex(resource.Building);
-                int recipe = _definition.BuildingDefaultRecipe(building);
-                long baseMilli = _definition.OutputMilliPerDay[_definition.OutputStart[recipe]];
+                long baseMilli = DepositTable.BaseMilliPerDay(_definition, building);
                 long total = 0;
                 for (int city = 0; city < _mapCityCount; city++)
                 {
@@ -243,6 +243,31 @@ namespace GeoWar.Tests
             long expected = _definition.OutputMilliPerDay[_definition.OutputStart[recipe]] * DoubleDensity / Permille;
             _check("yatak: iki kat yoğun kuyu iki kat çıkarır", world.Stock[_definition.ResourceIndex("oil")] == expected);
             _check("yatak: üretim hızına yoğunluk dahildir", world.FacilityOutputSpeedPermille[0] == DoubleDensity);
+        }
+
+        // Baraj da maden gibi yatak ister: yalnızca akarsuyu olan şehre, şehir başına bir tane kurulur; enerjisi akarsuyun gücüyle çarpılır.
+        private static void DamNeedsARiverAndFollowsItsSize()
+        {
+            int dam = _definition.BuildingIndex("dam");
+            var densities = new int[2 * _definition.BuildingCount];
+            densities[dam] = DoubleDensity;
+            WorldState world = WorldGenerator.Create(_definition, new WorldGeneratorSettings
+            {
+                CitiesPerCountry = new[] { 2 },
+                CityPopulations = new long[] { SampleCityPopulation, SampleCityPopulation },
+                DepositPermille = densities,
+                FacilitiesPerCity = 0,
+                Seed = 3
+            });
+            _check("baraj: akarsusu olmayan şehre kurulmaz", FacilityCommands.CheckPlacement(_definition, world, 1, dam) == BuildBlock.NoDeposit);
+            _check("baraj: akarsusu olan şehre kurulur", FacilityCommands.PlaceReady(_definition, world, 0, dam, _definition.BuildingDefaultRecipe(dam), 1, 0) == BuildBlock.None);
+            _check("baraj: şehre ikincisi kurulmaz", FacilityCommands.CheckPlacement(_definition, world, 0, dam) != BuildBlock.None);
+
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            long expected = DepositTable.BaseMilliPerDay(_definition, dam) * DoubleDensity / Permille;
+            var rows = new EnergyPlantRow[1];
+            EnergyReport.CollectPlants(_definition, world, 0, new[] { dam }, rows);
+            _check("baraj: iki kat güçlü akarsu iki kat enerji verir", world.EnergyProducedMilli[0] == expected && rows[0].ProducedMilli == expected);
         }
 
         // İki şehirli tek ülke; yalnızca ilk şehirde iki kat yoğun petrol var.

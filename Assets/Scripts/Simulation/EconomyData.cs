@@ -50,6 +50,9 @@ namespace GeoWar.Simulation
         public int Days;
         public List<RecipeAmount> Materials;
         public bool Coastal;
+
+        // Yalnızca yatağı olan şehre, şehir başına bir tane kurulur; üretimi yatağın yoğunluğuyla çarpılır (maden, kuyu, tarla, baraj).
+        public bool NeedsDeposit;
         public bool Locked;
 
         // Her şehirde yatağı olan çıkarma tesisi (tarla); yoğunluğu yoktur.
@@ -139,6 +142,9 @@ namespace GeoWar.Simulation
         public int MarketKeepAmmoBattleDays;
         public int MarketKeepEquipmentSets;
         public int MarketSellDivisor;
+
+        // Taban fiyatla değeri bundan küçük teklif alıcıya gösterilmez.
+        public int MarketMinOfferValue;
         public int RoadFeeStepKm;
         public int RoadFeePermillePerStep;
         public int RoadKmPerDay;
