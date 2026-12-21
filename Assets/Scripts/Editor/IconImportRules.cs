@@ -9,6 +9,14 @@ namespace GeoWar.EditorTools
     public sealed class IconImportRules : AssetPostprocessor
     {
         private const string IconRoot = "Assets/Art/Resources/Icons/";
+        private const string UnitIconRoot = IconRoot + "Military/";
+        private const uint RulesVersion = 1;
+
+        // Kural değişince artırılır; görseller kendiliğinden yeniden içe aktarılır.
+        public override uint GetVersion()
+        {
+            return RulesVersion;
+        }
 
         private void OnPreprocessTexture()
         {
@@ -22,6 +30,26 @@ namespace GeoWar.EditorTools
             importer.mipmapEnabled = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
+        }
+
+        // Birlik simgeleri tek renklidir ve oyunda oyuncunun seçtiği renge boyanır: oyuna beyaz girer, dosyanın kendisi değişmez.
+        private void OnPostprocessTexture(Texture2D texture)
+        {
+            if (!assetPath.StartsWith(UnitIconRoot, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            for (int mip = 0; mip < texture.mipmapCount; mip++)
+            {
+                Color32[] pixels = texture.GetPixels32(mip);
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    pixels[i] = new Color32(byte.MaxValue, byte.MaxValue, byte.MaxValue, pixels[i].a);
+                }
+
+                texture.SetPixels32(pixels, mip);
+            }
         }
     }
 }
