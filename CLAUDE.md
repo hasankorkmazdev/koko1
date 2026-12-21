@@ -2,7 +2,7 @@
 
 Android ve iOS için harita tabanlı strateji oyunu. Oyuncu bir ülke seçer ve o ülkeyi yönetir: şehirlere fabrikalar kurar, ekonomiyi büyütür, ordusunu geliştirir.
 
-> Durum: Unity projesi kuruldu ve telefonda çalışıyor. Ekonomi çekirdeği, tesis kurma ve seviye mantığı, bölge haritası, üst bar, il paneli, Tesis Kur, kaynak penceresi, Stok, Pazar, Enerji, vergi, isyan, kara ordusu, savaş ilanı ve şehir savaşı hazır. Diplomasi ekranı, barış ve ittifak, şirketler, olaylar, AI'ın ordu kurması ve saldırması henüz koda geçmedi.
+> Durum: Unity projesi kuruldu ve telefonda çalışıyor. Ekonomi çekirdeği, tesis kurma ve seviye mantığı, bölge haritası, üst bar, il paneli, Tesis Kur, kaynak penceresi, Stok, Fabrikalar, Pazar, Enerji, vergi, isyan, kara ordusu, savaş ilanı, şehir savaşı, savaş puanı, haraçlı barış ve teslimiyet hazır. Diplomasi ekranı, ittifak, şirketler, olaylar, AI'ın ordu kurması ve saldırması henüz koda geçmedi.
 
 ## Oyun Konsepti
 
