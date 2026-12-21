@@ -57,7 +57,7 @@ namespace GeoWar.Game
         {
             _target = target;
             _comesFromAbove = plan.Route.Length > 1
-                && _session.Map.CenterY[plan.Route[plan.Route.Length - 2]] > _session.Map.CenterY[target];
+                && _session.CityPoint(plan.Route[plan.Route.Length - 2]).y > _session.CityPoint(target).y;
             _city.text = _session.Map.ProvinceNames[target];
             _send.text = _session.IsOwnProvince(target) ? "Gönder" : "Saldır";
             _detail.text = plan.Km > 0 ? NumberFormat.Grouped(plan.Km) + " km · " + plan.Days + " gün" : plan.IsAttack ? "Savaş hemen başlar" : "Hemen geri döner";
@@ -82,8 +82,9 @@ namespace GeoWar.Game
                 return;
             }
 
-            float cityX = MapLayout.ViewWidth * 0.5f + (_session.Map.CenterX[_target] - center.x) * zoom;
-            float cityY = MapLayout.ViewHeight * 0.5f - (_session.Map.CenterY[_target] - center.y) * zoom;
+            Vector2 city = _session.CityPoint(_target);
+            float cityX = MapLayout.ViewWidth * 0.5f + (city.x - center.x) * zoom;
+            float cityY = MapLayout.ViewHeight * 0.5f - (city.y - center.y) * zoom;
             float half = PopupWidth * 0.5f;
             float inside = Mathf.Clamp(cityX, freeLeft + EdgeGap + half, MapLayout.ViewWidth - EdgeGap - half);
             float x = Mathf.Clamp(inside, cityX - half, cityX + half);

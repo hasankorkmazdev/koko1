@@ -112,7 +112,7 @@ namespace GeoWar.Game
 
         public static Vector2 Center(GameSession session, int city)
         {
-            return new Vector2(session.Map.CenterX[city], session.Map.CenterY[city]);
+            return session.CityPoint(city);
         }
     }
 }

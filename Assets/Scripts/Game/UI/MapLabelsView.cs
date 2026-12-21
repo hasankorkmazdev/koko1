@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using GeoWar.Map;
 using GeoWar.Simulation;
 using UnityEngine;
@@ -31,17 +32,31 @@ namespace GeoWar.Game
     }
 
     // Haritanın üstündeki yazılar: il ve ülke adları, deniz adları, başkent ve alarm işaretleri.
-    // Sadece kamera oynayınca güncellenir. Küçük kalan illerin adı yazılmaz, yabancı iller yakında görünür.
+    // Sadece kamera oynayınca güncellenir. Uzakta ülkelerin, yakında şehirlerin adı yazar; küçük kalan şehrin adı yazılmaz.
     public sealed class MapLabelsView
     {
-        private const float ForeignProvinceMinZoom = 1.6f;
-        private const float OwnCountryMaxZoom = 1f;
-        private const float CountryLabelMaxZoom = 1.6f;
-        private const float ProvinceCharWidth = 5.1f;
+        // Bu yakınlığa kadar ülkelerin, sonrasında şehirlerin adı yazar.
+        private const float CountryViewMaxZoom = 1.6f;
+
+        // Şehir adlarının yazıldığı en uzak görünüm; sınırın biraz üstündedir ki yuvarlama farkı onu geri almasın.
+        public const float CityViewZoom = 1.7f;
         private const float ProvinceFit = 0.9f;
+
+        // Ülke adı, ülkenin içindeki en uzun çizgiyi boydan boya kaplar: yazının boyu ülkeyle orantılıdır, harflerin arası kalan yere açılır.
+        // Ad haritaya çizilmiş gibidir; haritayla kayar ve büyür. Okunur kalsın diye belli bir açıdan çok eğilmez; az yer kazandıran eğim de kullanılmaz.
+        // Ölçek GeoWar.uss içindeki .gw-country-label yazısına göredir; ekranda MinCountryScale altında kalan ad yazılmaz.
+        private const float MaxCountryAngle = 40f;
+        private const float MinTiltGain = 1.1f;
+        private const float CountryFill = 0.8f;
+
+        // Harfler sığabilecekleri boyun bu kadarıdır; ad yine ülkeyi boydan boya kaplar, harflerin arası açılır.
+        private const float CountryLetterShare = 0.85f;
+        private const float CountryCharWidth = 5.6f;
+        private const float CountryFontSize = 12f;
+        private const float CountryTextHeight = 11f;
+        private const float MinCountryScale = 0.68f;
         private const float TokenOffsetY = 16f;
         private const float CountryIconStroke = 2.4f;
-        private static readonly Color LightMapIcon = UiColors.Hex("#10241A");
 
         // Düşman birliğinin türü ve sayısı bilinmez; hepsinde aynı simge ve soru işareti durur.
         private const string EnemyIcon = "infantry";
@@ -51,13 +66,12 @@ namespace GeoWar.Game
 
         // Birlik kutusu il adının altında durur; adı yazılmayan ilde merkeze geçer.
         private const float UnitOffsetY = 17f;
+        private const float UnitTokenStepY = 20f;
 
         // Dokunma alanı kutudan büyüktür, parmakla kolay tutulsun. Üstteki il adına taşmaz: ada dokununca şehir açılır.
         public const float UnitTouchHalfWidth = 24f;
         private const float UnitTouchAbove = 10f;
         private const float UnitTouchBelow = 22f;
-
-        private static readonly string[] LabelClasses = { "gw-label-dark", "gw-label-light-peace", "gw-label-light-ally" };
 
         private sealed class CountryLabel
         {
@@ -65,9 +79,12 @@ namespace GeoWar.Game
             public VisualElement Row;
             public Label Text;
             public IconElement Icon;
+            public string Name;
             public int Country;
-            public Vector2 World;
-            public bool IsOwn;
+            public LabelSpan Span;
+
+            // Yazının harita birimindeki büyüklüğü; ekrandaki ölçek bunun yakınlıkla çarpımıdır.
+            public float Scale;
         }
 
         private sealed class SeaLabel
@@ -79,7 +96,7 @@ namespace GeoWar.Game
         private sealed class CapitalToken
         {
             public VisualElement Anchor;
-            public int Country;
+            public CountryLabel Label;
         }
 
         private sealed class UnitToken
@@ -105,6 +122,9 @@ namespace GeoWar.Game
         private readonly MapData _map;
         private readonly GameSession _session;
         private readonly VisualElement _layer;
+
+        // Ülke adları şehir adlarının altında kalır.
+        private readonly VisualElement _countryLayer;
         private readonly VisualElement[] _provinces;
         private readonly Label[] _provinceTexts;
         private readonly bool[] _provinceVisible;
@@ -112,6 +132,9 @@ namespace GeoWar.Game
         private readonly VisualElement[] _alarmTokens;
         private readonly VisualElement[] _alarmBoxes;
         private readonly bool[] _rebelLabeled;
+        private readonly bool[] _countryChanged;
+        private readonly List<int> _countryProvinces = new List<int>();
+        private readonly LabelSpanFinder _spans;
         private readonly List<CountryLabel> _countries = new List<CountryLabel>();
         private readonly List<SeaLabel> _seas = new List<SeaLabel>();
         private readonly List<CapitalToken> _capitals = new List<CapitalToken>();
@@ -119,6 +142,9 @@ namespace GeoWar.Game
         // İlk _unitTokenCount tanesi ekrandadır, kalanı yeniden kullanılmak üzere gizli bekler.
         private readonly List<UnitToken> _unitTokens = new List<UnitToken>();
         private int _unitTokenCount;
+
+        // Birlik kutusu duran şehirler.
+        private readonly bool[] _cityHasToken;
         private readonly List<Vector2> _marchPoints = new List<Vector2>();
         private readonly List<int> _enemyCities = new List<int>();
         private readonly List<CityBattle> _battles = new List<CityBattle>();
@@ -130,8 +156,11 @@ namespace GeoWar.Game
         {
             _session = session;
             _map = session.Map;
+            _spans = new LabelSpanFinder(_map);
             _layer = UiBuilder.Box(parent, "gw-layer");
             _layer.pickingMode = PickingMode.Ignore;
+            _countryLayer = UiBuilder.Box(_layer, "gw-layer");
+            _countryLayer.pickingMode = PickingMode.Ignore;
 
             _provinces = new VisualElement[_map.ProvinceCount];
             _provinceTexts = new Label[_map.ProvinceCount];
@@ -140,6 +169,8 @@ namespace GeoWar.Game
             _alarmTokens = new VisualElement[_map.ProvinceCount];
             _alarmBoxes = new VisualElement[_map.ProvinceCount];
             _rebelLabeled = new bool[session.World.CountryCount];
+            _countryChanged = new bool[session.World.CountryCount];
+            _cityHasToken = new bool[_map.ProvinceCount];
 
             BuildSeas();
             BuildProvinces();
@@ -169,8 +200,8 @@ namespace GeoWar.Game
             float offsetY = height * 0.5f + center.y * zoom;
 
             UpdateSeas(zoom, offsetX, offsetY);
-            UpdateProvinces(zoom, offsetX, offsetY, width, height);
             UpdateCountries(zoom, offsetX, offsetY);
+            UpdateProvinces(zoom, offsetX, offsetY, width, height);
             UpdateTokens(zoom, offsetX, offsetY);
         }
 
@@ -204,7 +235,7 @@ namespace GeoWar.Game
                     _map.ProvinceNames[province],
                     "gw-province-label",
                     "gw-f-600",
-                    LabelClass(country));
+                    "gw-map-label");
             }
         }
 
@@ -218,13 +249,13 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                AddCountryLabel(country.Name, MapLayout.ToWorld(country.Lon, country.Lat), index);
+                AddCountryLabel(country.Name, index);
             }
         }
 
-        private void AddCountryLabel(string name, Vector2 world, int country)
+        private void AddCountryLabel(string name, int country)
         {
-            VisualElement anchor = MakeAnchor();
+            VisualElement anchor = MakeAnchor(_countryLayer);
             VisualElement row = UiBuilder.Box(anchor, "gw-country-row");
             row.pickingMode = PickingMode.Ignore;
 
@@ -232,16 +263,59 @@ namespace GeoWar.Game
             {
                 Anchor = anchor,
                 Row = row,
-                Text = UiBuilder.Text(row, name, "gw-country-label", "gw-f-oswald-700", LabelClass(country)),
-                Country = country,
-                World = world,
-                IsOwn = _session.Relations[country] == CountryRelation.Own
+                Text = UiBuilder.Text(row, "", "gw-map-label", "gw-country-label", "gw-f-oswald-700"),
+                Name = name,
+                Country = country
             };
             ShowRelationIcon(label);
+            PlaceCountry(label);
             _countries.Add(label);
         }
 
-        // Müttefikin adının solunda kalkan, düşmanınkinde kılıç durur. Koyu zeminde yazı gibi simge de açık renktir.
+        // Ülke şehir alıp verince yeniden çağrılır; ad bugünkü sınırın içine yerleşir. Kamera oynayınca yeri değişmez.
+        private void PlaceCountry(CountryLabel label)
+        {
+            _countryProvinces.Clear();
+            for (int province = 0; province < _map.ProvinceCount; province++)
+            {
+                if (_session.ProvinceOwner[province] == label.Country)
+                {
+                    _countryProvinces.Add(province);
+                }
+            }
+
+            if (_countryProvinces.Count == 0)
+            {
+                return;
+            }
+
+            float letters = label.Name.Length * CountryCharWidth;
+            label.Span = _spans.FindTilted(_countryProvinces, CountryTextHeight / letters, MaxCountryAngle, MinTiltGain);
+            float room = label.Span.Width * CountryFill;
+            label.Scale = Mathf.Min(room / letters, label.Span.Height * CountryFill / CountryTextHeight) * CountryLetterShare;
+
+            // Arayüzde açı saat yönünde artar, haritada tersine.
+            label.Anchor.style.rotate = new Rotate(Angle.Degrees(-label.Span.Angle));
+
+            // Harf aralığı ayarı bazı harf çiftlerinde uygulanmıyor (ör. S-Y, Y-A); araya konan boşluk hepsinde eşittir.
+            float spread = (room / label.Scale - letters) / Mathf.Max(1, label.Name.Length - 1);
+            string em = (spread / CountryFontSize).ToString("0.###", CultureInfo.InvariantCulture);
+            label.Text.text = string.Join("<space=" + em + "em>", label.Name.ToCharArray());
+        }
+
+        private static bool IsReadable(CountryLabel label, float zoom)
+        {
+            return label.Scale * zoom >= MinCountryScale;
+        }
+
+        private void RemoveCountryLabel(int country)
+        {
+            int index = _countries.FindIndex(label => label.Country == country);
+            _countries[index].Anchor.RemoveFromHierarchy();
+            _countries.RemoveAt(index);
+        }
+
+        // Müttefikin adının solunda kalkan, düşmanınkinde kılıç durur.
         private void ShowRelationIcon(CountryLabel label)
         {
             if (label.Icon != null)
@@ -257,34 +331,24 @@ namespace GeoWar.Game
                 return;
             }
 
-            Color tint = relation == CountryRelation.Ally || !_session.CountryColors.IsDark(label.Country) ? LightMapIcon : Color.white;
-            label.Icon = new IconElement(_session.Icons.Get(iconKey), tint, CountryIconStroke);
+            label.Icon = new IconElement(_session.Icons.Get(iconKey), UiColors.Text, CountryIconStroke);
             label.Icon.AddToClassList("gw-country-icon");
             label.Row.Insert(0, label.Icon);
         }
 
-        // Ülkeyle ilişki değişince adının simgesi ve illerinin yazı rengi güncellenir.
+        // Ülkeyle ilişki değişince adının simgesi güncellenir.
         public void RefreshRelation(int country)
         {
             foreach (CountryLabel label in _countries)
             {
                 if (label.Country == country)
                 {
-                    SetLabelClass(label.Text, country);
                     ShowRelationIcon(label);
-                }
-            }
-
-            for (int province = 0; province < _labelOwners.Length; province++)
-            {
-                if (_labelOwners[province] == country && _provinceTexts[province] != null)
-                {
-                    SetLabelClass(_provinceTexts[province], country);
                 }
             }
         }
 
-        // Şehir el değiştirince il adlarının rengi güncellenir, yeni isyancı devlete ad eklenir.
+        // Şehir el değiştirince iki ülkenin adı yeniden yerleşir, yeni isyancı devlete ad eklenir.
         public void RefreshOwners(Vector2 center, float zoom)
         {
             for (int province = 0; province < _labelOwners.Length; province++)
@@ -295,26 +359,43 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                _provinceTexts[province].RemoveFromClassList(LabelClass(_labelOwners[province]));
-                _provinceTexts[province].AddToClassList(LabelClass(owner));
+                _countryChanged[_labelOwners[province]] = true;
+                _countryChanged[owner] = true;
                 _labelOwners[province] = owner;
             }
 
             WorldState world = _session.World;
             for (int country = world.BaseCountryCount; country < world.CountryCount; country++)
             {
+                // Düşen isyancı devletin yerini sonra başka bir devlet alabilir.
+                if (_rebelLabeled[country] && !Rebellions.IsRebelState(world, country))
+                {
+                    RemoveCountryLabel(country);
+                    _rebelLabeled[country] = false;
+                }
+
                 int capital = world.CountryCapital[country];
                 if (capital != WorldState.NoCity && !_rebelLabeled[country])
                 {
                     _rebelLabeled[country] = true;
-                    AddCountryLabel(NumberFormat.Upper(_session.CountryTitle(country)), new Vector2(_map.CenterX[capital], _map.CenterY[capital]), country);
+                    AddCountryLabel(NumberFormat.Upper(_session.CountryTitle(country)), country);
                 }
             }
 
+            foreach (CountryLabel label in _countries)
+            {
+                if (_countryChanged[label.Country])
+                {
+                    PlaceCountry(label);
+                }
+            }
+
+            System.Array.Clear(_countryChanged, 0, _countryChanged.Length);
             UpdatePositions(center, zoom);
         }
 
         // Oyuna başlayan her ülkenin başkenti kutusuz, soluk sarı bir yıldızla işaretlenir; başkent değişince yıldız da taşınır.
+        // Ülkenin adı okunmayacak kadar uzakta yıldız da görünmez.
         private void BuildCapitals()
         {
             for (int country = 0; country < _session.World.BaseCountryCount; country++)
@@ -323,42 +404,21 @@ namespace GeoWar.Game
                 var star = new IconElement(_session.Icons.Get("star"), UiColors.CapitalStar, 0f, true);
                 star.AddToClassList("gw-capital-star");
                 anchor.Add(star);
-                _capitals.Add(new CapitalToken { Anchor = anchor, Country = country });
+                _capitals.Add(new CapitalToken { Anchor = anchor, Label = _countries.Find(label => label.Country == country) });
             }
         }
 
         private VisualElement MakeAnchor()
         {
-            VisualElement anchor = UiBuilder.Box(_layer, "gw-anchor");
+            return MakeAnchor(_layer);
+        }
+
+        private static VisualElement MakeAnchor(VisualElement parent)
+        {
+            VisualElement anchor = UiBuilder.Box(parent, "gw-anchor");
             anchor.pickingMode = PickingMode.Ignore;
             anchor.usageHints = UsageHints.DynamicTransform;
             return anchor;
-        }
-
-        // Koyu renkli ülkenin ve siyah isyancı devletin adı, ilişkisi ne olursa olsun açık renkle yazılır.
-        private string LabelClass(int country)
-        {
-            if (_session.CountryColors.IsDark(country))
-            {
-                return "gw-label-dark";
-            }
-
-            switch (_session.Relations[country])
-            {
-                case CountryRelation.Ally: return "gw-label-light-ally";
-                case CountryRelation.Peace:
-                case CountryRelation.War: return "gw-label-light-peace";
-                default: return "gw-label-dark";
-            }
-        }
-
-        private void SetLabelClass(Label text, int country)
-        {
-            string current = LabelClass(country);
-            foreach (string className in LabelClasses)
-            {
-                text.EnableInClassList(className, className == current);
-            }
         }
 
         private void UpdateSeas(float zoom, float offsetX, float offsetY)
@@ -380,8 +440,9 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                float x = _map.CenterX[province] * zoom + offsetX;
-                float y = offsetY - _map.CenterY[province] * zoom;
+                Vector2 point = _session.CityPoint(province);
+                float x = point.x * zoom + offsetX;
+                float y = offsetY - point.y * zoom;
                 bool visible = x >= 0f && x <= width && y >= 0f && y <= height && ShouldShowProvince(province, zoom);
 
                 if (visible != _provinceVisible[province])
@@ -397,6 +458,12 @@ namespace GeoWar.Game
             }
         }
 
+        // Haritada şehirlerin değil ülkelerin adı yazıyor mu? Dokunuş da buna göre ülkeyi veya şehri seçer.
+        public static bool IsCountryView(float zoom)
+        {
+            return zoom < CountryViewMaxZoom;
+        }
+
         private bool ShouldShowProvince(int province, float zoom)
         {
             if (province == _selectedProvince)
@@ -404,14 +471,13 @@ namespace GeoWar.Game
                 return true;
             }
 
-            bool foreign = _session.Relations[_session.ProvinceOwner[province]] != CountryRelation.Own;
-            if (foreign && zoom < ForeignProvinceMinZoom)
+            if (IsCountryView(zoom))
             {
                 return false;
             }
 
-            float room = (_map.MaxX[province] - _map.MinX[province]) * zoom * ProvinceFit;
-            return room >= _map.ProvinceNames[province].Length * ProvinceCharWidth;
+            float room = _session.CitySpans[province].Width * zoom * ProvinceFit;
+            return room >= _map.ProvinceNames[province].Length * MapLayout.CityCharWidth;
         }
 
         private void UpdateCountries(float zoom, float offsetX, float offsetY)
@@ -419,7 +485,8 @@ namespace GeoWar.Game
             foreach (CountryLabel country in _countries)
             {
                 // Bütün şehirleri alınan ülkenin adı kalkar.
-                bool visible = zoom < CountryLabelMaxZoom && !(country.IsOwn && zoom >= OwnCountryMaxZoom)
+                bool visible = IsCountryView(zoom)
+                    && IsReadable(country, zoom)
                     && CountryReport.CityCount(_session.World, country.Country) > 0;
                 country.Anchor.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!visible)
@@ -427,8 +494,8 @@ namespace GeoWar.Game
                     continue;
                 }
 
-                // Ad ülkenin ortasında sabit durur; ülke ekrandan çıkınca adı da çıkar.
-                MoveTo(country.Anchor, country.World.x * zoom + offsetX, offsetY - country.World.y * zoom);
+                MoveTo(country.Anchor, country.Span.X * zoom + offsetX, offsetY - country.Span.Y * zoom);
+                country.Anchor.style.scale = new Scale(new Vector2(country.Scale * zoom, country.Scale * zoom));
             }
         }
 
@@ -442,12 +509,12 @@ namespace GeoWar.Game
 
             foreach (CapitalToken capital in _capitals)
             {
-                int province = _session.World.CountryCapital[capital.Country];
-                bool hasCapital = province != WorldState.NoCity;
-                capital.Anchor.style.display = hasCapital ? DisplayStyle.Flex : DisplayStyle.None;
-                if (hasCapital)
+                int province = _session.World.CountryCapital[capital.Label.Country];
+                bool isShown = province != WorldState.NoCity && IsReadable(capital.Label, zoom);
+                capital.Anchor.style.display = isShown ? DisplayStyle.Flex : DisplayStyle.None;
+                if (isShown)
                 {
-                    MoveTo(capital.Anchor, _map.CenterX[province] * zoom + offsetX, offsetY - _map.CenterY[province] * zoom - TokenOffsetY);
+                    MoveAbove(capital.Anchor, province, zoom, offsetX, offsetY);
                 }
             }
 
@@ -456,9 +523,16 @@ namespace GeoWar.Game
                 VisualElement token = _alarmTokens[province];
                 if (token != null && token.style.display != DisplayStyle.None)
                 {
-                    MoveTo(token, _map.CenterX[province] * zoom + offsetX, offsetY - _map.CenterY[province] * zoom - TokenOffsetY);
+                    MoveAbove(token, province, zoom, offsetX, offsetY);
                 }
             }
+        }
+
+        // İşareti şehir adının üstüne koyar.
+        private void MoveAbove(VisualElement token, int province, float zoom, float offsetX, float offsetY)
+        {
+            Vector2 point = _session.CityPoint(province);
+            MoveTo(token, point.x * zoom + offsetX, offsetY - point.y * zoom - TokenOffsetY);
         }
 
         // Oyuncunun birliği olan her şehre, yoldaki her gruba, görülen düşman birliklerine ve savaşlara bir kutu koyar.
@@ -466,6 +540,7 @@ namespace GeoWar.Game
         public void RefreshUnits(Vector2 center, float zoom)
         {
             _unitTokenCount = 0;
+            System.Array.Clear(_cityHasToken, 0, _cityHasToken.Length);
             foreach (UnitPlace place in UnitPlaces.Of(_session.World, _session.Player))
             {
                 UnitToken token = CityToken(MapTokenKind.Units, place.City);
@@ -521,7 +596,8 @@ namespace GeoWar.Game
 
         private UnitToken CityToken(MapTokenKind kind, int city)
         {
-            return NextToken(kind, city, null, new Vector2(_map.CenterX[city], _map.CenterY[city]));
+            _cityHasToken[city] = true;
+            return NextToken(kind, city, null, _session.CityPoint(city));
         }
 
         private UnitToken NextToken(MapTokenKind kind, int city, UnitMarch march, Vector2 world)
@@ -575,6 +651,12 @@ namespace GeoWar.Game
         {
             MarchPath.Fill(_session, march, _marchPoints);
             return _marchPoints[0];
+        }
+
+        // Şehrin altına konan başka bir işaretin merkezden uzaklığı: görünen adın ve varsa birlik kutusunun altına iner.
+        public float OffsetBelow(int city)
+        {
+            return (_provinceVisible[city] ? UnitOffsetY : 0f) + (_cityHasToken[city] ? UnitTokenStepY : 0f);
         }
 
         private float UnitOffset(UnitToken token)

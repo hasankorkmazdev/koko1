@@ -309,6 +309,59 @@
     border-color: #5F5C44;
 }
 
+/* Harita görünümleri: sağ altta, alt şeridin üstünde; liste aşağıdan yukarı büyür. */
+.gw-map-views {
+    position: absolute;
+    right: 0;
+    bottom: 58px;
+}
+
+.gw-map-view-hit {
+    width: 52px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+}
+
+.gw-map-view-button {
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: #0A0906;
+}
+
+/* Kaynak görünümünde şehrin bilinen yatakları. Kutu tek satır boyundadır: ilk satır şehrin altında durur, diğerleri aşağı taşar. */
+.gw-deposit-icons {
+    height: 17px;
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+.gw-deposit-line {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 17px;
+}
+
+.gw-deposit-icon {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.gw-deposit-count {
+    flex-shrink: 0;
+    margin-left: 1px;
+    font-size: 14px;
+    color: #F0E9D2;
+    -unity-text-outline-width: 0.25px;
+    -unity-text-outline-color: #0A0906;
+    text-shadow: 0 1px 2px #0A0906;
+}
+
 /* Alt şerit */
 .gw-dock {
     position: absolute;
@@ -1957,29 +2010,18 @@
     font-size: 11px;
 }
 
-.gw-label-dark {
-    color: #F0E9D2;
-    -unity-text-outline-width: 0.25px;
-    -unity-text-outline-color: #0A0906;
-    text-shadow: 0 1px 2px #0A0906;
-}
-
-.gw-label-light-peace {
-    color: #1B2428;
+/* Haritadaki bütün adlar soluk gri ve yarı saydamdır; ince koyu kenar onları açık renkli ülkede de okutur. */
+.gw-map-label {
+    color: #DEDDD5;
+    opacity: 0.85;
     -unity-text-outline-width: 0.2px;
-    -unity-text-outline-color: #E8E0C8;
-    text-shadow: 0 0 2px #E8E0C8;
-}
-
-.gw-label-light-ally {
-    color: #10241A;
-    -unity-text-outline-width: 0.2px;
-    -unity-text-outline-color: #E8E0C8;
-    text-shadow: 0 0 2px #E8E0C8;
+    -unity-text-outline-color: #2A2A26;
+    text-shadow: 0 0 2px rgba(10, 9, 6, 0.7);
 }
 
 .gw-label-selected {
     color: #1B1405;
+    opacity: 1;
     -unity-text-outline-width: 0;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
@@ -1994,12 +2036,16 @@
     width: 15px;
     height: 15px;
     margin-right: 3px;
+    background-color: rgba(20, 19, 12, 0.7);
+    border-radius: 3px;
 }
 
 .gw-country-label {
     flex-shrink: 0;
     font-size: 12px;
-    letter-spacing: 0.5px;
+    opacity: 0.6;
+    -unity-text-outline-width: 0.22px;
+    text-shadow: 0 0 1px rgba(10, 9, 6, 0.5);
 }
 
 .gw-sea-label {

@@ -18,6 +18,7 @@ namespace GeoWar.Game
         private const string TestViewForeign = "foreign";
         private const string TestViewCountry = "country";
         private const string TestViewOwnCountry = "own-country";
+        private const string TestViewFarCountry = "far-country";
         private const string TestViewResource = "resource";
         private const string TestViewResourceDetail = "resource-detail";
         private const string TestViewStock = "stock";
@@ -27,6 +28,7 @@ namespace GeoWar.Game
         private const string TestViewRebelState = "rebel-state";
         private const string TestViewRebelMap = "rebel-map";
         private const string TestViewTax = "tax";
+        private const string TestViewResourceMap = "resource-map";
         private const int TestResourceCell = 1;
         private const int TestRebellionCities = 3;
         private const float ForeignTestLon = 44.4f;
@@ -139,7 +141,7 @@ namespace GeoWar.Game
         {
             if (!_ui.TryPickMarchTarget(worldPoint) && !_ui.TryOpenTokenAt(worldPoint))
             {
-                _ui.SelectProvince(MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y));
+                _ui.TapProvince(MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y));
             }
         }
 
@@ -280,10 +282,17 @@ namespace GeoWar.Game
             if (!_testTapped && _testElapsed >= _testSeconds * TestTapFraction)
             {
                 _testTapped = true;
-                bool isForeign = _testView == TestViewForeign || _testView == TestViewCountry;
-                OnMapTapped(isForeign
-                    ? MapLayout.ToWorld(ForeignTestLon, ForeignTestLat)
-                    : MapLayout.ToWorld(MapLayout.CountryCenterLon, MapLayout.CountryCenterLat));
+                Vector2 foreign = MapLayout.ToWorld(ForeignTestLon, ForeignTestLat);
+                if (_testView == TestViewForeign || _testView == TestViewCountry)
+                {
+                    // Test uzak görünümde başlar; orada dokunuş şehri değil ülkeyi açar.
+                    _ui.SelectProvince(MapHitTest.FindProvince(_session.Map, foreign.x, foreign.y));
+                }
+                else
+                {
+                    OnMapTapped(_testView == TestViewFarCountry ? foreign : MapLayout.ToWorld(MapLayout.CountryCenterLon, MapLayout.CountryCenterLat));
+                }
+
                 if (_testView == TestViewBuilder)
                 {
                     _ui.OpenBuilderForSelected();
@@ -315,6 +324,11 @@ namespace GeoWar.Game
                 else if (_testView == TestViewTax)
                 {
                     _ui.OpenTaxForSelected();
+                }
+                else if (_testView == TestViewResourceMap)
+                {
+                    _ui.SelectProvince(MapHitTest.NotFound);
+                    _ui.ToggleMapView(MapViewButtons.Resources);
                 }
                 else if (_testView == TestViewRebellion)
                 {

@@ -4,6 +4,7 @@ using System.IO;
 using GeoWar.Map;
 using GeoWar.Simulation;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
@@ -35,6 +36,7 @@ namespace GeoWar.Game
 
         // İlin bugünkü sahibi. Haritadaki ülke oyun başındaki sahiptir; isyanla değişebilir.
         public readonly int[] ProvinceOwner;
+        public readonly LabelSpan[] CitySpans;
         public readonly bool[] ProvinceAlarm;
         public readonly bool[] ProvinceReady;
         public readonly bool[] ProvinceRebellion;
@@ -91,6 +93,7 @@ namespace GeoWar.Game
             CountryColors = new CountryColors(map, ui);
             Player = Array.IndexOf(map.Countries, ui.PlayerCountry);
             ProvinceOwner = StartingOwners(map);
+            CitySpans = BuildCitySpans(map);
             ProvinceAlarm = new bool[map.ProvinceCount];
             ProvinceReady = new bool[map.ProvinceCount];
             ProvinceRebellion = new bool[map.ProvinceCount];
@@ -184,6 +187,30 @@ namespace GeoWar.Game
             }
 
             return relations;
+        }
+
+        // Ad, şehrin içinde sığdığı en geniş yatay aralığa yazılır.
+        private static LabelSpan[] BuildCitySpans(MapData map)
+        {
+            var finder = new LabelSpanFinder(map);
+            var spans = new LabelSpan[map.ProvinceCount];
+            var city = new int[1];
+            for (int province = 0; province < spans.Length; province++)
+            {
+                if (map.ProvinceCountry[province] != MapData.NoCountry)
+                {
+                    city[0] = province;
+                    spans[province] = finder.Find(city, MapLayout.CityTextHeight / (map.ProvinceNames[province].Length * MapLayout.CityCharWidth));
+                }
+            }
+
+            return spans;
+        }
+
+        // Şehrin haritadaki yeri: adı, birlikleri ve işaretleri burada durur. Mesafe hesabı buna değil Map.CenterX ve CenterY'ye bakar.
+        public Vector2 CityPoint(int city)
+        {
+            return new Vector2(CitySpans[city].X, CitySpans[city].Y);
         }
 
         public static int[] StartingOwners(MapData map)
@@ -315,6 +342,15 @@ namespace GeoWar.Game
 
             Relations[country] = CountryRelation.War;
             return true;
+        }
+
+        // Yatağın simgesi verdiği kaynağınkidir; akarsuyunki barajınkidir.
+        public VisualElement CreateDepositIcon(int building, float strokeWidth)
+        {
+            int resource = CountryReport.DepositResource(Definition, building);
+            return resource == CountryReport.NoResource
+                ? Icons.CreateBuildingIcon(BuildingViews[building], UiColors.Gold, strokeWidth)
+                : Icons.CreateResourceIcon(ResourceViews[resource], strokeWidth);
         }
 
         // Kurulan tesisin slotunu döndürür; kurulamazsa -1.

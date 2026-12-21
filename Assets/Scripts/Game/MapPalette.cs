@@ -13,8 +13,7 @@ namespace GeoWar.Game
     // Haritanın renkleri ve çizgi kalınlıkları. Değerler onaylanan ekran tasarımındandır.
     public static class MapPalette
     {
-        public const float OwnLineWidth = 1f;
-        public const float ForeignLineWidth = 0.7f;
+        public const float ProvinceLineWidth = 0.7f;
         public const float CountryLineWidth = 1.6f;
         public const float WarBorderWidth = 5f;
         public const float CoastGlowWidth = 6f;
@@ -32,23 +31,20 @@ namespace GeoWar.Game
         public static readonly Color32 Selected = new Color32(0xCF, 0xAB, 0x52, 255);
         public static readonly Color32 SelectedLine = new Color32(0xF6, 0xEB, 0xC2, 255);
 
-        // Aynı ülkenin komşu illeri bu çarpanlarla ayrılır. Oyuncunun illeri dört, başka ülkelerin illeri iki tondur.
-        private static readonly float[] OwnShades = { 1f, 0.94f, 1.06f, 0.89f };
-        private static readonly float[] ForeignShades = { 1f, 0.94f };
+        // Aynı ülkenin komşu illeri bu çarpanlarla ayrılır.
+        private static readonly float[] Shades = { 1f, 0.94f };
 
         // Huzursuz şehir isyancı devletin siyahına bu kadar yaklaşır. Tam siyah, şehrin elden gittiğini gösterir.
         private const float UnrestMaxMix = 0.7f;
 
-        private const float OwnLineShade = 0.25f;
-        private const float ForeignLineShade = 0.6f;
+        private const float ProvinceLineShade = 0.6f;
 
         // Siyah şehirlerin arasında koyu çizgi görünmez.
         public static readonly Color32 RebelProvinceLine = new Color32(0x4A, 0x47, 0x42, 255);
 
-        public static Color32 Fill(Color32 country, CountryRelation relation, int tone)
+        public static Color32 Fill(Color32 country, int tone)
         {
-            float[] shades = relation == CountryRelation.Own ? OwnShades : ForeignShades;
-            return Shade(country, shades[tone % shades.Length]);
+            return Shade(country, Shades[tone % Shades.Length]);
         }
 
         // Oyuncunun şehri huzursuzluk arttıkça isyancı devletin rengine doğru kararır.
@@ -57,9 +53,9 @@ namespace GeoWar.Game
             return Color32.Lerp(fill, rebel, UnrestMaxMix * unrest / maxUnrest);
         }
 
-        public static Color32 ProvinceLine(Color32 country, CountryRelation relation)
+        public static Color32 ProvinceLine(Color32 country)
         {
-            return Shade(country, relation == CountryRelation.Own ? OwnLineShade : ForeignLineShade);
+            return Shade(country, ProvinceLineShade);
         }
 
         private static Color32 Shade(Color32 color, float shade)
@@ -70,11 +66,6 @@ namespace GeoWar.Game
         private static byte Channel(byte value, float shade)
         {
             return (byte)Mathf.Min(Mathf.RoundToInt(value * shade), byte.MaxValue);
-        }
-
-        public static float ProvinceLineWidth(CountryRelation relation)
-        {
-            return relation == CountryRelation.Own ? OwnLineWidth : ForeignLineWidth;
         }
     }
 }

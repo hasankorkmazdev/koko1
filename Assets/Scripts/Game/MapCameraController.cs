@@ -43,6 +43,12 @@ namespace GeoWar.Game
 
         public float Zoom { get; private set; }
 
+        // Parmak haritada ve henüz kaymadı: kalkınca dokunuş sayılabilir.
+        public bool IsTapStarted
+        {
+            get { return _isDragging && !_movedSincePress; }
+        }
+
         // Son gerçek dokunuşun zamanı: geliştirme aracı, kullanıcı oynarken oyunu kesmemek için bakar.
         public float LastInputTime { get; private set; }
 

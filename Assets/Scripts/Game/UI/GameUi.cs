@@ -12,11 +12,15 @@ namespace GeoWar.Game
         private const string StyleResource = "UI/GeoWar";
         private const float ZoomStep = 1.4f;
         private const float MinFocusZoom = 1.1f;
+
+        // Ülkeye dokununca ikinci dokunuş bu kadar beklenir.
+        private const float SecondTapSeconds = 0.3f;
         private const float HeaderHeight = 86f;
         private const float DockHeight = 52f;
         private const float ProvincePanelHeight = 321f;
         private const float ForeignPanelHeight = 135f;
         private const float CountryPanelHeight = 348f;
+
         private const int NoSlot = -1;
         private const int NoCell = -1;
 
@@ -27,6 +31,8 @@ namespace GeoWar.Game
         private readonly HudView _hud;
         private readonly MarchLinesView _marchLines;
         private readonly MapLabelsView _labels;
+        private readonly DepositIconsView _deposits;
+        private readonly MapViewButtons _mapViews;
         private readonly MarchPopupView _marchPopup;
         private readonly ProvincePanelView _provincePanel;
         private readonly ForeignPanelView _foreignPanel;
@@ -63,6 +69,14 @@ namespace GeoWar.Game
         private int _screenHeight;
         private int _selectedOwner;
 
+        // Uzak görünümde haritadan seçilen ülke; şehir seçiliyken boştur.
+        private int _selectedCountry = WorldState.NoCountry;
+
+        // Ülkeyi seçen dokunuşun şehri ve o andaki kamera; panel açılana kadar doludur.
+        private int _tappedProvince = MapHitTest.NotFound;
+        private Vector2 _tappedCenter;
+        private float _countryOpenTime;
+
         // Seçili birlikler için haritada dokunulan hedef; yoksa MapHitTest.NotFound.
         private int _marchTarget = MapHitTest.NotFound;
 
@@ -98,6 +112,7 @@ namespace GeoWar.Game
 
             _marchLines = new MarchLinesView(root, session);
             _labels = new MapLabelsView(root, session);
+            _deposits = new DepositIconsView(root, session, _labels);
             _marchPopup = new MarchPopupView(root, session, SendMarch);
 
             VisualElement frame = UiBuilder.Passive(root, "gw-layer");
@@ -118,6 +133,9 @@ namespace GeoWar.Game
                 ToggleMarket,
                 ToggleEnergy,
                 ToggleMilitary);
+
+            // Pencerelerden önce kurulur, onların arkasında kalır.
+            _mapViews = new MapViewButtons(frame, session, OnMapViewChanged);
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
@@ -169,6 +187,26 @@ namespace GeoWar.Game
         public void SelectProvince(int province)
         {
             Select(province, NoSlot);
+        }
+
+        // Uzak görünümde yabancı ülkelerin yalnızca adı yazar: ilk dokunuş ülkeyi, aynı ülkeye ikinci dokunuş altındaki şehri açar.
+        // Yakında ve oyuncunun toprağında ilk dokunuş şehri açar.
+        public void TapProvince(int province)
+        {
+            if (province == MapHitTest.NotFound || _session.IsOwnProvince(province) || !MapLabelsView.IsCountryView(_camera.Zoom))
+            {
+                SelectProvince(province);
+            }
+            else if (_session.ProvinceOwner[province] != _selectedCountry)
+            {
+                SelectCountry(province);
+            }
+            else
+            {
+                // Şehir adlarının göründüğü yakınlığa gelinir; komşu şehirler artık tek dokunuşla açılır.
+                SelectProvince(province);
+                FocusOn(province, CityPanelHeight(province), MapLabelsView.CityViewZoom);
+            }
         }
 
         // Birlik seçiliyken haritaya dokunmak şehir panelini açmaz, birliklerin gideceği şehri seçer.
@@ -236,13 +274,26 @@ namespace GeoWar.Game
         private void RefreshUnits()
         {
             _labels.RefreshUnits(_camera.Center, _camera.Zoom);
+            _deposits.Refresh(_camera.Center, _camera.Zoom);
             _marchLines.Refresh();
+        }
+
+        private void OnMapViewChanged()
+        {
+            _deposits.SetOn(_mapViews.Active == MapViewButtons.Resources, _camera.Center, _camera.Zoom);
+        }
+
+        // Otomatik test görünümü düğmesiz açar.
+        public void ToggleMapView(string key)
+        {
+            _mapViews.Toggle(key);
         }
 
         // Kamera oynayınca haritanın üstündeki her şey onunla kayar.
         private void UpdateMapLayers()
         {
             _labels.UpdatePositions(_camera.Center, _camera.Zoom);
+            _deposits.UpdatePositions(_camera.Center, _camera.Zoom);
             _marchLines.UpdateView(_camera.Center, _camera.Zoom);
             _marchPopup.UpdatePosition(_camera.Center, _camera.Zoom, CityUnitsView.CoveredWidth);
         }
@@ -509,14 +560,19 @@ namespace GeoWar.Game
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
         }
 
-        // Şehir el değiştirdi: harita yeniden boyanır; seçili şehir el değiştirdiyse paneli de değişir.
+        // Şehir el değiştirdi: harita yeniden boyanır; seçili şehir el değiştirdiyse paneli de değişir, seçili ülkenin şehri kalmadıysa paneli kapanır.
         private void OnOwnersChanged()
         {
             _mapView.RefreshOwners();
             _labels.RefreshOwners(_camera.Center, _camera.Zoom);
+            _deposits.Refresh(_camera.Center, _camera.Zoom);
             if (SelectedProvince != MapHitTest.NotFound && _selectedOwner != _session.ProvinceOwner[SelectedProvince])
             {
                 Select(SelectedProvince, NoSlot);
+            }
+            else if (_selectedCountry != WorldState.NoCountry && CountryReport.CityCount(_session.World, _selectedCountry) == 0)
+            {
+                ClearSelection();
             }
         }
 
@@ -631,6 +687,7 @@ namespace GeoWar.Game
             }
 
             _hud.SetDayProgress(_session.DayProgress);
+            OpenTappedCountry();
 
             if (_marchLines.Advance(_camera.Zoom))
             {
@@ -668,6 +725,8 @@ namespace GeoWar.Game
         private void Select(int province, int preferredSlot)
         {
             SelectedProvince = province;
+            _selectedCountry = WorldState.NoCountry;
+            _tappedProvince = MapHitTest.NotFound;
             _mapView.Select(province);
             _labels.SelectProvince(province);
             foreach (WindowBase window in _cityWindows)
@@ -683,6 +742,7 @@ namespace GeoWar.Game
                 _provincePanel.Close();
                 _foreignPanel.Close();
                 _labels.UpdatePositions(_camera.Center, _camera.Zoom);
+                _deposits.UpdatePositions(_camera.Center, _camera.Zoom);
                 return;
             }
 
@@ -712,6 +772,42 @@ namespace GeoWar.Game
             Select(MapHitTest.NotFound, NoSlot);
         }
 
+        // Şehir seçilmeden ülke seçilir. Çerçevesi hemen çizilir; panel ve kamera ikinci dokunuşu bekler,
+        // yoksa harita kayar ve ikinci dokunuş başka şehre veya panelin düğmesine gelir.
+        private void SelectCountry(int province)
+        {
+            ClearSelection();
+            _selectedCountry = _session.ProvinceOwner[province];
+            _mapView.SelectCountry(_selectedCountry);
+            _tappedProvince = province;
+            _tappedCenter = _camera.Center;
+            _countryOpenTime = Time.unscaledTime + SecondTapSeconds;
+        }
+
+        // İkinci dokunuş gelmediyse ülkenin paneli açılır; yakınlık değişmez, dokunulan yer panelin üstünde kalır.
+        private void OpenTappedCountry()
+        {
+            if (_tappedProvince == MapHitTest.NotFound || Time.unscaledTime < _countryOpenTime || _camera.IsTapStarted)
+            {
+                return;
+            }
+
+            int province = _tappedProvince;
+            _tappedProvince = MapHitTest.NotFound;
+            ShowCountryPanel(_selectedCountry);
+
+            // Oyuncu bu arada haritayı kaydırdıysa kamera geri çekilmez.
+            if (_camera.Center == _tappedCenter)
+            {
+                FocusOn(province, CountryPanelHeight, _camera.Zoom);
+            }
+        }
+
+        private void ShowCountryPanel(int country)
+        {
+            _countryPanel.Open(country, SelectedProvince != MapHitTest.NotFound);
+        }
+
         // Ülke paneli şehir panelinin üstünde açılır; geri oku yine o şehre döner, kapatma düğmesi haritaya.
         private void OpenCountry()
         {
@@ -720,7 +816,7 @@ namespace GeoWar.Game
                 return;
             }
 
-            _countryPanel.Open(_session.ProvinceOwner[SelectedProvince]);
+            ShowCountryPanel(_session.ProvinceOwner[SelectedProvince]);
             FocusOn(SelectedProvince, CountryPanelHeight);
         }
 
@@ -735,14 +831,24 @@ namespace GeoWar.Game
         // Seçilen ili haritanın panelin üstünde kalan kısmının ortasına getirir.
         private void FocusOn(int province, float panelHeight)
         {
-            float frameHeight = MapLayout.ViewHeight - _safeTop - _safeBottom;
-            float visibleTop = HeaderHeight;
-            float visibleBottom = frameHeight - DockHeight - panelHeight;
-            float focusY = _safeTop + (visibleTop + visibleBottom) * 0.5f;
+            FocusOn(province, panelHeight, Mathf.Max(_camera.Zoom, MinFocusZoom));
+        }
 
-            float zoom = Mathf.Max(_camera.Zoom, MinFocusZoom);
-            var world = new Vector2(_session.Map.CenterX[province], _session.Map.CenterY[province]);
+        private void FocusOn(int province, float panelHeight, float zoom)
+        {
+            Focus(_session.CityPoint(province), panelHeight, zoom);
+        }
+
+        private void Focus(Vector2 world, float panelHeight, float zoom)
+        {
+            float focusY = _safeTop + (HeaderHeight + VisibleBottom(panelHeight)) * 0.5f;
             _camera.AnimateTo(MapCameraController.CenterFor(world, zoom, focusY), zoom);
+        }
+
+        // Haritanın panelin üstünde kalan kısmının alt kenarı, çerçevenin üstünden ölçülür.
+        private float VisibleBottom(float panelHeight)
+        {
+            return MapLayout.ViewHeight - _safeTop - _safeBottom - DockHeight - panelHeight;
         }
 
         private void OpenBuilder(int city)
@@ -782,7 +888,7 @@ namespace GeoWar.Game
             _labels.RefreshRelation(country);
             RefreshUnits();
             _foreignPanel.ShowRelation();
-            _countryPanel.Open(country);
+            ShowCountryPanel(country);
         }
 
         private void OnFacilityChanged()

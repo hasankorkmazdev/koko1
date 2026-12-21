@@ -41,7 +41,9 @@ namespace GeoWar.Game
 
         // Üst bardaki kutu, kaynağı bu kadar gün içinde bitecekse kırmızı çerçeveyle yanıp söner.
         public int BarWarningDays;
+
         public List<TransportViewData> Transports;
+        public List<MapViewData> MapViews;
         public List<BuildingViewData> Buildings;
         public List<ResourceViewData> Resources;
         public List<string> StartBar;
@@ -78,6 +80,14 @@ namespace GeoWar.Game
     {
         public string Key;
         public string Name;
+    }
+
+    // Haritanın sağ altındaki görünüm düğmesi.
+    [Serializable]
+    public sealed class MapViewData
+    {
+        public string Key;
+        public string Icon;
     }
 
     [Serializable]
@@ -157,8 +167,6 @@ namespace GeoWar.Game
         public string Key;
         public string Name;
         public string Title;
-        public float Lon;
-        public float Lat;
         public string Relation;
 
         // Ülkenin haritadaki rengi, bayrağının soluk tonudur. Komşu iki ülke aynı rengi almaz; testler denetler.

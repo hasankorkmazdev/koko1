@@ -23,6 +23,9 @@ namespace GeoWar.Tests
             ConcavePolygonIsCoveredExactly(check);
             RingUnionKeepsOnlyTheOuterBorder(check);
             LandBeyondAnEdgeIsNotSea(check);
+            LabelTakesTheWidestSpan(check);
+            CountryNameTiltsOnlyWhenItPays(check);
+            CountryNameCrossesOnlyItsOwnSea(check);
             SimplifiedNeighborsKeepTheirSharedBorder(check);
             RegionFileFindsKnownPlaces(check);
         }
@@ -56,6 +59,170 @@ namespace GeoWar.Tests
             check("içeride: tümü içerideki parça sayılır", RingUnion.IsInside(enclave, left));
             check("içeride: bitişik komşu sayılmaz", !RingUnion.IsInside(right, left));
             check("içeride: uzaktaki ada sayılmaz", !RingUnion.IsInside(island, left));
+        }
+
+        private static void LabelTakesTheWidestSpan(Action<string, bool> check)
+        {
+            // İl 0: altta 10 geniş ve 4 yüksek, üstte 2 geniş kule. İl 1: sağına bitişik kare. İl 2: denizin ötesinde ada.
+            MapData map = Shapes(
+                new float[] { 0, 0, 10, 0, 10, 4, 2, 4, 2, 20, 0, 20 },
+                new float[] { 10, 0, 14, 0, 14, 4, 10, 4 },
+                new float[] { 20, 0, 30, 0, 30, 4, 20, 4 });
+            var finder = new LabelSpanFinder(map);
+            const float ratio = 0.2f;
+
+            LabelSpan one = finder.Find(new[] { 0 }, ratio);
+            check("ad yeri: en geniş yatay aralığın ortası", Near(one.X, 5f) && Near(one.Width, 10f) && one.Y > 0f && one.Y < 4f);
+            LabelSpan joined = finder.Find(new[] { 0, 1 }, ratio);
+            check("ad yeri: bitişik iller tek aralıktır", Near(joined.X, 7f) && Near(joined.Width, 14f));
+            LabelSpan split = finder.Find(new[] { 0, 1, 2 }, ratio);
+            check("ad yeri: karada kalan ad denizi geçmez", Near(split.X, 7f) && Near(split.Width, 14f));
+            LabelSpan tall = finder.Find(new[] { 0 }, 5f);
+            check("ad yeri: yüksek yazı dar ama yüksek yere geçer", tall.X < 2f && tall.Height > 15f);
+        }
+
+        // Tüm iller, ülkeler ve oyunun kullandığı oranlar.
+        private static void LabelsStayInside(Action<string, bool> check, MapData map)
+        {
+            var finder = new LabelSpanFinder(map);
+            var outside = new List<string>();
+            var byCountry = new List<int>[map.Countries.Length];
+            for (int province = 0; province < map.ProvinceCount; province++)
+            {
+                int country = map.ProvinceCountry[province];
+                if (country == MapData.NoCountry)
+                {
+                    continue;
+                }
+
+                byCountry[country] = byCountry[country] ?? new List<int>();
+                byCountry[country].Add(province);
+                LabelSpan span = finder.Find(new[] { province }, 0.5f);
+                if (span.Width <= 0f || MapHitTest.FindProvince(map, span.X, span.Y) != province)
+                {
+                    outside.Add(map.ProvinceNames[province]);
+                }
+            }
+
+            check("ad yeri: her şehrin adı kendi sınırında " + string.Join(", ", outside), outside.Count == 0);
+
+            bool isInside = true;
+            bool isReadable = true;
+            for (int country = 0; country < byCountry.Length; country++)
+            {
+                LabelSpan span = finder.FindTilted(byCountry[country], 0.25f, 40f, 1.1f);
+                isReadable &= Math.Abs(span.Angle) <= 40f && (span.Angle != 0f || map.Countries[country] != "IQ") && (span.Angle == 0f || map.Countries[country] != "TR");
+                int found = MapHitTest.FindProvince(map, span.X, span.Y);
+                isInside &= found == MapHitTest.NotFound || map.ProvinceCountry[found] == country;
+            }
+
+            check("ad yeri: hiçbir ülkenin adı başka ülkede durmaz", isInside);
+            check("ad yeri: Irak eğik, Türkiye yatay, hiçbiri 40 dereceyi geçmez", isReadable);
+        }
+
+        // İki ada ve aralarındaki boşluk; ortadaki kare başka ülkenin adası veya karasıdır.
+        private static void CountryNameCrossesOnlyItsOwnSea(Action<string, bool> check)
+        {
+            MapData map = Shapes(
+                new float[] { 0, 0, 10, 0, 10, 4, 0, 4 },
+                new float[] { 20, 0, 30, 0, 30, 4, 20, 4 },
+                new float[] { 14, 0, 16, 0, 16, 4, 14, 4 });
+            var ours = new[] { 0, 1 };
+            LabelSpan sea = Tilted(map, ours, 0, 1);
+            check("ülke adı: iki ada arasındaki denizi geçer", Near(sea.X, 15f) && Near(sea.Width, 30f));
+            check("ülke adı: araya giren yabancı ada böler", Near(Tilted(map, ours, 0, 1, 2).Width, 10f));
+
+            // Boşluğun tamamı yabancı kara: aradaki uçlar kıyı değildir, yalnızca dış kenarlar kıyıdır.
+            map.CoastLines = new[] { 3, 0, 5, 6 };
+            check("ülke adı: aradaki yabancı kara böler", Near(new LabelSpanFinder(map).FindTilted(ours, 0.1f, 40f, 1.1f).Width, 10f));
+        }
+
+        // Yazılan şekillerin bütün kenarları kıyıdır.
+        private static LabelSpan Tilted(MapData map, int[] provinces, params int[] coastRings)
+        {
+            var coast = new List<int>();
+            foreach (int ring in coastRings)
+            {
+                int start = map.RingStart[ring];
+                int end = map.RingStart[ring + 1];
+                for (int i = start; i < end; i++)
+                {
+                    coast.Add(i);
+                    coast.Add(i + 1 < end ? i + 1 : start);
+                }
+            }
+
+            map.CoastLines = coast.ToArray();
+            return new LabelSpanFinder(map).FindTilted(provinces, 0.1f, 40f, 1.1f);
+        }
+
+        private static void CountryNameTiltsOnlyWhenItPays(Action<string, bool> check)
+        {
+            // Sağa doğru 30 derece alçalan şerit, dik şerit ve basık dikdörtgen.
+            MapData map = Shapes(Strip(-30), Strip(80), new float[] { 0, 0, 20, 0, 20, 4, 0, 4 });
+            var finder = new LabelSpanFinder(map);
+            LabelSpan down = finder.FindTilted(new[] { 0 }, 0.15f, 40f, 1.1f);
+            check("eğik ad: şeridin yönüne uyar", Near(down.Angle, -30f) && down.Width > 19f && Math.Abs(down.X) < 0.5f && Math.Abs(down.Y) < 0.5f);
+            check("eğik ad: sınır açıyı geçmez", Math.Abs(finder.FindTilted(new[] { 1 }, 0.15f, 40f, 1.1f).Angle) <= 40f);
+            check("eğik ad: kazanç yoksa yatay kalır", finder.FindTilted(new[] { 2 }, 0.15f, 40f, 1.1f).Angle == 0f);
+        }
+
+        // Ortası 0,0 olan 20'ye 4'lük şerit.
+        private static float[] Strip(double angle)
+        {
+            double cos = Math.Cos(angle * Math.PI / 180);
+            double sin = Math.Sin(angle * Math.PI / 180);
+            double[] corners = { -10, -2, 10, -2, 10, 2, -10, 2 };
+            var ring = new float[corners.Length];
+            for (int i = 0; i < corners.Length; i += 2)
+            {
+                ring[i] = (float)(corners[i] * cos - corners[i + 1] * sin);
+                ring[i + 1] = (float)(corners[i] * sin + corners[i + 1] * cos);
+            }
+
+            return ring;
+        }
+
+        private static bool Near(float value, float expected)
+        {
+            return Math.Abs(value - expected) < 0.01f;
+        }
+
+        // Her il tek halkadır; köşeler x, y sırasıyla yazılır.
+        private static MapData Shapes(params float[][] rings)
+        {
+            var x = new List<float>();
+            var y = new List<float>();
+            var ringStart = new List<int> { 0 };
+            var provinceRingStart = new List<int> { 0 };
+            var map = new MapData { ProvinceCount = rings.Length, MinX = new float[rings.Length], MaxX = new float[rings.Length], MinY = new float[rings.Length], MaxY = new float[rings.Length] };
+            for (int province = 0; province < rings.Length; province++)
+            {
+                int first = x.Count;
+                for (int i = 0; i < rings[province].Length; i += 2)
+                {
+                    x.Add(rings[province][i]);
+                    y.Add(rings[province][i + 1]);
+                }
+
+                List<float> ownX = x.GetRange(first, x.Count - first);
+                List<float> ownY = y.GetRange(first, y.Count - first);
+                ownX.Sort();
+                ownY.Sort();
+                map.MinX[province] = ownX[0];
+                map.MaxX[province] = ownX[ownX.Count - 1];
+                map.MinY[province] = ownY[0];
+                map.MaxY[province] = ownY[ownY.Count - 1];
+                ringStart.Add(x.Count);
+                provinceRingStart.Add(province + 1);
+            }
+
+            map.VertexX = x.ToArray();
+            map.VertexY = y.ToArray();
+            map.CoastLines = new int[0];
+            map.RingStart = ringStart.ToArray();
+            map.ProvinceRingStart = provinceRingStart.ToArray();
+            return map;
         }
 
         private static void LandBeyondAnEdgeIsNotSea(Action<string, bool> check)
@@ -180,6 +347,7 @@ namespace GeoWar.Tests
             check("harita: Karadeniz boş", MapHitTest.FindProvince(map, 35f * LonScale, 43f * LatScale) == MapHitTest.NotFound);
             check("harita: arka plan seçilmez", MapHitTest.FindProvince(map, 10f * LonScale, 50f * LatScale) == MapHitTest.NotFound);
             CapitalsBelongToTheirCountries(check, map);
+            LabelsStayInside(check, map);
             StartingWarsNameRealCountries(check, map);
             NewCountriesArePlacedRight(check, map);
             CountryBordersComeFromTheMap(check, map);

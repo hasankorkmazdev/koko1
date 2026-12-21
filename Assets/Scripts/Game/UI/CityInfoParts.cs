@@ -82,9 +82,8 @@ namespace GeoWar.Game
             CountryReport.CollectDeposits(definition, _session.World, city, _depositBuildings);
             foreach (int building in _depositBuildings)
             {
-                ResourceViewData resource = _session.ResourceViews[CountryReport.DepositResource(definition, building)];
                 VisualElement chip = UiBuilder.Passive(_deposits, "gw-chip");
-                VisualElement icon = _session.Icons.CreateResourceIcon(resource, DepositIconStroke);
+                VisualElement icon = _session.CreateDepositIcon(building, DepositIconStroke);
                 icon.AddToClassList("gw-chip-icon");
                 chip.Add(icon);
                 string name = _session.BuildingViews[building].Deposit;

@@ -14,6 +14,10 @@ namespace GeoWar.Game
         public const float MinZoom = 0.5f;
         public const float MaxZoom = 5f;
         public const float StartZoom = 0.5f;
+
+        // Şehir adının bir harfinin yaklaşık genişliği ve yazının yüksekliği, tasarım biriminde.
+        public const float CityCharWidth = 5.1f;
+        public const float CityTextHeight = 13f;
         public const float CountryCenterLon = 34.8f;
         public const float CountryCenterLat = 39f;
 

@@ -111,9 +111,11 @@ namespace GeoWar.Game
             }
         }
 
-        public void Open(int country)
+        // hasCity, altta dönülecek bir şehir paneli olduğunu söyler.
+        public void Open(int country, bool hasCity)
         {
             _country = country;
+            SetBack(hasCity);
             Show();
             _scroll.scrollOffset = Vector2.zero;
 

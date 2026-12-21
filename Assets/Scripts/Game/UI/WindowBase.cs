@@ -28,7 +28,8 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly VisualElement _scrim;
         private readonly Action _exit;
-        private readonly bool _hasBack;
+        private readonly VisualElement _back;
+        private bool _hasBack;
 
         protected readonly MetalPanel Root;
         protected readonly Label Title;
@@ -80,7 +81,8 @@ namespace GeoWar.Game
 
             if (hasBack)
             {
-                UiBuilder.HeaderButton(header, session, "back", "gw-back-icon", GoBack).AddToClassList("gw-window-back");
+                _back = UiBuilder.HeaderButton(header, session, "back", "gw-back-icon", GoBack);
+                _back.AddToClassList("gw-window-back");
             }
 
             Lead = UiBuilder.Passive(header, "gw-window-lead");
@@ -101,6 +103,13 @@ namespace GeoWar.Game
             IsOpen = false;
             OnClosing();
             SetVisible(false);
+        }
+
+        // Geri oku olan pencere, dönülecek pencere yokken de açılabilir; o zaman ok gizlenir.
+        protected void SetBack(bool hasBack)
+        {
+            _hasBack = hasBack;
+            _back.style.display = hasBack ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // Telefonun geri hareketi ve başlıktaki ok. Önceki pencere yoksa kapatma düğmesiyle aynı işi yapar.
