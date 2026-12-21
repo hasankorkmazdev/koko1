@@ -316,6 +316,10 @@ namespace GeoWar.Tests
                 DailyDamagePermille = 100,
                 DefeatLossPermille = 150,
                 RetreatLossPermille = 200,
+                EquipmentWearPermille = 100,
+                DefeatCapturePermille = 50,
+                RetreatCapturePermille = 100,
+                CarriedAmmoDays = 10,
                 RestPermillePerDay = 100,
                 PopulationLossPerMillionPerDay = 2000,
                 Bonuses = new List<BattleBonusData>

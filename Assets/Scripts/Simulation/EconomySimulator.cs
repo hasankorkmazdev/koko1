@@ -25,6 +25,7 @@ namespace GeoWar.Simulation
         // Askeri veri verilmezse AI silahı ve mühimmatı da öbür ürünler gibi satar.
         public static void FinishDay(EconomyDefinition definition, WorldState world, MilitaryDefinition military = null)
         {
+            Tributes.AdvanceDay(world);
             Shipments.DeliverArrivals(definition, world);
             SettleMarket(definition, world, military);
             SurveyCommands.AdvanceDay(world);
@@ -488,6 +489,7 @@ namespace GeoWar.Simulation
                 income += TaxCommands.DailyIncomeMilli(balance, people, taxPercent);
             }
 
+            world.CountryTaxIncomeMilli[country] = income;
             world.Money[country] += income;
         }
 

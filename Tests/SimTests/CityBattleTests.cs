@@ -43,6 +43,7 @@ namespace GeoWar.Tests
             EqualForcesFavorTheDefender();
             StrongerAttackerTakesTheCity();
             SurroundedUnitDissolves();
+            TakingMostOfThePeopleFellsTheCountry();
             RetreatCostsMoreButKeepsEndurance();
             BonusesAddToTheDefense();
             GarrisonFightsAndRecovers();
@@ -52,7 +53,12 @@ namespace GeoWar.Tests
             LostSoldiersDoNotEatOrFight();
             EnemyUnitsAreSeenNextToTheBorder();
             LeadIsTheOnlyThingTold();
+            BeatenUnitsLeaveLoot();
+            SmallCountsLeaveLootToo();
+            RetreatLeavesMoreLoot();
+            AmmunitionIsTakenFromTheStock();
             CityTakesItsShareOfTheStock();
+            DefeatedUnitsAreCounted();
             RebellionCanEndTheBattle();
             RebelCityCanBeTaken();
             BattleEntersChecksum();
@@ -199,6 +205,24 @@ namespace GeoWar.Tests
             _check("şehir savaşı: gidecek şehri kalmayan birlik dağılır", world.CityOwner[Target] == Player && world.CountryUnits[Enemy].Count == 0);
         }
 
+        private static void TakingMostOfThePeopleFellsTheCountry()
+        {
+            WorldState world = NewWorld();
+            foreach (int city in new[] { Target, Near, Far })
+            {
+                world.HomeCities[Enemy * world.CityCount + city] = true;
+            }
+
+            world.Population[Target] = 18 * CityPeople;
+            world.CountryPopulation[Enemy] = 20 * CityPeople;
+            Add(world, Enemy, Target, 1);
+            Add(world, Enemy, Far, 1);
+            List<MilitaryUnit> attackers = Add(world, Player, Front, 3);
+            FightToTheEnd(world, attackers);
+            _check("şehir savaşı: halkın %85'ini alan ülkenin tamamını alır", CountryReport.CityCount(world, Player) == 5 && world.CountryUnits[Enemy].Count == 0);
+            _check("şehir savaşı: düşen ülkeyle savaş biter", !WarCommands.IsAtWar(world, Player) && world.FallNews.Single().Cities == 2 && attackers.All(unit => unit.City == Target));
+        }
+
         private static void RetreatCostsMoreButKeepsEndurance()
         {
             WorldState world = NewWorld();
@@ -283,8 +307,8 @@ namespace GeoWar.Tests
             CityBattles.TryRetreat(_military, world, Player, Target);
             EconomySimulator.AdvanceCountry(_economy, world, Player, _military);
             _check("savaş sarfı: mühimmatsız ülke ilk gün de vuramaz", CityBattles.AttackScore(_military, world, Begin(world, 1)) == 0);
-            world.Stock[ammo] = 1000 * Unit;
             CityBattles.TryRetreat(_military, world, Player, Target);
+            world.Stock[ammo] = 1000 * Unit;
             EconomySimulator.AdvanceCountry(_economy, world, Player, _military);
             _check("savaş sarfı: stoğu olan ülke ilk gün tam vurur, barışta harcamaz", CityBattles.AttackScore(_military, world, Begin(world, 1)) == Soldiers * 20 && world.Stock[ammo] == 1000 * Unit);
 
@@ -384,12 +408,127 @@ namespace GeoWar.Tests
                 world.FacilityOutputSpeedPermille[city] = city == Target ? 1000 : 3000;
             }
 
-            int enemyStock = Enemy * world.ResourceCount + _economy.Food;
-            world.Stock[enemyStock] = 400 * Unit;
-            _check("şehir payı: üretime göredir", ProductionReport.CitySharePermille(_economy, world, Enemy, Target) == 250 && ProductionReport.CitySharePermille(_economy, world, Enemy, Far) == 0);
+            int product = _economy.OutputResource[_economy.OutputStart[recipe]];
+            int other = product == _economy.Food ? _economy.Fuel : _economy.Food;
+            SetStock(world, Enemy, product, 400);
+            SetStock(world, Enemy, other, 400);
+            _check("şehir payı: ürettiği kaynağın üretimine göredir", ProductionReport.SharesPerMillion(_economy, world, Enemy, new[] { Target })[product] == 250000
+                && ProductionReport.SharesPerMillion(_economy, world, Enemy, new[] { Target, Near })[product] == 1000000
+                && ProductionReport.SharesPerMillion(_economy, world, Enemy, new[] { Far })[product] == 0);
+
             FightToTheEnd(world, Add(world, Player, Front, 1));
-            _check("şehir payı: stoktan şehirle gider", world.CityOwner[Target] == Player && world.Stock[enemyStock] == 300 * Unit
-                && world.Stock[Player * world.ResourceCount + _economy.Food] == 100 * Unit);
+            _check("şehir payı: stoktan düşer, %75'i alana geçer", world.CityOwner[Target] == Player && Stock(world, Enemy, product) == 300 * Unit && Stock(world, Player, product) == 75 * Unit);
+            _check("şehir payı: üretmediği kaynağa dokunulmaz", Stock(world, Enemy, other) == 400 * Unit && Stock(world, Player, other) == 0);
+            _check("şehir payı: habere yazılır", world.BattleNews.Single().LootMilli[product] == 75 * Unit);
+        }
+
+        private static void BeatenUnitsLeaveLoot()
+        {
+            WorldState world = NewWorld();
+            int rifles = _military.EquipmentResources[Rifle];
+            MilitaryUnit defender = Add(world, Enemy, Target, 1)[0];
+            FightToTheEnd(world, Add(world, Player, Front, 1));
+            _check("ganimet: yenilenin %5'i yenene geçer", Stock(world, Enemy, rifles) == Soldiers * 5 / 100 * Unit && Stock(world, Player, rifles) == 0);
+
+            long expected = Soldiers - Soldiers * 10L * (FullEndurance - defender.EndurancePerMillion) / 100 / FullEndurance;
+            _check("ganimet: kazananın ekipmanı yıprandığı kadar, en çok %10 gider", defender.Equipment[Rifle] < Soldiers && Math.Abs(defender.Equipment[Rifle] - expected) <= 1);
+            _check("ganimet: kaybedenin haberinde ganimet yoktur", world.BattleNews.Single().LootMilli == null);
+
+            world = NewWorld();
+            AddGarrison(world);
+            FightToTheEnd(world, Add(world, Player, Front, 3));
+            _check("ganimet: garnizon ganimet vermez", world.CityOwner[Target] == Player && Stock(world, Player, rifles) == 0);
+        }
+
+        // Dörder tankı olan on tugay tek tek hesaplansa hiçbir şey kaybetmezdi.
+        private static void SmallCountsLeaveLootToo()
+        {
+            const int tank = 2;
+            WorldState world = NewWorld();
+            world.CountryTemplates[Player][0].Counts = new[] { Soldiers, 4 };
+            List<MilitaryUnit> units = Add(world, Player, Front, 10);
+            Start(world, units, Target);
+            CityBattles.TryRetreat(_military, world, Player, Target);
+            _check("ganimet: az sayıdaki araç tarafın toplamından hesaplanır", units.Sum(unit => unit.Equipment[tank]) == 32
+                && Stock(world, Enemy, _military.EquipmentResources[tank]) == 4 * Unit);
+        }
+
+        private static void RetreatLeavesMoreLoot()
+        {
+            WorldState world = NewWorld();
+            Add(world, Enemy, Target, 1);
+            MilitaryUnit attacker = Add(world, Player, Front, 1)[0];
+            Start(world, new List<MilitaryUnit> { attacker }, Target);
+            Days(world, 4);
+            CityBattles.TryRetreat(_military, world, Player, Target);
+            _check("ganimet: geri çekilenin %10'u yok olur, %10'u karşı tarafa geçer", attacker.Equipment[Rifle] == Soldiers * 80 / 100
+                && Stock(world, Enemy, _military.EquipmentResources[Rifle]) == Soldiers * 10 / 100 * Unit);
+        }
+
+        private static void AmmunitionIsTakenFromTheStock()
+        {
+            int ammo = _economy.Ammunition;
+            long carried = 10L * Soldiers * 5 * _economy.ResourceScale[ammo];
+            WorldState world = NewWorld();
+            Start(world, Add(world, Player, Front, 1), Target);
+            world.Stock[Player * world.ResourceCount + ammo] = 2 * carried;
+            CityBattles.TryRetreat(_military, world, Player, Target);
+            _check("ganimet: geri çekilen 10 günlük mühimmatının %20'sini kaybeder, yarısı karşıya geçer",
+                Stock(world, Player, ammo) == 2 * carried - carried / 5 && Stock(world, Enemy, ammo) == carried / 10);
+
+            world = NewWorld();
+            Add(world, Enemy, Target, 1);
+            List<MilitaryUnit> units = Add(world, Player, Front, 1);
+            world.Stock[Player * world.ResourceCount + ammo] = 2 * carried;
+            FightToTheEnd(world, units);
+            _check("ganimet: yenilen mühimmatının %15'ini kaybeder, üçte biri yenene geçer",
+                Stock(world, Player, ammo) == 2 * carried - carried * 15 / 100 && Stock(world, Enemy, ammo) == carried / 20);
+
+            world = NewWorld();
+            Start(world, Add(world, Player, Front, 1), Target);
+            world.Stock[Player * world.ResourceCount + ammo] = carried / 10;
+            CityBattles.TryRetreat(_military, world, Player, Target);
+            _check("ganimet: stokta ne varsa o kadar gider", Stock(world, Player, ammo) == 0 && Stock(world, Enemy, ammo) == carried / 20);
+        }
+
+        private static void DefeatedUnitsAreCounted()
+        {
+            WorldState world = NewWorld();
+            Add(world, Enemy, Target, 1);
+            FightToTheEnd(world, Add(world, Player, Front, 1));
+            _check("savaş puanı: püskürtülen birlik sayılır", Defeated(world, Enemy, Player) == 1 && Defeated(world, Player, Enemy) == 0);
+
+            world = NewWorld();
+            Add(world, Enemy, Target, 2);
+            FightToTheEnd(world, Add(world, Player, Front, 6));
+            _check("savaş puanı: alınan şehrin savunanları sayılır", world.CityOwner[Target] == Player && Defeated(world, Player, Enemy) == 2 && Defeated(world, Enemy, Player) == 0);
+
+            world = NewWorld();
+            Start(world, Add(world, Player, Front, 3), Target);
+            CityBattles.TryRetreat(_military, world, Player, Target);
+            _check("savaş puanı: geri çekilen birlik yenilmiş sayılır", Defeated(world, Enemy, Player) == 3);
+
+            world = NewWorld();
+            Add(world, Enemy, Target, 1);
+            Begin(world, 1);
+            CityBattles.StopBetween(world, Player, Enemy);
+            _check("savaş puanı: barışla biten savaşta kimse yenilmez", world.Battles.Count == 0 && Defeated(world, Player, Enemy) == 0 && Defeated(world, Enemy, Player) == 0
+                && world.CountryUnits[Player].Concat(world.CountryUnits[Enemy]).All(unit => unit.Battle == null && unit.People == Soldiers));
+        }
+
+        private static int Defeated(WorldState world, int winner, int loser)
+        {
+            return world.WarUnitsDefeated[winner * world.CountryCount + loser];
+        }
+
+        private static long Stock(WorldState world, int country, int resource)
+        {
+            return world.Stock[country * world.ResourceCount + resource];
+        }
+
+        private static void SetStock(WorldState world, int country, int resource, long units)
+        {
+            world.Stock[country * world.ResourceCount + resource] = units * Unit;
         }
 
         private static void RebellionCanEndTheBattle()
@@ -478,6 +617,8 @@ namespace GeoWar.Tests
             BattleData battle = data.Battle;
             _check("savaş verisi: sayılar yazılı", battle.DailyDamagePermille > 0 && battle.RestPermillePerDay > 0 && battle.PopulationLossPerMillionPerDay > 0);
             _check("savaş verisi: geri çekilmek yenilmekten pahalıdır", battle.DefeatLossPermille > 0 && battle.RetreatLossPermille > battle.DefeatLossPermille);
+            _check("savaş verisi: ekipmanın %10'u yok olur, yenilenin %5'i, çekilenin %10'u karşıya geçer", battle.EquipmentWearPermille == 100
+                && battle.DefeatCapturePermille == 50 && battle.RetreatCapturePermille == 100 && battle.CarriedAmmoDays == 10 && _economy.Balance.CityLootPermille == 750);
             _check("savaş verisi: savunma ve çekirdek toprak bonusu var", data.BonusKinds.SequenceEqual(new[] { BattleBonus.Defender, BattleBonus.Core })
                 && battle.Bonuses.All(bonus => bonus.DefensePermille == 25 && bonus.AttackPermille == 0));
         }
@@ -575,6 +716,7 @@ namespace GeoWar.Tests
             for (int city = 0; city < world.CityCount; city++)
             {
                 world.CityOwner[city] = city <= Front ? Player : Enemy;
+                world.CityLegalOwner[city] = world.CityOwner[city];
                 world.Population[city] = CityPeople;
                 world.Satisfaction[city] = EconomyDefinition.Permille;
                 world.CountryPopulation[world.CityOwner[city]] += CityPeople;

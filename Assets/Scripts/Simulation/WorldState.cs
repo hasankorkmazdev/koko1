@@ -86,6 +86,22 @@ namespace GeoWar.Simulation
         public readonly bool[] CountryLandNeighbor;
         public readonly bool[] CountryAtWar;
 
+        // Süren savaşın başladığı gün: [a * ülke sayısı + b]. Barıştaki çiftte anlamı yoktur.
+        public readonly int[] WarStartDay;
+
+        // Savaş puanının girdileri: [a * ülke sayısı + b]. a'nın bu savaşta yendiği b birlikleri ve a'nın savaş başındaki başkenti.
+        public readonly int[] WarUnitsDefeated;
+        public readonly int[] WarCapital;
+
+        // Barış yapan çift bu güne kadar yeniden savaş ilan edemez: [a * ülke sayısı + b].
+        public readonly int[] TruceEndDay;
+
+        // Ödenmekte olan haraçlar, başlama sırasıyla.
+        public readonly List<Tribute> Tributes = new List<Tribute>();
+
+        // Ülkenin son hesaplanan günkü vergi geliri; haraç bundan ödenir.
+        public readonly long[] CountryTaxIncomeMilli;
+
         // Alıcı ile satıcı arasında kullanılan ulaşım türü: [alıcı * ülke sayısı + satıcı]. Yol yoksa NoRoute.
         public readonly int[] CountryRoute;
 
@@ -121,6 +137,9 @@ namespace GeoWar.Simulation
         public readonly int[] CountryCitiesLost;
         public readonly int[] CountryLastLostCity;
 
+        // O gün ülkeden en son şehir alan ülke; alan yoksa NoCountry. Ülke düştü mü diye bakılınca silinir.
+        public readonly int[] CountryLostTo;
+
         // Ülkenin birlik şemaları; garnizon şeması da buradadır. Günlük hesapta okunmaz.
         public readonly List<UnitTemplate>[] CountryTemplates;
 
@@ -139,14 +158,23 @@ namespace GeoWar.Simulation
         // Oyuncunun biten savaşları; arayüz okuyunca silinir, hesaba girmez.
         public readonly List<BattleNews> BattleNews = new List<BattleNews>();
 
+        // Düşen ülkeler, düşme sırasıyla; arayüz okuyunca silinir, hesaba girmez.
+        public readonly List<CountryFall> FallNews = new List<CountryFall>();
+
         // Şehirler
         public readonly long[] Population;
         public readonly int[] Satisfaction;
         public readonly int[] CitySlotStart;
         public readonly int[] CityOwner;
 
+        // Şehrin savaştan önceki sahibi: savaşla alınan şehir barışa kadar eski sahibinin sayılır. Barışta bugünkü sahibiyle aynıdır.
+        public readonly int[] CityLegalOwner;
+
         // Ülkelerin çekirdek toprakları: [ülke * şehir sayısı + şehir]. Şehrin bugünkü sahibine bağlı değildir.
         public readonly bool[] CoreCities;
+
+        // Ülkenin oyuna başladığı, isyancı devletin isyanla aldığı şehirler: [ülke * şehir sayısı + şehir]. Ülkenin düşmesi bunlara göre ölçülür.
+        public readonly bool[] HomeCities;
 
         // Garnizonun savaştan kalan kısmı, milyonda.
         public readonly int[] CityGarrisonPerMillion;
@@ -247,13 +275,16 @@ namespace GeoWar.Simulation
             CountryRebellionsStarted = new int[countryCount];
             CountryCitiesLost = new int[countryCount];
             CountryLastLostCity = new int[countryCount];
+            CountryLostTo = new int[countryCount];
             CountryTemplates = new List<UnitTemplate>[countryCount];
             CountryUnits = new List<MilitaryUnit>[countryCount];
             CountryMarches = new List<UnitMarch>[countryCount];
             CountrySupply = new ArmySupply[countryCount];
             CoreCities = new bool[countryCount * cityCount];
+            HomeCities = new bool[countryCount * cityCount];
             CityGarrisonPerMillion = new int[cityCount];
             CityOwner = new int[cityCount];
+            CityLegalOwner = new int[cityCount];
             CityTaxPercent = new int[cityCount];
             CityNextTaxPercent = new int[cityCount];
             CityNeighborStart = new int[cityCount + 1];
@@ -288,6 +319,11 @@ namespace GeoWar.Simulation
             NearestCountries = new int[countryCount * countryCount];
             CountryLandNeighbor = new bool[countryCount * countryCount];
             CountryAtWar = new bool[countryCount * countryCount];
+            WarStartDay = new int[countryCount * countryCount];
+            WarUnitsDefeated = new int[countryCount * countryCount];
+            WarCapital = new int[countryCount * countryCount];
+            TruceEndDay = new int[countryCount * countryCount];
+            CountryTaxIncomeMilli = new long[countryCount];
             CountryRoute = new int[countryCount * countryCount];
             RouteSeen = new bool[countryCount];
             RouteQueue = new int[countryCount];
@@ -345,6 +381,7 @@ namespace GeoWar.Simulation
                 RebelStateOf[country] = NoCountry;
                 CountryCapital[country] = NoCity;
                 CountryLastLostCity[country] = NoCity;
+                CountryLostTo[country] = NoCountry;
                 CountryTemplates[country] = new List<UnitTemplate>();
                 CountryUnits[country] = new List<MilitaryUnit>();
                 CountryMarches[country] = new List<UnitMarch>();
@@ -407,6 +444,12 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CityStopDays);
             hash = Mix(hash, CitySurveyDays);
             hash = Mix(hash, CountryAtWar);
+            hash = Mix(hash, WarStartDay);
+            hash = Mix(hash, WarUnitsDefeated);
+            hash = Mix(hash, WarCapital);
+            hash = Mix(hash, TruceEndDay);
+            hash = Mix(hash, CityLegalOwner);
+            hash = Mix(hash, HomeCities);
             hash = Mix(hash, CityGarrisonPerMillion);
             hash = Mix(hash, FacilityPaused);
 
@@ -440,6 +483,14 @@ namespace GeoWar.Simulation
                     hash = (hash ^ (ulong)unit.EndurancePerMillion) * FnvPrime;
                     hash = Mix(hash, unit.Equipment);
                 }
+            }
+
+            foreach (Tribute tribute in Tributes)
+            {
+                hash = (hash ^ (ulong)tribute.Payer) * FnvPrime;
+                hash = (hash ^ (ulong)tribute.Receiver) * FnvPrime;
+                hash = (hash ^ (ulong)tribute.Permille) * FnvPrime;
+                hash = (hash ^ (ulong)tribute.DaysLeft) * FnvPrime;
             }
 
             foreach (CityBattle battle in Battles)

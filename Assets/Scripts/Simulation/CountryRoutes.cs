@@ -37,10 +37,21 @@ namespace GeoWar.Simulation
             world.RoutesDirty = true;
         }
 
+        // Yeni savaşta puan sıfırdan başlar, aradaki haraç kesilir. Süren savaş yeniden yazılırsa başladığı gün ve puanı değişmez.
         public static void SetWar(WorldState world, int a, int b, bool atWar)
         {
-            world.CountryAtWar[a * world.CountryCount + b] = atWar;
-            world.CountryAtWar[b * world.CountryCount + a] = atWar;
+            int pair = a * world.CountryCount + b;
+            int reverse = b * world.CountryCount + a;
+            if (atWar && !world.CountryAtWar[pair])
+            {
+                world.WarStartDay[pair] = world.Day;
+                world.WarStartDay[reverse] = world.Day;
+                WarScore.Reset(world, a, b);
+                Tributes.CancelBetween(world, a, b);
+            }
+
+            world.CountryAtWar[pair] = atWar;
+            world.CountryAtWar[reverse] = atWar;
             world.RoutesDirty = true;
         }
 

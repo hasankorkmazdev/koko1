@@ -30,11 +30,21 @@ namespace GeoWar.Simulation
         // Bir taraf her gün karşı tarafın skorunun bu kadarı dayanıklılık kaybeder.
         public int DailyDamagePermille;
 
-        // Dayanıklılığı biten birliğin asker ve ekipman kaybı; yarısı gittiyse kaybı da yarısıdır.
+        // Dayanıklılığı biten birliğin asker kaybı; yarısı gittiyse kaybı da yarısıdır.
         public int DefeatLossPermille;
 
-        // Geri çekilen birliğin savaş boyunca toplam kaybı.
+        // Geri çekilen birliğin savaş boyunca toplam asker kaybı.
         public int RetreatLossPermille;
+
+        // Yok olan ekipman ve mühimmat: dayanıklılığı biten ve geri çekilen birlikte bu kadar, yarısı gidende yarısı.
+        public int EquipmentWearPermille;
+
+        // Yenilenin ve geri çekilenin karşı tarafa bıraktığı ekipman ve mühimmat.
+        public int DefeatCapturePermille;
+        public int RetreatCapturePermille;
+
+        // Birlik bu kadar günlük savaş mühimmatı taşıyor sayılır; mühimmat ülkenin stoğundadır.
+        public int CarriedAmmoDays;
 
         // Kendi şehrinde duran birliğin her gün geri kazandığı dayanıklılık ve asker; garnizon da bu hızla dolar.
         public int RestPermillePerDay;

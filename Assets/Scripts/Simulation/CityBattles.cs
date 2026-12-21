@@ -81,9 +81,7 @@ namespace GeoWar.Simulation
                 CityBattle battle = world.Battles[i];
                 if (!IsStillOn(world, battle))
                 {
-                    world.Battles.RemoveAt(i);
-                    Release(battle.Defenders);
-                    SendAttackersBack(world, battle);
+                    Stop(world, battle);
                     continue;
                 }
 
@@ -92,10 +90,37 @@ namespace GeoWar.Simulation
 
             if (ownersChanged)
             {
+                CountryFalls.Apply(definition, world);
                 CityOwnership.Refresh(world);
             }
 
             CityGarrisons.AdvanceDay(military, world);
+        }
+
+        // Ülkenin saldırdığı ve savunduğu bütün savaşlar kayıpsız biter.
+        public static void StopAllOf(WorldState world, int country)
+        {
+            for (int i = world.Battles.Count - 1; i >= 0; i--)
+            {
+                CityBattle battle = world.Battles[i];
+                if (battle.Attacker == country || battle.Defender == country)
+                {
+                    Stop(world, battle);
+                }
+            }
+        }
+
+        // Barış yapan iki ülkenin birbirine karşı savaşları kayıpsız biter.
+        public static void StopBetween(WorldState world, int a, int b)
+        {
+            for (int i = world.Battles.Count - 1; i >= 0; i--)
+            {
+                CityBattle battle = world.Battles[i];
+                if ((battle.Attacker == a && battle.Defender == b) || (battle.Attacker == b && battle.Defender == a))
+                {
+                    Stop(world, battle);
+                }
+            }
         }
 
         // Gidecek şehri olmayan birlik geri çekilemez.
@@ -116,11 +141,13 @@ namespace GeoWar.Simulation
 
             CityBattle battle = At(world, city);
             List<BattleUnit> side = SideOf(battle, country);
-            foreach (BattleUnit entry in side)
+            if (country == battle.Attacker)
             {
-                SetLoss(entry, (long)military.Battle.RetreatLossPermille * Full / Permille);
+                BattleLosses.Win(military, world, battle, battle.Defenders);
             }
 
+            BattleLosses.Retreat(military, world, battle, side);
+            WarScore.CountDefeated(world, country == battle.Attacker ? battle.Defender : battle.Attacker, country, side.Count);
             AddNews(world, battle, country, BattleOutcome.Retreated);
             foreach (BattleUnit entry in side)
             {
@@ -188,13 +215,18 @@ namespace GeoWar.Simulation
 
             battle.Days++;
             LosePeople(military, world, battle.City);
-            Hit(military, battle.Attackers, toAttacker, attackerLeft);
-            Hit(military, battle.Defenders, toDefender, defenderLeft);
+            Hit(battle.Attackers, toAttacker, attackerLeft);
+            Hit(battle.Defenders, toDefender, defenderLeft);
+            BattleLosses.Wear(military, battle.Attackers);
+            BattleLosses.Wear(military, battle.Defenders);
             world.CityGarrisonPerMillion[battle.City] = After(world.CityGarrisonPerMillion[battle.City], toDefender, defenderLeft);
 
             if (toAttacker >= attackerLeft)
             {
                 world.Battles.Remove(battle);
+                BattleLosses.Win(military, world, battle, battle.Defenders);
+                BattleLosses.Defeat(military, world, battle, battle.Attackers);
+                WarScore.CountDefeated(world, battle.Defender, battle.Attacker, battle.Attackers.Count);
                 AddNews(world, battle, battle.Attacker, BattleOutcome.AttackFailed);
                 AddNews(world, battle, battle.Defender, BattleOutcome.CityHeld);
                 Release(battle.Defenders);
@@ -205,26 +237,24 @@ namespace GeoWar.Simulation
             if (toDefender >= defenderLeft)
             {
                 world.Battles.Remove(battle);
+                BattleLosses.Win(military, world, battle, battle.Attackers);
+                BattleLosses.Defeat(military, world, battle, battle.Defenders);
+                WarScore.CountDefeated(world, battle.Attacker, battle.Defender, battle.Defenders.Count);
+                TakeCity(definition, world, battle);
                 AddNews(world, battle, battle.Attacker, BattleOutcome.CityTaken);
                 AddNews(world, battle, battle.Defender, BattleOutcome.CityLost);
-                TakeCity(definition, world, battle);
                 return true;
             }
 
             return false;
         }
 
-        // Savunanlar ve şehirdeki öteki birlikler komşu şehre çekilir, saldıranlar şehre yerleşir. Garnizon yeni sahibinde sıfırdan dolar.
+        // Savunanlar ve şehirdeki öteki birlikler komşu şehre çekilir, saldıranlar şehre yerleşir.
         private static void TakeCity(EconomyDefinition definition, WorldState world, CityBattle battle)
         {
             int city = battle.City;
-            if (world.CityRebellionDays[city] > 0)
-            {
-                Rebellions.End(world, battle.Defender, city);
-            }
-
-            CityHandover.Move(definition, world, city, battle.Attacker, ProductionReport.CitySharePermille(definition, world, battle.Defender, city));
-            world.CityGarrisonPerMillion[city] = 0;
+            CityLoot.Take(definition, world, battle.Defender, battle.Attacker, new[] { city }, definition.Balance.CityLootPermille, BattleLosses.LootOf(world, battle, battle.Attacker));
+            CityHandover.TakeOver(definition, world, city, battle.Attacker);
 
             Release(battle.Defenders);
             List<MilitaryUnit> units = world.CountryUnits[battle.Defender];
@@ -249,6 +279,13 @@ namespace GeoWar.Simulation
             return world.CityOwner[battle.City] == battle.Defender && world.CountryAtWar[battle.Attacker * world.CountryCount + battle.Defender];
         }
 
+        private static void Stop(WorldState world, CityBattle battle)
+        {
+            world.Battles.Remove(battle);
+            Release(battle.Defenders);
+            SendAttackersBack(world, battle);
+        }
+
         private static void Enter(MilitaryDefinition military, CityBattle battle, List<BattleUnit> side, MilitaryUnit unit)
         {
             unit.Battle = battle;
@@ -258,6 +295,7 @@ namespace GeoWar.Simulation
                 StartPeople = unit.People,
                 StartEquipment = (int[])unit.Equipment.Clone(),
                 StartEndurance = unit.EndurancePerMillion,
+                CarriedAmmoMilli = military.AmmoMilliOf(unit) * military.Battle.CarriedAmmoDays,
                 FullEnduranceMilli = military.StatsOf(unit).EnduranceMilli
             });
         }
@@ -341,35 +379,17 @@ namespace GeoWar.Simulation
         }
 
         // Vuruş, tarafın birliklerine kalan dayanıklılıkları oranında dağılır: hepsi birlikte tükenir.
-        private static void Hit(MilitaryDefinition military, List<BattleUnit> side, long damage, long left)
+        private static void Hit(List<BattleUnit> side, long damage, long left)
         {
             foreach (BattleUnit entry in side)
             {
-                MilitaryUnit unit = entry.Unit;
-                unit.EndurancePerMillion = After(unit.EndurancePerMillion, damage, left);
-                SetLoss(entry, (long)(entry.StartEndurance - unit.EndurancePerMillion) * military.Battle.DefeatLossPermille / Permille);
+                entry.Unit.EndurancePerMillion = After(entry.Unit.EndurancePerMillion, damage, left);
             }
         }
 
         private static int After(int perMillion, long damage, long left)
         {
             return damage >= left ? 0 : (int)(perMillion - perMillion * damage / left);
-        }
-
-        // Birliğin kaybını savaşa girdiği andaki asker ve ekipmanından düşer.
-        private static void SetLoss(BattleUnit entry, long lossPerMillion)
-        {
-            entry.Unit.People = Math.Min(entry.Unit.People, entry.StartPeople - Rounded(entry.StartPeople * lossPerMillion));
-            for (int i = 0; i < entry.StartEquipment.Length; i++)
-            {
-                int left = entry.StartEquipment[i] - (int)Rounded(entry.StartEquipment[i] * lossPerMillion);
-                entry.Unit.Equipment[i] = Math.Min(entry.Unit.Equipment[i], left);
-            }
-        }
-
-        private static long Rounded(long perMillion)
-        {
-            return (perMillion + Full / 2) / Full;
         }
 
         private static void LosePeople(MilitaryDefinition military, WorldState world, int city)
@@ -396,11 +416,11 @@ namespace GeoWar.Simulation
             world.BattleNews.Add(news);
         }
 
-        // Tarafın bu savaştaki kaybı.
+        // Tarafın bu savaştaki kaybı ve ganimeti.
         public static BattleNews LossesOf(CityBattle battle, int country)
         {
             List<BattleUnit> side = SideOf(battle, country);
-            var news = new BattleNews { Country = country, City = battle.City };
+            var news = new BattleNews { Country = country, City = battle.City, LootMilli = country == battle.Attacker ? battle.AttackerLootMilli : battle.DefenderLootMilli };
             foreach (BattleUnit entry in side)
             {
                 news.LostPeople += entry.StartPeople - entry.Unit.People;

@@ -163,6 +163,17 @@
     "AidCostMilliPerMillion": 2000000,
     "AidSatisfactionGainPermille": 300,
     "HandoverSatisfactionPermille": 300,
-    "HandoverStopDays": 5
+    "HandoverStopDays": 5,
+    "CountryFallPermille": 850,
+    "CityLootPermille": 750,
+    "WarPointsPerUnit": 1,
+    "WarUnitPointsMax": 25,
+    "WarCapitalPoints": 10,
+    "PeaceOfferWaitDays": 30,
+    "TruceDays": 30,
+    "TributeMinScore": 20,
+    "TributePermillePerPoint": 5,
+    "TributeDays": 180,
+    "SurrenderMinScore": 80
   }
 }

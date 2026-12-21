@@ -64,6 +64,23 @@ namespace GeoWar.Simulation
             }
         }
 
+        // Yoldaki mallar yeni alıcıya gelir; süresi değişmez. Alıcısı düşen ülkenin malı için çağrılır.
+        public static void Redirect(WorldState world, int from, int to)
+        {
+            for (int i = 0; i < world.ShipmentCount; i++)
+            {
+                ref Shipment shipment = ref world.ShipmentList[i];
+                if (shipment.Buyer != from)
+                {
+                    continue;
+                }
+
+                world.InTransitMilli[from * world.ResourceCount + shipment.Resource] -= shipment.RemainingMilli;
+                world.InTransitMilli[to * world.ResourceCount + shipment.Resource] += shipment.RemainingMilli;
+                shipment.Buyer = to;
+            }
+        }
+
         // Alıcının bu kaynaktaki sevkiyatları, en önce gelen başta.
         public static void CollectFor(WorldState world, int buyer, int resource, List<Shipment> shipments)
         {

@@ -171,5 +171,24 @@ namespace GeoWar.Simulation
         public int AidSatisfactionGainPermille;
         public int HandoverSatisfactionPermille;
         public int HandoverStopDays;
+
+        // Ülke, nüfusunun bu kadarı alınınca düşer: docs/MECHANICS.md 1.
+        public int CountryFallPermille;
+
+        // Savaşla alınan şehrin stoktan düşürdüğünün şehri alana geçen kısmı; kalanı yok olur: docs/WAR.md 10.6.
+        public int CityLootPermille;
+
+        // Savaş puanı: docs/WAR.md 11.
+        public int WarPointsPerUnit;
+        public int WarUnitPointsMax;
+        public int WarCapitalPoints;
+
+        // Barış: docs/DIPLOMACY.md 4. Haraç, savaş başladıktan bu kadar gün sonra istenebilir; teslimiyet beklemez.
+        public int PeaceOfferWaitDays;
+        public int TruceDays;
+        public int TributeMinScore;
+        public int TributePermillePerPoint;
+        public int TributeDays;
+        public int SurrenderMinScore;
     }
 }

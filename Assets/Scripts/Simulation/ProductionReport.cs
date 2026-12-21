@@ -47,24 +47,37 @@ namespace GeoWar.Simulation
             rows.Sort(MostProducedFirst);
         }
 
-        // Şehrin, ülkenin son günkü üretimindeki payı; ürünler taban fiyatıyla toplanır. Ülke üretmiyorsa 0.
-        public static long CitySharePermille(EconomyDefinition definition, WorldState world, int country, int city)
+        // Verilen şehirlerin, ülkenin son günkü üretimindeki payı: kaynak başına, milyonda. Ülkenin üretmediği kaynakta 0.
+        // O gün elden çıkmış şehir listede hâlâ durabilir, sayılmaz.
+        public static long[] SharesPerMillion(EconomyDefinition definition, WorldState world, int country, ICollection<int> cities)
         {
-            long total = 0;
-            long own = 0;
+            var total = new long[world.ResourceCount];
+            var shares = new long[world.ResourceCount];
             for (int i = world.CountryCityStart[country]; i < world.CountryCityStart[country + 1]; i++)
             {
-                long value = ProducedValue(definition, world, world.CountryCities[i]);
-                total += value;
-                own += world.CountryCities[i] == city ? value : 0;
+                int city = world.CountryCities[i];
+                if (world.CityOwner[city] != country)
+                {
+                    continue;
+                }
+
+                AddProduced(definition, world, city, total);
+                if (cities.Contains(city))
+                {
+                    AddProduced(definition, world, city, shares);
+                }
             }
 
-            return total > 0 ? own * Permille / total : 0;
+            for (int resource = 0; resource < total.Length; resource++)
+            {
+                shares[resource] = total[resource] > 0 ? shares[resource] * EconomyDefinition.Million / total[resource] : 0;
+            }
+
+            return shares;
         }
 
-        private static long ProducedValue(EconomyDefinition definition, WorldState world, int city)
+        private static void AddProduced(EconomyDefinition definition, WorldState world, int city, long[] producedMilli)
         {
-            long value = 0;
             for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
             {
                 int recipe = world.FacilityRecipe[slot];
@@ -75,12 +88,10 @@ namespace GeoWar.Simulation
 
                 for (int output = definition.OutputStart[recipe]; output < definition.OutputStart[recipe + 1]; output++)
                 {
-                    long units = definition.OutputMilliPerDay[output] * world.FacilityOutputSpeedPermille[slot] / Permille / EconomyDefinition.MilliPerUnit;
-                    value += EconomySimulator.StockShareMilli(world, slot, units) * definition.BasePriceMilli[definition.OutputResource[output]];
+                    long amount = definition.OutputMilliPerDay[output] * world.FacilityOutputSpeedPermille[slot] / Permille;
+                    producedMilli[definition.OutputResource[output]] += EconomySimulator.StockShareMilli(world, slot, amount);
                 }
             }
-
-            return value;
         }
 
         // Reçetenin bu kaynağı veren çıktısının indeksi; vermiyorsa NotFound.

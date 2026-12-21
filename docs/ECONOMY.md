@@ -1,5 +1,5 @@
 1. Para:
-   1. Gelir vergi ve pazar satışlarıdır; gider ordu bakımıdır.
+   1. Gelir vergi ve pazar satışlarıdır; gider ordu bakımıdır. Haraç alana gelir, ödeyene giderdir (`DIPLOMACY.md` 4.2).
    2. Vergi oranı şehir şehir veya toplu ayarlanır; 1 Ocak'ta yürürlüğe girer, yılda en fazla bir kez değişir.
 2. Ticaret:
    1. Ülkeler ortak pazardan istedikleri zaman alıp satar.
@@ -8,7 +8,7 @@
    4. Alıcı piyasa fiyatını ve yol ücretini öder; piyasa fiyatı satıcıya gider.
    5. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır; tükenmek üzere olan teklif listede görünmez. AI otomatik alıp satar, en yakın tekliften başlar.
    6. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
-   7. Başkenti alınan ülkenin ticareti, başkent geri alınana kadar durur.
+   7. Başkenti alınan ülkenin ticareti durmaz; yeni başkentiyle sürer (`MECHANICS.md` 1.2).
    8. AI ülkesi yalnızca elinde tutacağından fazlasını satar; stoğu bunun altına inerse satılmamış malını geri çeker. Tuttuğu miktar:
       1. Gıda ve yakıt: barışta 1 yıllık, savaşta 2 yıllık tüketimi.
       2. Mühimmat: barışta bütün ordusunun 60 günlük savaş sarfı; savaşta hiç satmaz.

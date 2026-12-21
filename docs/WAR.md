@@ -17,10 +17,10 @@
    2. Her gün iki taraf da karşı tarafın skorunun %10'u kadar dayanıklılık kaybeder. Saldıran saldırı skoruyla, savunan savunma skoruyla vurur.
    3. Savunma skoru garnizonun, şehirdeki birliklerin ve savunma binalarının toplamıdır; bonuslar üstüne eklenir. Eğitimi bitmemiş birlik savaşmaz.
    4. Dayanıklılığı biten taraf yenilir. İki tarafınki aynı gün biterse şehir savunanda kalır.
-   5. Dayanıklılığı biten birlik askerinin ve ekipmanının %15'ini kaybeder; dayanıklılığın yarısı gittiyse kayıp %7,5'tir. Kazanan da yıprandığı oranda kaybeder.
+   5. Dayanıklılığı biten birlik askerinin %15'ini kaybeder; dayanıklılığın yarısı gittiyse kayıp %7,5'tir. Kazanan da yıprandığı oranda kaybeder. Ekipman, mühimmat ve stok kaybı 10'dadır.
    6. Yenilen birlik yok olmaz, çekilir: saldıran, saldırdığı kendi şehrinde kalır; savunan kendi en yakın şehrine gider.
    7. Gidecek şehri kalmayan birlik dağılır.
-   8. Geri çek: oyuncu birliklerini savaştan çeker. Toplam kayıp %20 olur ama birlik kalan dayanıklılığını korur. Savunan çekilirse garnizon savaşı sürdürür.
+   8. Geri çek: oyuncu birliklerini savaştan çeker. Toplam asker kaybı %20 olur ama birlik kalan dayanıklılığını korur. Savunan çekilirse garnizon savaşı sürdürür.
    9. Saldıran kazanırsa şehri alır; savaşan birlikleri şehre yerleşir.
 5. Bonuslar `military.json` dosyasındaki listeden gelir:
    1. Savunan taraf: savunma +%2,5.
@@ -39,7 +39,7 @@
    4. Garnizon savaştan sonra günde %10 dolar. Alınan şehirde yeni sahibinin garnizonu sıfırdan kurulur.
 8. Savaşın şehre ve ülkeye etkisi:
    1. Savaş yaşanan şehirde nüfus her gün %0,2 azalır.
-   2. Alınan şehirde memnuniyet düşük başlar, tesisler seviyesini korur, şehrin payı kadar stok yeni sahibine geçer (`MECHANICS.md` 10.5, 18.9 ve 14.4).
+   2. Alınan şehirde memnuniyet düşük başlar, tesisler seviyesini korur (`MECHANICS.md` 10.5 ve 18.9). Stoktan ne gittiği 10.6'dadır.
    3. Savaşan şehir isyanla başka ülkeye geçerse savaş kayıpsız biter.
    4. Ülkenin düşmesi: `MECHANICS.md` 1.
 9. Savaşta ne görünür:
@@ -47,5 +47,18 @@
    2. Savaş sürerken saldıran şehirden savaşılan şehre ok çizilir; ikisinin ortasında savaşın skoru durur. Skor 0-100 arasıdır: iki tarafın kalan dayanıklılığı ve vuruş gücü içinde oyuncunun payı. 50 denk, yükseği oyuncunun önde olduğudur; rengi de bunu söyler.
    3. Skora dokununca savaş penceresi açılır: kimin önde olduğu, oyuncunun kendi gücü, dayanıklılığı ve kaybı, Geri çek düğmesi. Düşmanın gücü ve savaşın ne kadar süreceği yazılmaz.
    4. Biten savaşın sonucu ve oyuncunun kaybı kısa bir haberle bildirilir.
-10. Henüz karar verilmedi:
+10. Ekipman, mühimmat ve stok kaybı:
+   1. Savaşan iki taraf da yıprandığı oranda ekipmanının ve taşıdığı mühimmatın en çok %10'unu kaybeder; bu kısım yok olur.
+   2. Yenilen birlik ayrıca %5'ini yenene bırakır; toplam kaybı en çok %15'tir.
+   3. Geri çekilen birliğin %10'u yok olur, %10'u karşı tarafa geçer.
+   4. Her birlik 10 günlük savaş mühimmatı taşıyor sayılır. Mühimmat birliğin üstünde durmaz, ülkenin stoğundan düşer; stokta ne varsa o kadar.
+   5. Garnizonun ekipmanı stoktan gelmediği için ganimet vermez.
+   6. Şehir savaşla alınınca ürettiği her kaynağa ayrı bakılır: eski sahibinin stoğundan, şehrin o kaynağın üretimindeki payı kadarı düşer. Bunun %75'i şehri alana geçer, %25'i yok olur. Şehrin üretmediği kaynağa dokunulmaz.
+11. Savaş puanı:
+   1. Savaştaki her ülke çiftinin ayrı puanı vardır: bir tarafın topladığından diğerininki çıkarılır, sonuç -100 ile +100 arasındadır. Savaş başlayınca sıfırdan başlar.
+   2. Şehir: bu savaşta alınıp elde tutulan şehirler, düşman nüfusundaki payları kadar puan getirir (nüfusun %8'i 8 puan). Geri kaptırılan şehrin puanı gider.
+   3. Birlik: yenilen veya geri çekilen her düşman birliği 1 puan getirir, en çok 25. Savaş bitene kadar silinmez.
+   4. Başkent: düşmanın savaş başındaki başkentini elinde tutan 10 puan alır.
+   5. Puanın neye yaradığı `DIPLOMACY.md` 4'tedir.
+12. Henüz karar verilmedi:
    1. AI ülkelerinin ne zaman savaş ilan edeceği ve nasıl saldıracağı.

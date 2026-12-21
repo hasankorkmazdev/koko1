@@ -30,6 +30,7 @@ namespace GeoWar.Simulation
 
             if (ownersChanged)
             {
+                CountryFalls.Apply(definition, world);
                 CityOwnership.Refresh(world);
             }
         }
@@ -209,6 +210,15 @@ namespace GeoWar.Simulation
             TryAnswer(definition, world, city, response);
         }
 
+        // Düşen isyancı devletin yeri boşalır; ana ülkede yeniden isyan çıkarsa devlet baştan kurulur.
+        public static void ReleaseRebelState(WorldState world, int rebel)
+        {
+            world.RebelStateOf[world.RebelParent[rebel]] = WorldState.NoCountry;
+            world.RebelParent[rebel] = WorldState.NoCountry;
+            world.CountryTemplates[rebel].Clear();
+            Array.Clear(world.HomeCities, rebel * world.CityCount, world.CityCount);
+        }
+
         // Sayaçları kapatır; şehir cevapla, süre dolunca veya savaşla el değiştirince çağrılır.
         public static void End(WorldState world, int country, int city)
         {
@@ -243,7 +253,10 @@ namespace GeoWar.Simulation
                 return false;
             }
 
-            CityHandover.Move(definition, world, city, rebel, PeopleSharePermille(world, parent, city));
+            CityHandover.MoveStock(world, parent, rebel, PeopleSharePermille(world, parent, city));
+            CityHandover.Move(definition, world, city, rebel);
+            world.CityLegalOwner[city] = rebel;
+            world.HomeCities[rebel * world.CityCount + city] = true;
             world.CountryCitiesLost[parent]++;
             world.CountryLastLostCity[parent] = city;
             return true;

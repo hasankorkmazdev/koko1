@@ -1,8 +1,14 @@
 1. Oyunun amacı tüm ülkeleri ele geçirmek ve görevleri tamamlamak.
-   1. Bir ülke, şehirlerinin %85'i alınınca düşer.
-   2. Başkenti alınmışsa, şehirlerinin %75'i alınınca düşer.
+   1. Bir ülke, nüfusunun %85'i alınınca düşer; şehir sayısına bakılmaz.
+      1. Alınan nüfus: ülkenin oyuna başladığı şehirlerden başkasının elinde olanlar. İsyanla gidenler de sayılır.
+      2. Ülkenin nüfusu: alınan nüfus ve bugün elindeki bütün şehirler. Fethettiği şehri kaybetmek ülkeyi düşürmez.
+      3. İsyancı devlette başladığı şehirler yerine isyanla aldığı şehirler sayılır.
+      4. Barışla bırakılan şehir sayılmaz; ülke kalan topraklarına göre ölçülür.
+   2. Başkenti alınan ülkenin kalan en kalabalık şehri yeni başkent olur.
    3. Ülke düşünce kalan şehirleri, ülkeyi düşüren şehri alan ülkeye geçer.
-   4. Düşen ülkenin kalan hazinesi ve stoğu da bu ülkeye geçer.
+   4. Düşen ülkenin kalan hazinesi, stoğu, pazardaki ve yoldaki malları da bu ülkeye geçer.
+   5. Düşen ülkenin ordusu dağılır, savaşları biter.
+   6. Oyuncunun ülkesi düşünce oyun biter.
 2. Zaman:
    1. Oyun durdurulabilir.
    2. Oyun hızı: 1x, 2x, 3x.
@@ -89,7 +95,7 @@
     1. Her ülkenin tek bir genel stoğu vardır; devlet tesislerinin üretimi ve şirket tesislerindeki devlet payı buraya gider.
     2. Binalar girdilerini genel stoktan alır.
     3. Stoğun kapasite sınırı yoktur.
-    4. Şehir ele geçirilince, şehrin ülke üretimindeki payı kadar stok yeni sahibine geçer (ör. şehir üretimin %10'unu yapıyorsa stoğun %10'u).
+    4. Şehir savaşla alınınca stoğun bir kısmı el değiştirir, bir kısmı yok olur ([WAR.md](WAR.md) 10.6).
 15. Enerji: [ENERGY.md](ENERGY.md)
 16. Şehir ve tesis adları düzenlenebilir.
 17. Her ülkenin bir ekonomik index ve bir askeri index değeri vardır.

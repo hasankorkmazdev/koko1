@@ -13,6 +13,10 @@ namespace GeoWar.Simulation
         public int Days;
         public readonly List<BattleUnit> Attackers = new List<BattleUnit>();
         public readonly List<BattleUnit> Defenders = new List<BattleUnit>();
+
+        // Tarafların bu savaşta ele geçirdiği mallar, kaynak başına; bir şey alınmadıysa null. Yalnızca habere yazılır, hesaba girmez.
+        public long[] AttackerLootMilli;
+        public long[] DefenderLootMilli;
     }
 
     // Savaştaki birliğin savaşa girdiği andaki hali. Kayıp her gün buna göre baştan hesaplanır, yuvarlama birikmez.
@@ -22,6 +26,9 @@ namespace GeoWar.Simulation
         public long StartPeople;
         public int[] StartEquipment;
         public int StartEndurance;
+
+        // Taşıdığı sayılan mühimmat; ülkenin stoğundadır.
+        public long CarriedAmmoMilli;
 
         // Dinlenmiş haliyle dayanıklılık skoru; vuruşlar buradan düşer.
         public long FullEnduranceMilli;
@@ -53,5 +60,8 @@ namespace GeoWar.Simulation
 
         // Sıra MilitaryDefinition.EquipmentKeys ile aynıdır.
         public int[] LostEquipment;
+
+        // Ele geçirilen mallar, kaynak başına; yoksa null.
+        public long[] LootMilli;
     }
 }

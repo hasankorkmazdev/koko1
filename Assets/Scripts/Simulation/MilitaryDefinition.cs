@@ -22,6 +22,9 @@ namespace GeoWar.Simulation
         // Aynı sırayla, ekipmanın ekonomi verisindeki kaynak indeksi.
         public readonly int[] EquipmentResources;
 
+        // Mühimmatın ekonomi verisindeki kaynak indeksi.
+        public readonly int Ammunition;
+
         private readonly MilitaryData _data;
 
         // Bir milyon sivilin günlük gıdası, stokla aynı oranda çarpılmış halde.
@@ -39,7 +42,8 @@ namespace GeoWar.Simulation
             _data = data;
             _foodMilliPerMillion = economy.Balance.FoodMilliPerMillion;
             _fuelScale = economy.ResourceScale[economy.Fuel];
-            _ammoScale = economy.ResourceScale[economy.Ammunition];
+            Ammunition = economy.Ammunition;
+            _ammoScale = economy.ResourceScale[Ammunition];
             Parts = data.Parts.ToArray();
             UnitTypes = data.UnitTypes.ToArray();
             MaxNameLength = data.MaxNameLength;

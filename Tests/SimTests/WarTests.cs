@@ -3,7 +3,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // Savaş ilanı: docs/WAR.md 2.
+    // Savaş ilanı: docs/WAR.md 2. Barış teklifinin beklemesi: docs/DIPLOMACY.md 4.
     public static class WarTests
     {
         private const int Player = 0;
@@ -23,6 +23,7 @@ namespace GeoWar.Tests
             WarStopsTrade();
             BadDeclarationsAreRejected();
             WarEntersChecksum();
+            PeaceWaitsAfterTheWarStarts();
         }
 
         private static void WarStartsForBothSides()
@@ -61,6 +62,33 @@ namespace GeoWar.Tests
             ulong before = world.Checksum();
             WarCommands.TryDeclare(world, Player, Target);
             _check("savaş ilanı: durum özetine girer", world.Checksum() != before);
+        }
+
+        private static void PeaceWaitsAfterTheWarStarts()
+        {
+            const int start = 10;
+            BalanceData balance = _definition.Balance;
+            WorldState world = MakeWorld();
+            world.Day = start;
+            _check("barış teklifi: savaş yokken edilmez", !WarCommands.CanOfferPeace(balance, world, Player, Target));
+
+            WarCommands.TryDeclare(world, Player, Target);
+            _check("barış teklifi: savaşın ilk günü 30 gün beklenir", WarCommands.PeaceOfferDaysLeft(balance, world, Player, Target) == 30 && !WarCommands.CanOfferPeace(balance, world, Player, Target));
+
+            world.Day = start + 29;
+            CountryRoutes.SetWar(world, Player, Target, true);
+            _check("barış teklifi: 29. gün edilmez, süren savaş baştan sayılmaz", WarCommands.PeaceOfferDaysLeft(balance, world, Target, Player) == 1 && !WarCommands.CanOfferPeace(balance, world, Target, Player));
+
+            world.Day = start + 30;
+            _check("barış teklifi: 30. gün iki taraf da edebilir", WarCommands.CanOfferPeace(balance, world, Player, Target) && WarCommands.CanOfferPeace(balance, world, Target, Player));
+
+            PeaceCommands.EndWar(balance, world, Player, Target);
+            _check("ateşkes: 30 gün savaş ilan edilmez", WarCommands.TruceDaysLeft(world, Player, Target) == 30 && !WarCommands.TryDeclare(world, Player, Target) && !WarCommands.TryDeclare(world, Target, Player));
+            world.Day += 29;
+            _check("ateşkes: son günde de sürer, başka ülkeyi etkilemez", !WarCommands.CanDeclare(world, Player, Target) && WarCommands.CanDeclare(world, Player, Other));
+            world.Day++;
+            WarCommands.TryDeclare(world, Player, Target);
+            _check("barış teklifi: yeni savaşta süre baştan başlar", WarCommands.PeaceOfferDaysLeft(balance, world, Player, Target) == 30);
         }
 
         private static bool AtWar(WorldState world, int a, int b)

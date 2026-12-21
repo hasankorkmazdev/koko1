@@ -449,7 +449,7 @@ namespace GeoWar.Tests
             FacilityCommands.TryClose(_definition, world, 0);
             _check("yıkma: başlayınca kombina bağlantısı gider", world.FacilityKombinaPermille[1] == 0);
 
-            CityHandover.Move(_definition, world, 0, 1, 0);
+            CityHandover.Move(_definition, world, 0, 1);
             _check("yıkma: şehir el değiştirince iptal olur", world.FacilityDemolishDays[0] == 0 && world.FacilityLevel[0] == 2);
             _check("yıkma: iptal olunca kombina bağlantısı döner", world.FacilityKombinaPermille[1] == _definition.Balance.KombinaPermillePerLink);
         }
@@ -587,7 +587,7 @@ namespace GeoWar.Tests
             taken.FacilityRecipe[0] = _definition.RecipeIndex("iron_mine");
             taken.FacilityLevel[0] = 1;
             FacilityCommands.TrySetPaused(taken, 0, true);
-            CityHandover.Move(_definition, taken, 0, 1, 0);
+            CityHandover.Move(_definition, taken, 0, 1);
             _check("durdurma: şehir el değiştirince biter", taken.CityOwner[0] == 1 && !taken.FacilityPaused[0]);
         }
 

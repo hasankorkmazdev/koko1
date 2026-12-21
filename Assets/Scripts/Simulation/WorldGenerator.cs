@@ -123,6 +123,8 @@ namespace GeoWar.Simulation
                 {
                     world.Population[nextCity] = populations[nextCity];
                     world.CityOwner[nextCity] = country;
+                    world.CityLegalOwner[nextCity] = country;
+                    world.HomeCities[country * world.CityCount + nextCity] = true;
                     world.CityTaxPercent[nextCity] = settings.TaxPercent;
                     world.CityNextTaxPercent[nextCity] = settings.TaxPercent;
                     world.Satisfaction[nextCity] = settings.StartingSatisfactionPermille;
