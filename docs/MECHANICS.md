@@ -21,7 +21,7 @@
 5. İnşaat maliyeti:
    1. Bina kurmak para ve malzeme (ör. çelik, çimento) gerektirir.
    2. Malzeme üretilebilir veya diğer ülkelerden satın alınabilir.
-   3. İnşaat belli bir süre alır; süre oyun zamanıyla akar.
+   3. Her binanın inşaatı 120 gün sürer; süre oyun zamanıyla akar.
 6. Bina türleri:
    1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, tarla
    2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası
@@ -90,7 +90,7 @@
        2. Süren yükseltme ve kombina bağlantısı devam eder.
        3. Şehir el değiştirince durdurulan tesisler yeniden çalışır.
     8. Oyuncu devlet tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
-       1. Yıkım en az o tesisin kurulumu kadar sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.
+       1. Yıkım her tesiste 30 gün sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.
 14. Stok:
     1. Her ülkenin tek bir genel stoğu vardır; devlet tesislerinin üretimi ve şirket tesislerindeki devlet payı buraya gider.
     2. Binalar girdilerini genel stoktan alır.

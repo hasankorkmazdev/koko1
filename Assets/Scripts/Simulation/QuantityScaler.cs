@@ -56,7 +56,7 @@ namespace GeoWar.Simulation
                     Tab = building.Tab,
                     Recipes = building.Recipes,
                     Money = building.Money * factor,
-                    Days = building.Days,
+                    UpgradeBaseDays = building.UpgradeBaseDays,
                     Materials = Scaled(building.Materials, scales),
                     Coastal = building.Coastal,
                     NeedsDeposit = building.NeedsDeposit,

@@ -12,13 +12,13 @@ namespace GeoWar.Simulation
 
         public static int BuildDays(EconomyDefinition definition, WorldState world, int city, int building)
         {
-            return definition.BuildingDays[building];
+            return definition.Balance.BuildDays;
         }
 
-        // Yıkım en az kurulum kadar sürer; seviyeye bakılmaz.
+        // Seviyeye ve inşaatın bitip bitmediğine bakılmaz. En az 1 gündür: 0, tesis yıkılmıyor demektir.
         public static int DemolishDays(EconomyDefinition definition, WorldState world, int city, int building)
         {
-            return Math.Max(1, BuildDays(definition, world, city, building));
+            return Math.Max(1, definition.Balance.DemolishDays);
         }
 
         public static long BuildMoneyMilli(EconomyDefinition definition, WorldState world, int city, int building)
@@ -32,13 +32,14 @@ namespace GeoWar.Simulation
             return definition.BuildingMaterialMilli[material];
         }
 
-        // Yükseltme, kurulumun seviyeyle büyüyen payıdır; kurulumu ucuzlatan bonus yükseltmeyi de ucuzlatır.
+        // Yükseltme süresi seviyeyle uzar; tabanı tesis türüne göredir, kurulum süresine bağlı değildir.
         public static int UpgradeDays(EconomyDefinition definition, WorldState world, int city, int building, int level)
         {
-            long days = BuildDays(definition, world, city, building) * (long)level * definition.Balance.UpgradeDaysPermillePerLevel / Permille;
+            long days = definition.BuildingUpgradeBaseDays[building] * (long)level * definition.Balance.UpgradeDaysPermillePerLevel / Permille;
             return (int)Math.Max(1, days);
         }
 
+        // Yükseltme bedeli, kurulumun seviyeyle büyüyen payıdır; kurulumu ucuzlatan bonus yükseltmeyi de ucuzlatır.
         public static long UpgradeMoneyMilli(EconomyDefinition definition, WorldState world, int city, int building, int level)
         {
             return BuildMoneyMilli(definition, world, city, building) * UpgradeScalePermille(definition, level) / Permille;

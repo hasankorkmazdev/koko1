@@ -60,7 +60,7 @@
       2. Geri oku yalnızca başka bir pencerenin yerine açılanlarda vardır ve ona döner (ülke paneli, Tesis Kur, tesis türü, şema, Birlik Konuşlandır); bunlarda kapatma düğmesi öncekini de kapatır. Ülke paneli haritadan açılınca dönülecek şehir olmadığı için ok gizlenir.
       3. Adın solunda her pencerede bir simge durur; şehir ve ülke panelinde yerinde bayrak vardır.
 6. Mekaniklerin koda geçiş sırası:
-   1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ürün Tesis Kur'da ve şehir panelindeki ÜRÜN penceresinde seçilir. Üretim şehir panelinden durdurulup başlatılır (`FacilityCommands.TrySetPaused`). Tesis de aynı panelden, onay penceresiyle yıkılır (`CloseFacilityView.cs`); süresi kurulum süresidir (`OrderCosts.DemolishDays`).
+   1. Tesis kurma, inşaat süresi, kapatma, seviye, deneyim ve kombina: mantığı hazır, testli. Ürün Tesis Kur'da ve şehir panelindeki ÜRÜN penceresinde seçilir. Üretim şehir panelinden durdurulup başlatılır (`FacilityCommands.TrySetPaused`). Tesis de aynı panelden, onay penceresiyle yıkılır (`CloseFacilityView.cs`); kurulum 120, yıkım 30 gündür (`economy.json`, `BuildDays` ve `DemolishDays`).
       1. Slot sayısı oyun başında bir kez hesaplanır: 3 + nüfus / 1,5 milyon, en çok 14. Ülkenin zenginliği henüz katılmadı.
       2. Tesisler slot dizisinde sabit durur; boş slot bellek ve hesap maliyeti getirmez.
       3. Onay bekleyen varsayımlar: AR-GE sırasında tesis çalışır, en yüksek seviye 5, yükseltme bedeli kurulum bedelinin seviye başına %50'si, devlet şirket tesisini kapatamaz, liman kıyı ister, süren yıkım şehir el değiştirince iptal olur.

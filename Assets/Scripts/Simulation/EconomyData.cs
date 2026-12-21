@@ -47,7 +47,9 @@ namespace GeoWar.Simulation
         public string Tab;
         public List<string> Recipes;
         public long Money;
-        public int Days;
+
+        // Yükseltme süresinin tabanı: seviye ve UpgradeDaysPermillePerLevel ile çarpılır. Kurulum süresi BalanceData.BuildDays'tir.
+        public int UpgradeBaseDays;
         public List<RecipeAmount> Materials;
         public bool Coastal;
 
@@ -111,6 +113,10 @@ namespace GeoWar.Simulation
         public int MaxCityDeposits;
         public long SurveyMoney;
         public int SurveyDays;
+
+        // Kurulum ve yıkım süresi her tesiste aynıdır.
+        public int BuildDays;
+        public int DemolishDays;
 
         public int KombinaPermillePerLink;
         public int MaxFacilityLevel;

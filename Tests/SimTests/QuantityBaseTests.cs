@@ -52,7 +52,8 @@ namespace GeoWar.Tests
                 && Scales(_one.GridMaterialMilli, _many.GridMaterialMilli, i => _many.ResourceScale[_many.GridMaterialResource[i]]));
             _check("base: tesis bedeli", Scales(_one.BuildingMoneyMilli, _many.BuildingMoneyMilli, i => Factor)
                 && Scales(_one.BuildingMaterialMilli, _many.BuildingMaterialMilli, i => _many.ResourceScale[_many.BuildingMaterialResource[i]]));
-            _check("base: süreler değişmez", _one.BuildingDays.SequenceEqual(_many.BuildingDays));
+            _check("base: süreler değişmez", _one.BuildingUpgradeBaseDays.SequenceEqual(_many.BuildingUpgradeBaseDays)
+                && _one.Balance.BuildDays == _many.Balance.BuildDays && _one.Balance.DemolishDays == _many.Balance.DemolishDays);
         }
 
         private static void CountedProductsKeepTheirAmount()

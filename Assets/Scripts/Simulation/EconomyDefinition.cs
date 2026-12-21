@@ -66,7 +66,7 @@ namespace GeoWar.Simulation
         public bool[] BuildingEveryCity;
         public bool[] BuildingStateOnly;
         public long[] BuildingMoneyMilli;
-        public int[] BuildingDays;
+        public int[] BuildingUpgradeBaseDays;
         public int[] BuildingRecipeStart;
         public int[] BuildingRecipes;
         public int[] BuildingMaterialStart;
@@ -287,7 +287,7 @@ namespace GeoWar.Simulation
             definition.BuildingEveryCity = new bool[count];
             definition.BuildingStateOnly = new bool[count];
             definition.BuildingMoneyMilli = new long[count];
-            definition.BuildingDays = new int[count];
+            definition.BuildingUpgradeBaseDays = new int[count];
             definition.BuildingRecipeStart = new int[count + 1];
             definition.BuildingMaterialStart = new int[count + 1];
             definition._buildingIndex = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -312,7 +312,7 @@ namespace GeoWar.Simulation
                 definition.BuildingEveryCity[i] = building.EveryCity;
                 definition.BuildingStateOnly[i] = building.StateOnly;
                 definition.BuildingMoneyMilli[i] = building.Money * MilliPerUnit;
-                definition.BuildingDays[i] = building.Days;
+                definition.BuildingUpgradeBaseDays[i] = building.UpgradeBaseDays;
                 definition._buildingIndex.Add(building.Key, i);
 
                 definition.BuildingRecipeStart[i] = recipes.Count;

@@ -376,7 +376,7 @@ namespace GeoWar.Game
 
             _detailName.text = view.Name;
             int days = OrderCosts.BuildDays(definition, world, _city, _picked);
-            _detailDays.text = days > 0 ? days + " gün" : "";
+            _detailDays.text = definition.BuildingLocked[_picked] ? "" : days + " gün";
             RefreshRecipe(view);
 
             string note = !string.IsNullOrEmpty(view.Note) ? view.Note : GroupNote(definition.BuildingTabs[_picked]);

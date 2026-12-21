@@ -28,7 +28,8 @@ namespace GeoWar.Tests
             ExperienceFollowsWorkAndWaitsWhenFull();
             UpgradeCostsAndTakesTimeButKeepsWorking();
             BatchUpgradeStopsWhenMoneyRunsOut();
-            DemolishingTakesAtLeastTheBuildTime();
+            BuildAndDemolishTimesAreTheSameForAll();
+            DemolishingEmptiesTheSlotWhenTimeIsUp();
             DemolishedFacilityLeavesServiceAtOnce();
             DemolishingUnfinishedFacilityTakesFullTime();
             HandoverCancelsDemolition();
@@ -90,7 +91,7 @@ namespace GeoWar.Tests
             world.CityDeposits[0] = 1L << building;
 
             int slot = FacilityCommands.TryBuild(_definition, world, 0, 0, building);
-            int days = _definition.BuildingDays[building];
+            int days = _definition.Balance.BuildDays;
 
             for (int day = 0; day < days; day++)
             {
@@ -156,7 +157,7 @@ namespace GeoWar.Tests
             _check("liman: üretimsizdir", _definition.BuildingDefaultRecipe(port) == WorldState.NoRecipe);
 
             int slot = FacilityCommands.TryBuild(_definition, world, 0, 0, port);
-            for (int day = 0; day < _definition.BuildingDays[port] + 2; day++)
+            for (int day = 0; day < _definition.Balance.BuildDays + 2; day++)
             {
                 EconomySimulator.AdvanceCountry(_definition, world, 0);
             }
@@ -183,7 +184,7 @@ namespace GeoWar.Tests
             int b = FacilityCommands.TryBuild(_definition, world, 0, 0, machineFactory);
             _check("kombina: inşaattayken bağlantı yok", world.FacilityKombinaPermille[a] == 0);
 
-            for (int day = 0; day < _definition.BuildingDays[machineFactory]; day++)
+            for (int day = 0; day < _definition.Balance.BuildDays; day++)
             {
                 EconomySimulator.AdvanceCountry(_definition, world, 0);
             }
@@ -215,7 +216,7 @@ namespace GeoWar.Tests
             SetStock(world, "oil", 1000);
             world.CityDeposits[0] |= 1L << well;
             int factory = FacilityCommands.TryBuild(_definition, world, 0, 0, refinery);
-            for (int day = 0; day < _definition.BuildingDays[refinery]; day++)
+            for (int day = 0; day < _definition.Balance.BuildDays; day++)
             {
                 EconomySimulator.AdvanceCountry(_definition, world, 0);
             }
@@ -224,7 +225,7 @@ namespace GeoWar.Tests
 
             int mine = FacilityCommands.TryBuild(_definition, world, 0, 0, well);
             _check("kombina: kuyu inşaattayken bonus yok", mine >= 0 && world.FacilityKombinaPermille[factory] == 0);
-            for (int day = 0; day < _definition.BuildingDays[well]; day++)
+            for (int day = 0; day < _definition.Balance.BuildDays; day++)
             {
                 EconomySimulator.AdvanceCountry(_definition, world, 0);
             }
@@ -372,23 +373,33 @@ namespace GeoWar.Tests
             _check("toplu: malzeme yettiği kadar", ready.Count == 3 && affordable.Count == 2);
         }
 
-        private static void DemolishingTakesAtLeastTheBuildTime()
+        private static void BuildAndDemolishTimesAreTheSameForAll()
         {
-            WorldState world = WorldWith("iron_mine");
-            bool isLongEnough = true;
+            WorldState world = EmptyWorld();
+            bool sameBuild = true;
+            bool sameDemolish = true;
             for (int building = 0; building < _definition.BuildingCount; building++)
             {
-                isLongEnough &= OrderCosts.DemolishDays(_definition, world, 0, building) >= OrderCosts.BuildDays(_definition, world, 0, building);
+                sameBuild &= OrderCosts.BuildDays(_definition, world, 0, building) == 120;
+                sameDemolish &= OrderCosts.DemolishDays(_definition, world, 0, building) == 30;
             }
 
-            _check("yıkma: hiçbir tesiste kurulumdan kısa sürmez", isLongEnough);
+            _check("süre: her tesis 120 günde kurulur", sameBuild);
+            _check("süre: her tesis 30 günde yıkılır", sameDemolish);
 
+            int steelFactory = _definition.BuildingIndex("steel_factory");
+            _check("süre: yükseltme kurulum süresine bağlı değildir", OrderCosts.UpgradeDays(_definition, world, 0, steelFactory, 2) == 15);
+        }
+
+        private static void DemolishingEmptiesTheSlotWhenTimeIsUp()
+        {
+            WorldState world = WorldWith("iron_mine");
             world.FacilityLevel[0] = 3;
             world.FacilityExperience[0] = 500;
             _check("yıkma: başlar", FacilityCommands.TryClose(_definition, world, 0));
             _check("yıkma: süren yıkım ikinci kez başlamaz", !FacilityCommands.TryClose(_definition, world, 0));
 
-            int days = OrderCosts.BuildDays(_definition, world, 0, _definition.BuildingIndex("iron_mine"));
+            int days = OrderCosts.DemolishDays(_definition, world, 0, _definition.BuildingIndex("iron_mine"));
             Advance(world, days - 1);
             _check("yıkma: süre dolmadan slot dolu kalır", world.FacilityBuilding[0] != WorldState.NoBuilding && FacilityCommands.UsedSlots(world, 0) == 1);
 
