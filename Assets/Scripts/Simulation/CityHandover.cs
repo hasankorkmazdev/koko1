@@ -19,6 +19,7 @@ namespace GeoWar.Simulation
 
             world.CityOwner[city] = newOwner;
             TaxCommands.CancelDecision(world, city);
+            FacilityCommands.ResumeCity(definition, world, city);
             world.CitySurveyDays[city] = 0;
             world.CityConcessionDays[city] = 0;
             world.CityCalmDays[city] = balance.RebellionCalmDays;

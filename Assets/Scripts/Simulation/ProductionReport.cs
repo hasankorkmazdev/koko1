@@ -10,6 +10,7 @@ namespace GeoWar.Simulation
         public int Working;
         public int Stopped;
         public int Building;
+        public int Demolishing;
         public long ProducedMilli;
     }
 
@@ -37,7 +38,7 @@ namespace GeoWar.Simulation
                     AddFacility(definition, world, slot, resource, ref row);
                 }
 
-                if (row.Working + row.Stopped + row.Building > 0)
+                if (row.Working + row.Stopped + row.Building + row.Demolishing > 0)
                 {
                     rows.Add(row);
                 }
@@ -158,13 +159,19 @@ namespace GeoWar.Simulation
                 return;
             }
 
+            if (world.FacilityDemolishDays[slot] > 0)
+            {
+                row.Demolishing++;
+                return;
+            }
+
             if (world.FacilityBuildDays[slot] > 0)
             {
                 row.Building++;
                 return;
             }
 
-            if (world.FacilityAlarm[slot] != WorldState.AlarmNone)
+            if (world.FacilityAlarm[slot] != WorldState.AlarmNone || world.FacilityPaused[slot])
             {
                 row.Stopped++;
             }

@@ -56,6 +56,10 @@ namespace GeoWar.Simulation
 
         // O gün stok yetmediği için karşılanamayan ihtiyaç. AI hedef stoğunu buna göre de hesaplar.
         public readonly long[] DailyShortage;
+
+        // O gün stoktan alınanın nereye gittiği: [(ülke * kaynak sayısı + kaynak) * UseCount + kullanım]. Kullanımlar ResourceUses içindedir.
+        public readonly int UseCount;
+        public readonly long[] DailyUsed;
         public readonly long[] CountryPopulation;
         public readonly int[] EnergyRatioPermille;
 
@@ -183,6 +187,9 @@ namespace GeoWar.Simulation
         public readonly int[] FacilityBuilding;
         public readonly int[] FacilityRecipe;
         public readonly int[] FacilityBuildDays;
+
+        // Süren yıkımın kalan günü; yıkım yoksa sıfırdır. Slot yıkım bitince boşalır.
+        public readonly int[] FacilityDemolishDays;
         public readonly int[] FacilityUpgradeDays;
         public readonly int[] FacilityLevel;
         public readonly long[] FacilityExperience;
@@ -191,6 +198,12 @@ namespace GeoWar.Simulation
         public readonly bool[] FacilityPrivate;
         public readonly int[] FacilityStateSharePermille;
         public readonly byte[] FacilityAlarm;
+
+        // Tesisi durduran kaynak; yalnızca alarm AlarmActive iken geçerlidir. Durduğu anda yazılır: stok gün içinde sonradan dolabilir.
+        public readonly int[] FacilityMissing;
+
+        // Oyuncunun durdurduğu tesis: başlatılana kadar üretmez, girdi ve enerji harcamaz, alarm vermez. AI kullanmaz.
+        public readonly bool[] FacilityPaused;
 
         // Son biten gündeki üretim hızı: seviye, memnuniyet, enerji ve kombina dahil. Çalışmadıysa 0.
         public readonly int[] FacilityOutputSpeedPermille;
@@ -257,6 +270,8 @@ namespace GeoWar.Simulation
             DailyProduced = new long[countryCount * resourceCount];
             DailyConsumed = new long[countryCount * resourceCount];
             DailyShortage = new long[countryCount * resourceCount];
+            UseCount = ResourceUses.Count(resourceCount);
+            DailyUsed = new long[countryCount * resourceCount * UseCount];
             CountryPopulation = new long[countryCount];
             EnergyRatioPermille = new int[countryCount];
             EnergyPeoplePermille = new int[countryCount];
@@ -290,6 +305,7 @@ namespace GeoWar.Simulation
             FacilityBuilding = new int[facilityCount];
             FacilityRecipe = new int[facilityCount];
             FacilityBuildDays = new int[facilityCount];
+            FacilityDemolishDays = new int[facilityCount];
             FacilityUpgradeDays = new int[facilityCount];
             FacilityLevel = new int[facilityCount];
             FacilityExperience = new long[facilityCount];
@@ -298,6 +314,8 @@ namespace GeoWar.Simulation
             FacilityPrivate = new bool[facilityCount];
             FacilityStateSharePermille = new int[facilityCount];
             FacilityAlarm = new byte[facilityCount];
+            FacilityMissing = new int[facilityCount];
+            FacilityPaused = new bool[facilityCount];
             FacilityOutputSpeedPermille = new int[facilityCount];
 
             PriceMilli = new long[resourceCount];
@@ -390,6 +408,7 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CitySurveyDays);
             hash = Mix(hash, CountryAtWar);
             hash = Mix(hash, CityGarrisonPerMillion);
+            hash = Mix(hash, FacilityPaused);
 
             for (int slot = 0; slot < FacilityCount; slot++)
             {
@@ -397,6 +416,7 @@ namespace GeoWar.Simulation
                 hash = (hash ^ (ulong)FacilityRecipe[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityLevel[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityBuildDays[slot]) * FnvPrime;
+                hash = (hash ^ (ulong)FacilityDemolishDays[slot]) * FnvPrime;
                 hash = (hash ^ (ulong)FacilityUpgradeDays[slot]) * FnvPrime;
             }
 

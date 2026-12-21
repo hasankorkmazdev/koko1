@@ -34,7 +34,9 @@ namespace GeoWar.Tests
             MapTests.Run((name, passed) => Check(name, passed, true));
             UiTests.Run((name, passed) => Check(name, passed, true), _definition);
             FacilityTests.Run((name, passed) => Check(name, passed, true), _definition);
+            FacilityOverviewTests.Run((name, passed) => Check(name, passed, true), _definition);
             ProductionReportTests.Run((name, passed) => Check(name, passed, true), _definition);
+            ResourceAdviceTests.Run((name, passed) => Check(name, passed, true), _definition);
             MarketTests.Run((name, passed) => Check(name, passed, true), _definition);
             ShipmentTests.Run((name, passed) => Check(name, passed, true), _definition);
             CountryReportTests.Run((name, passed) => Check(name, passed, true), _definition);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
@@ -179,12 +180,54 @@ namespace GeoWar.Simulation
             world.FacilityLevel[slot] = 0;
             world.FacilityExperience[slot] = 0;
             world.FacilityBuildDays[slot] = 0;
+            world.FacilityDemolishDays[slot] = 0;
             world.FacilityUpgradeDays[slot] = 0;
             world.FacilityMachineDays[slot] = 0;
             world.FacilityKombinaPermille[slot] = 0;
             world.FacilityPrivate[slot] = false;
             world.FacilityStateSharePermille[slot] = 0;
             world.FacilityAlarm[slot] = WorldState.AlarmNone;
+            world.FacilityPaused[slot] = false;
+        }
+
+        // Kurulumu bitmiş ve yıkılmayan tesis. Diğerleri üretmez, enerji istemez, kombina ve ulaşım sağlamaz.
+        public static bool IsInService(WorldState world, int slot)
+        {
+            return world.FacilityBuildDays[slot] == 0 && world.FacilityDemolishDays[slot] == 0;
+        }
+
+        // Üretimi olan, hizmetteki devlet tesisi durdurulabilir; şirketin tesisine devlet karışmaz.
+        public static bool CanPause(WorldState world, int slot)
+        {
+            return world.FacilityRecipe[slot] != WorldState.NoRecipe
+                && IsInService(world, slot)
+                && !world.FacilityPrivate[slot];
+        }
+
+        // Üretimi durdurur veya yeniden başlatır; bedelsizdir, seviye ve deneyim kalır. Etkisi sonraki günün hesabında görülür.
+        public static bool TrySetPaused(WorldState world, int slot, bool paused)
+        {
+            if (!CanPause(world, slot) || world.FacilityPaused[slot] == paused)
+            {
+                return false;
+            }
+
+            // Bilerek durdurulan tesisin alarmı kalkar; başlatılınca eksik varsa alarm günlük hesapta yeniden çıkar.
+            world.FacilityPaused[slot] = paused;
+            world.FacilityAlarm[slot] = WorldState.AlarmNone;
+            return true;
+        }
+
+        // Durdurma ve yıkma kararı eski sahibinindir: şehir el değiştirince durdurulan tesisler çalışır, süren yıkımlar iptal olur.
+        public static void ResumeCity(EconomyDefinition definition, WorldState world, int city)
+        {
+            for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
+            {
+                world.FacilityPaused[slot] = false;
+                world.FacilityDemolishDays[slot] = 0;
+            }
+
+            RecomputeKombina(definition, world, city);
         }
 
         // Çok ürünlü tesisin ürününü değiştirir; bedelsizdir, seviye ve deneyim kalır. Şirketin ürününü devlet seçemez.
@@ -214,7 +257,7 @@ namespace GeoWar.Simulation
         public static bool IsReadyToUpgrade(EconomyDefinition definition, WorldState world, int slot)
         {
             if (world.FacilityBuilding[slot] == WorldState.NoBuilding
-                || world.FacilityBuildDays[slot] > 0
+                || !IsInService(world, slot)
                 || world.FacilityUpgradeDays[slot] > 0
                 || world.FacilityPrivate[slot])
             {
@@ -250,33 +293,70 @@ namespace GeoWar.Simulation
             return true;
         }
 
-        // Toplu yükseltme: ülkede hazır olan bu türdeki tesisler, para ve malzeme yettiği kadar yükselir.
-        public static int UpgradeAllReady(EconomyDefinition definition, WorldState world, int country, int building)
+        // Toplu yükseltme: ülkede bu türden hazır olan tesisler.
+        public static void CollectReady(EconomyDefinition definition, WorldState world, int country, int building, List<int> ready)
         {
-            int upgraded = 0;
+            ready.Clear();
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
             {
                 int slot = world.CountrySlots[i];
-                if (world.FacilityBuilding[slot] == building && TryUpgrade(definition, world, country, slot))
+                if (world.FacilityBuilding[slot] == building && IsReadyToUpgrade(definition, world, slot))
                 {
-                    upgraded++;
+                    ready.Add(slot);
                 }
             }
-
-            return upgraded;
         }
 
-        // Tesis kapanınca seviyesi ve deneyimi de gider, slot boşalır. Şirket tesisini devlet kapatamaz.
+        // Hazır tesislerden para ve malzemenin yettikleri: sırayla ayrılır, yetmeyen atlanır. Hiçbir şey harcanmaz.
+        public static void CollectAffordable(EconomyDefinition definition, WorldState world, int country, List<int> ready, List<int> affordable)
+        {
+            affordable.Clear();
+            long money = world.Money[country];
+            var stock = new long[world.ResourceCount];
+            Array.Copy(world.Stock, country * world.ResourceCount, stock, 0, stock.Length);
+            foreach (int slot in ready)
+            {
+                int building = world.FacilityBuilding[slot];
+                int city = world.FacilityCity[slot];
+                int level = world.FacilityLevel[slot];
+                long cost = OrderCosts.UpgradeMoneyMilli(definition, world, city, building, level);
+                if (cost > money || !HasMaterials(definition, world, stock, 0, city, building, level))
+                {
+                    continue;
+                }
+
+                money -= cost;
+                TakeMaterials(definition, world, stock, 0, city, building, level);
+                affordable.Add(slot);
+            }
+        }
+
+        // Şirket tesisini devlet yıkamaz; inşaattaki tesis yıkılabilir, yıkılmakta olan ikinci kez yıkılamaz.
+        public static bool CanClose(WorldState world, int slot)
+        {
+            return world.FacilityBuilding[slot] != WorldState.NoBuilding
+                && world.FacilityDemolishDays[slot] == 0
+                && !world.FacilityPrivate[slot];
+        }
+
+        // Yıkımı başlatır: tesis hemen hizmetten çıkar, süre bitince slot boşalır, seviyesi ve deneyimi gider.
+        // Süren yükseltme iptal olur; harcanan para ve malzeme geri gelmez.
         public static bool TryClose(EconomyDefinition definition, WorldState world, int slot)
         {
-            if (world.FacilityBuilding[slot] == WorldState.NoBuilding || world.FacilityPrivate[slot])
+            if (!CanClose(world, slot))
             {
                 return false;
             }
 
-            ClearSlot(definition, world, slot);
-            RecomputeKombina(definition, world, world.FacilityCity[slot]);
+            int city = world.FacilityCity[slot];
+            int building = world.FacilityBuilding[slot];
+            world.FacilityDemolishDays[slot] = OrderCosts.DemolishDays(definition, world, city, building);
+            world.FacilityUpgradeDays[slot] = 0;
+            world.FacilityPaused[slot] = false;
+            world.FacilityAlarm[slot] = WorldState.AlarmNone;
+            world.RoutesDirty |= definition.BuildingIsTransport[building];
+            RecomputeKombina(definition, world, city);
             return true;
         }
 
@@ -288,7 +368,7 @@ namespace GeoWar.Simulation
             {
                 int other = world.FacilityBuilding[slot];
                 if (other != WorldState.NoBuilding
-                    && world.FacilityBuildDays[slot] == 0
+                    && IsInService(world, slot)
                     && definition.BuildingLinked[building * definition.BuildingCount + other])
                 {
                     links++;
@@ -298,13 +378,13 @@ namespace GeoWar.Simulation
             return links;
         }
 
-        // Şehirdeki fabrikaların verimini bağlantı sayısına göre yeniden yazar; sadece kurulum ve kapanışta çalışır.
+        // Şehirdeki fabrikaların verimini bağlantı sayısına göre yeniden yazar; sadece kurulum, yıkım ve el değiştirmede çalışır.
         public static void RecomputeKombina(EconomyDefinition definition, WorldState world, int city)
         {
             for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
             {
                 int building = world.FacilityBuilding[slot];
-                world.FacilityKombinaPermille[slot] = building == WorldState.NoBuilding || world.FacilityBuildDays[slot] > 0
+                world.FacilityKombinaPermille[slot] = building == WorldState.NoBuilding || !IsInService(world, slot)
                     ? 0
                     : LinkCount(definition, world, city, building) * definition.Balance.KombinaPermillePerLink;
             }
@@ -338,11 +418,15 @@ namespace GeoWar.Simulation
 
         private static bool HasMaterials(EconomyDefinition definition, WorldState world, int country, int city, int building, int level)
         {
-            int stockBase = country * world.ResourceCount;
+            return HasMaterials(definition, world, world.Stock, country * world.ResourceCount, city, building, level);
+        }
+
+        private static bool HasMaterials(EconomyDefinition definition, WorldState world, long[] stock, int stockBase, int city, int building, int level)
+        {
             int end = definition.BuildingMaterialStart[building + 1];
             for (int i = definition.BuildingMaterialStart[building]; i < end; i++)
             {
-                if (world.Stock[stockBase + definition.BuildingMaterialResource[i]] < MaterialNeed(definition, world, city, i, level))
+                if (stock[stockBase + definition.BuildingMaterialResource[i]] < MaterialNeed(definition, world, city, i, level))
                 {
                     return false;
                 }
@@ -353,11 +437,15 @@ namespace GeoWar.Simulation
 
         private static void TakeMaterials(EconomyDefinition definition, WorldState world, int country, int city, int building, int level)
         {
-            int stockBase = country * world.ResourceCount;
+            TakeMaterials(definition, world, world.Stock, country * world.ResourceCount, city, building, level);
+        }
+
+        private static void TakeMaterials(EconomyDefinition definition, WorldState world, long[] stock, int stockBase, int city, int building, int level)
+        {
             int end = definition.BuildingMaterialStart[building + 1];
             for (int i = definition.BuildingMaterialStart[building]; i < end; i++)
             {
-                world.Stock[stockBase + definition.BuildingMaterialResource[i]] -= MaterialNeed(definition, world, city, i, level);
+                stock[stockBase + definition.BuildingMaterialResource[i]] -= MaterialNeed(definition, world, city, i, level);
             }
         }
 

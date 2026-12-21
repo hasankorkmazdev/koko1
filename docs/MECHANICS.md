@@ -79,6 +79,12 @@
        1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır.
        2. Fabrika, girdisini çıkaran maden veya kuyu aynı şehirde kuruluysa da +%2,5 verim kazanır (ör. petrol kuyusu olan şehirde rafineri). Yatağın bulunması yetmez; maden ve santral bu bonusu almaz.
        3. Bağlantılar reçetelerden otomatik çıkar.
+    7. Oyuncu devlet tesisinin üretimini durdurup yeniden başlatabilir; bedelsizdir.
+       1. Durdurulan tesis üretmez; girdi, enerji ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez.
+       2. Süren yükseltme ve kombina bağlantısı devam eder.
+       3. Şehir el değiştirince durdurulan tesisler yeniden çalışır.
+    8. Oyuncu devlet tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
+       1. Yıkım en az o tesisin kurulumu kadar sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.
 14. Stok:
     1. Her ülkenin tek bir genel stoğu vardır; devlet tesislerinin üretimi ve şirket tesislerindeki devlet payı buraya gider.
     2. Binalar girdilerini genel stoktan alır.

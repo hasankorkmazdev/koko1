@@ -229,6 +229,11 @@ namespace GeoWar.Tests
             EnergyPlantRow coalRow = Row(rows, "coal_plant");
             _check("santral: yakıtsız duran sayılır", coalRow.Stopped == 1 && coalRow.Working == 0 && coalRow.ProducedMilli == 0 && world.FacilityAlarm[coalPlant] != WorldState.AlarmNone);
             _check("santral: inşaattaki ayrı sayılır", Row(rows, "wind_plant").UnderConstruction == 1);
+
+            FacilityCommands.TryClose(_definition, world, solar);
+            EnergyReport.CollectPlants(_definition, world, Player, buildings, rows);
+            solarRow = Row(rows, "solar_plant");
+            _check("santral: yıkılan ayrı sayılır", solarRow.Demolishing == 1 && solarRow.Working == 0 && solarRow.ProducedMilli == 0);
             _check("santral: kurulmamış tür boş kalır", Row(rows, "gas_plant").Working == 0 && Row(rows, "gas_plant").Stopped == 0);
         }
 

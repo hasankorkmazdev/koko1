@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GeoWar.Simulation;
 
 namespace GeoWar.Tests
@@ -27,8 +28,17 @@ namespace GeoWar.Tests
             ExperienceFollowsWorkAndWaitsWhenFull();
             UpgradeCostsAndTakesTimeButKeepsWorking();
             BatchUpgradeStopsWhenMoneyRunsOut();
-            ClosingFreesSlotAndLosesLevel();
+            DemolishingTakesAtLeastTheBuildTime();
+            DemolishedFacilityLeavesServiceAtOnce();
+            DemolishingUnfinishedFacilityTakesFullTime();
+            HandoverCancelsDemolition();
             CompanyFacilityCannotBeClosedOrUpgraded();
+            PausedFactoryUsesNothing();
+            PausedFacilityGivesNoAlarm();
+            PausedPlantMakesNoEnergy();
+            PauseIsOnlyForWorkingStateFacilities();
+            PausedFacilityStillUpgrades();
+            PauseEndsWithTheFacilityAndTheOwner();
             ProductIsChosenWhenBuilding();
             ProductCanBeChangedLater();
             DefenseFactoriesMakeMilitaryProducts();
@@ -322,7 +332,10 @@ namespace GeoWar.Tests
             SetStock(world, "cement", 1000);
             int building = world.FacilityBuilding[0];
 
-            _check("toplu: sadece hazır ve aynı tür", FacilityCommands.UpgradeAllReady(_definition, world, 0, building) == 2);
+            var ready = new List<int>();
+            var affordable = new List<int>();
+            FacilityCommands.CollectReady(_definition, world, 0, building, ready);
+            _check("toplu: sadece hazır ve aynı tür", ready.Count == 2 && ready[0] == 0 && ready[1] == 1);
 
             WorldState poor = WorldWith("iron_mine", "iron_mine", "iron_mine", "coal_mine");
             for (int slot = 0; slot < Slots; slot++)
@@ -333,20 +346,120 @@ namespace GeoWar.Tests
             SetStock(poor, "steel", 1000);
             SetStock(poor, "cement", 1000);
             poor.Money[0] = OrderCosts.UpgradeMoneyMilli(_definition, poor, 0, building, 1);
-            _check("toplu: para yettiği kadar", FacilityCommands.UpgradeAllReady(_definition, poor, 0, building) == 1);
-            _check("toplu: para biter", poor.Money[0] == 0);
+            long steel = Stock(poor, "steel");
+            FacilityCommands.CollectReady(_definition, poor, 0, building, ready);
+            FacilityCommands.CollectAffordable(_definition, poor, 0, ready, affordable);
+            _check("toplu: para yettiği kadar", ready.Count == 3 && affordable.Count == 1);
+            _check("toplu: hesap bir şey harcamaz", poor.Money[0] > 0 && Stock(poor, "steel") == steel);
+            _check("toplu: yeten tesis yükselir, para biter", FacilityCommands.TryUpgrade(_definition, poor, 0, affordable[0]) && poor.Money[0] == 0);
+
+            // İlk tesis daha pahalıdır; para yalnızca sonrakilere yeter.
+            poor.Money[0] = 2 * OrderCosts.UpgradeMoneyMilli(_definition, poor, 0, building, 1);
+            poor.FacilityUpgradeDays[0] = 0;
+            poor.FacilityLevel[0] = 3;
+            poor.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 3);
+            FacilityCommands.CollectReady(_definition, poor, 0, building, ready);
+            FacilityCommands.CollectAffordable(_definition, poor, 0, ready, affordable);
+            _check("toplu: yetmeyen atlanır", ready.Count == 3 && affordable.Count == 2 && affordable[0] == 1 && affordable[1] == 2);
+
+            // Malzeme de para gibi sırayla ayrılır.
+            poor.Money[0] = 1000000 * Unit;
+            poor.FacilityLevel[0] = 1;
+            SetStock(poor, "steel", 0);
+            poor.Stock[_definition.ResourceIndex("steel")] = 2 * UpgradeMaterialCost(poor, building, "steel", 1);
+            FacilityCommands.CollectReady(_definition, poor, 0, building, ready);
+            FacilityCommands.CollectAffordable(_definition, poor, 0, ready, affordable);
+            _check("toplu: malzeme yettiği kadar", ready.Count == 3 && affordable.Count == 2);
         }
 
-        private static void ClosingFreesSlotAndLosesLevel()
+        private static void DemolishingTakesAtLeastTheBuildTime()
         {
             WorldState world = WorldWith("iron_mine");
+            bool isLongEnough = true;
+            for (int building = 0; building < _definition.BuildingCount; building++)
+            {
+                isLongEnough &= OrderCosts.DemolishDays(_definition, world, 0, building) >= OrderCosts.BuildDays(_definition, world, 0, building);
+            }
+
+            _check("yıkma: hiçbir tesiste kurulumdan kısa sürmez", isLongEnough);
+
             world.FacilityLevel[0] = 3;
             world.FacilityExperience[0] = 500;
+            _check("yıkma: başlar", FacilityCommands.TryClose(_definition, world, 0));
+            _check("yıkma: süren yıkım ikinci kez başlamaz", !FacilityCommands.TryClose(_definition, world, 0));
 
-            _check("kapatma: olur", FacilityCommands.TryClose(_definition, world, 0));
-            _check("kapatma: slot boşalır", world.FacilityBuilding[0] == WorldState.NoBuilding && FacilityCommands.UsedSlots(world, 0) == 0);
-            _check("kapatma: seviye ve deneyim gider", world.FacilityLevel[0] == 0 && world.FacilityExperience[0] == 0);
-            _check("kapatma: boş slot ikinci kez kapanmaz", !FacilityCommands.TryClose(_definition, world, 0));
+            int days = OrderCosts.BuildDays(_definition, world, 0, _definition.BuildingIndex("iron_mine"));
+            Advance(world, days - 1);
+            _check("yıkma: süre dolmadan slot dolu kalır", world.FacilityBuilding[0] != WorldState.NoBuilding && FacilityCommands.UsedSlots(world, 0) == 1);
+
+            Advance(world, 1);
+            _check("yıkma: süre dolunca slot boşalır", world.FacilityBuilding[0] == WorldState.NoBuilding && FacilityCommands.UsedSlots(world, 0) == 0);
+            _check("yıkma: seviye ve deneyim gider", world.FacilityLevel[0] == 0 && world.FacilityExperience[0] == 0);
+            _check("yıkma: boş slot yıkılmaz", !FacilityCommands.TryClose(_definition, world, 0));
+        }
+
+        private static void DemolishedFacilityLeavesServiceAtOnce()
+        {
+            WorldState world = WorldWith("iron_mine");
+            world.FacilityUpgradeDays[0] = 1;
+            world.FacilityAlarm[0] = WorldState.AlarmActive;
+            FacilityCommands.TryClose(_definition, world, 0);
+            Advance(world, 1);
+
+            _check("yıkma: süren yıkımda üretmez", Stock(world, "iron") == 0);
+            _check("yıkma: süren yükseltme iptal olur", world.FacilityLevel[0] == 1 && world.FacilityUpgradeDays[0] == 0);
+            _check("yıkma: alarm vermez", world.FacilityAlarm[0] == WorldState.AlarmNone);
+            _check("yıkma: durdurulamaz", !FacilityCommands.TrySetPaused(world, 0, true));
+
+            world.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 1);
+            _check("yıkma: yükseltilemez", !FacilityCommands.IsReadyToUpgrade(_definition, world, 0));
+
+            WorldState powered = WorldWith("wind_plant");
+            FacilityCommands.TryClose(_definition, powered, 0);
+            Advance(powered, 1);
+            _check("yıkma: santral enerji üretmez", powered.EnergyProducedMilli[0] == 0);
+        }
+
+        private static void DemolishingUnfinishedFacilityTakesFullTime()
+        {
+            WorldState world = WorldWith("iron_mine");
+            world.FacilityBuildDays[0] = 1;
+            int days = OrderCosts.DemolishDays(_definition, world, 0, _definition.BuildingIndex("iron_mine"));
+
+            _check("yıkma: inşaattaki tesis yıkılır", FacilityCommands.TryClose(_definition, world, 0));
+            Advance(world, days - 1);
+            _check("yıkma: yıkılırken inşaat ilerlemez", world.FacilityBuildDays[0] == 1 && Stock(world, "iron") == 0);
+            Advance(world, 1);
+            _check("yıkma: inşaattaki de tam sürede yıkılır", world.FacilityBuilding[0] == WorldState.NoBuilding && world.FacilityBuildDays[0] == 0);
+        }
+
+        private static void HandoverCancelsDemolition()
+        {
+            var world = new WorldState(2, 1, Slots, _definition.ResourceCount);
+            world.CitySlotStart[1] = Slots;
+            string[] buildings = { "steel_factory", "machine_factory" };
+            for (int slot = 0; slot < buildings.Length; slot++)
+            {
+                int building = _definition.BuildingIndex(buildings[slot]);
+                world.FacilityBuilding[slot] = building;
+                world.FacilityRecipe[slot] = _definition.BuildingDefaultRecipe(building);
+                world.FacilityLevel[slot] = 2;
+            }
+
+            FacilityCommands.TryClose(_definition, world, 0);
+            _check("yıkma: başlayınca kombina bağlantısı gider", world.FacilityKombinaPermille[1] == 0);
+
+            CityHandover.Move(_definition, world, 0, 1, 0);
+            _check("yıkma: şehir el değiştirince iptal olur", world.FacilityDemolishDays[0] == 0 && world.FacilityLevel[0] == 2);
+            _check("yıkma: iptal olunca kombina bağlantısı döner", world.FacilityKombinaPermille[1] == _definition.Balance.KombinaPermillePerLink);
+        }
+
+        private static void Advance(WorldState world, int days)
+        {
+            for (int day = 0; day < days; day++)
+            {
+                EconomySimulator.AdvanceCountry(_definition, world, 0);
+            }
         }
 
         private static void CompanyFacilityCannotBeClosedOrUpgraded()
@@ -357,6 +470,136 @@ namespace GeoWar.Tests
 
             _check("şirket: devlet kapatamaz", !FacilityCommands.TryClose(_definition, world, 0));
             _check("şirket: devlet yükseltemez", !FacilityCommands.IsReadyToUpgrade(_definition, world, 0));
+        }
+
+        private static void PausedFactoryUsesNothing()
+        {
+            WorldState world = FedFactoryWorld();
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            long firstDay = Stock(world, "steel");
+            _check("durdurma: önce çalışır", firstDay > 0 && world.EnergyFactoryDemandMilli[0] == _definition.Balance.FactoryEnergyNeedMilli);
+
+            ulong before = world.Checksum();
+            long experience = world.FacilityExperience[0];
+            int machineDays = world.FacilityMachineDays[0];
+            long iron = Stock(world, "iron");
+            long spare = Stock(world, "spare");
+            _check("durdurma: olur", FacilityCommands.TrySetPaused(world, 0, true));
+            _check("durdurma: ikinci kez olmaz", !FacilityCommands.TrySetPaused(world, 0, true));
+            _check("durdurma: durum özetine girer", world.Checksum() != before);
+
+            for (int day = 0; day < 3; day++)
+            {
+                EconomySimulator.AdvanceCountry(_definition, world, 0);
+            }
+
+            _check("durdurma: günler geçse de sürer", world.FacilityPaused[0]);
+            _check("durdurma: üretmez", Stock(world, "steel") == firstDay && world.FacilityOutputSpeedPermille[0] == 0);
+            _check("durdurma: girdi harcamaz", Stock(world, "iron") == iron);
+            _check("durdurma: bakım malzemesi harcamaz", Stock(world, "spare") == spare && world.FacilityMachineDays[0] == machineDays);
+            _check("durdurma: enerji istemez", world.EnergyFactoryDemandMilli[0] == 0);
+            _check("durdurma: deneyim kazanmaz ve kaybetmez", world.FacilityExperience[0] == experience);
+
+            var rows = new List<CityProduction>();
+            ProductionReport.CollectCities(_definition, world, 0, _definition.ResourceIndex("steel"), rows);
+            _check("durdurma: raporda çalışan sayılmaz", rows.Count == 1 && rows[0].Working == 0 && rows[0].Stopped == 1);
+
+            _check("başlatma: olur", FacilityCommands.TrySetPaused(world, 0, false));
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("başlatma: üretim döner", Stock(world, "steel") == firstDay * 2 && Stock(world, "iron") < iron && world.FacilityExperience[0] > experience);
+        }
+
+        private static void PausedFacilityGivesNoAlarm()
+        {
+            WorldState world = WorldWith("steel_factory", "wind_plant");
+            int iron = _definition.ResourceIndex("iron");
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: girdisiz tesis önce alarm verir", world.FacilityAlarm[0] == WorldState.AlarmActive && world.DailyShortage[iron] > 0);
+
+            FacilityCommands.TrySetPaused(world, 0, true);
+            _check("durdurma: alarm hemen kalkar", world.FacilityAlarm[0] == WorldState.AlarmNone);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: alarm ve eksik yazılmaz", world.FacilityAlarm[0] == WorldState.AlarmNone && world.DailyShortage[iron] == 0);
+
+            // İsyan ve el değiştirme şehrin üretimini durdurur; durdurulan tesis bundan da alarm vermez.
+            world.CityStopDays[0] = 2;
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: şehrin üretimi dururken de alarm yok", world.FacilityAlarm[0] == WorldState.AlarmNone);
+            world.CityStopDays[0] = 0;
+
+            FacilityCommands.TrySetPaused(world, 0, false);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("başlatma: eksik girdi yeniden alarm verir", world.FacilityAlarm[0] == WorldState.AlarmActive);
+        }
+
+        private static void PausedPlantMakesNoEnergy()
+        {
+            WorldState world = WorldWith("coal_plant");
+            SetStock(world, "coal", 1000);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: santral önce çalışır", world.EnergyProducedMilli[0] > 0);
+
+            long coal = Stock(world, "coal");
+            FacilityCommands.TrySetPaused(world, 0, true);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: santral enerji üretmez, yakıt harcamaz", world.EnergyProducedMilli[0] == 0 && Stock(world, "coal") == coal);
+
+            int[] buildings = EnergyReport.EnergyBuildings(_definition);
+            var rows = new EnergyPlantRow[buildings.Length];
+            EnergyReport.CollectPlants(_definition, world, 0, buildings, rows);
+            EnergyPlantRow row = Array.Find(rows, item => item.Building == world.FacilityBuilding[0]);
+            _check("durdurma: santral raporda duran sayılır", row.Stopped == 1 && row.Working == 0 && row.ProducedMilli == 0);
+        }
+
+        private static void PauseIsOnlyForWorkingStateFacilities()
+        {
+            WorldState world = WorldWith("iron_mine", "coal_mine", "port");
+            world.FacilityPrivate[0] = true;
+            world.FacilityBuildDays[1] = 5;
+
+            _check("durdurma: şirketinki durmaz", !FacilityCommands.TrySetPaused(world, 0, true));
+            _check("durdurma: inşaattaki durmaz", !FacilityCommands.TrySetPaused(world, 1, true));
+            _check("durdurma: üretimi olmayan durmaz", !FacilityCommands.TrySetPaused(world, 2, true));
+            _check("durdurma: boş slot durmaz", !FacilityCommands.TrySetPaused(world, 3, true));
+            _check("durdurma: reddedilen iz bırakmaz", Array.TrueForAll(world.FacilityPaused, paused => !paused));
+        }
+
+        private static void PausedFacilityStillUpgrades()
+        {
+            WorldState world = WorldWith("iron_mine");
+            world.FacilityUpgradeDays[0] = 2;
+            FacilityCommands.TrySetPaused(world, 0, true);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("durdurma: süren yükseltme biter", world.FacilityLevel[0] == 2 && world.FacilityPaused[0] && Stock(world, "iron") == 0);
+        }
+
+        private static void PauseEndsWithTheFacilityAndTheOwner()
+        {
+            WorldState world = WorldWith("iron_mine");
+            FacilityCommands.TrySetPaused(world, 0, true);
+            FacilityCommands.TryClose(_definition, world, 0);
+            _check("durdurma: yıkım başlayınca biter", !world.FacilityPaused[0]);
+
+            var taken = new WorldState(2, 1, Slots, _definition.ResourceCount);
+            taken.CitySlotStart[1] = Slots;
+            taken.FacilityBuilding[0] = _definition.BuildingIndex("iron_mine");
+            taken.FacilityRecipe[0] = _definition.RecipeIndex("iron_mine");
+            taken.FacilityLevel[0] = 1;
+            FacilityCommands.TrySetPaused(taken, 0, true);
+            CityHandover.Move(_definition, taken, 0, 1, 0);
+            _check("durdurma: şehir el değiştirince biter", taken.CityOwner[0] == 1 && !taken.FacilityPaused[0]);
+        }
+
+        private static WorldState FedFactoryWorld()
+        {
+            WorldState world = WorldWith("steel_factory", "wind_plant");
+            foreach (string key in new[] { "iron", "coal", "chrome", "spare", "machine" })
+            {
+                SetStock(world, key, 100000);
+            }
+
+            return world;
         }
 
         private static void ProductIsChosenWhenBuilding()

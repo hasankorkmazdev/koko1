@@ -81,6 +81,10 @@ namespace GeoWar.Tests
 
             _check("üretim listesi: inşaattaki tesis yazılır", rows.Count == 1 && rows[0].Building == 1 && rows[0].Working == 0);
             _check("üretim listesi: inşaattaki tesis üretmez", rows[0].ProducedMilli == 0);
+
+            FacilityCommands.TryClose(_definition, world, slot);
+            rows = Cities(world, "iron");
+            _check("üretim listesi: yıkılan tesis yazılır", rows.Count == 1 && rows[0].Demolishing == 1 && rows[0].Building == 0);
         }
 
         private static void MissingInputsStopTheFacility()

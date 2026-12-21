@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
@@ -12,6 +13,12 @@ namespace GeoWar.Simulation
         public static int BuildDays(EconomyDefinition definition, WorldState world, int city, int building)
         {
             return definition.BuildingDays[building];
+        }
+
+        // Yıkım en az kurulum kadar sürer; seviyeye bakılmaz.
+        public static int DemolishDays(EconomyDefinition definition, WorldState world, int city, int building)
+        {
+            return Math.Max(1, BuildDays(definition, world, city, building));
         }
 
         public static long BuildMoneyMilli(EconomyDefinition definition, WorldState world, int city, int building)
@@ -40,6 +47,29 @@ namespace GeoWar.Simulation
         public static long UpgradeMaterialMilli(EconomyDefinition definition, WorldState world, int city, int material, int level)
         {
             return BuildMaterialMilli(definition, world, city, material) * UpgradeScalePermille(definition, level) / Permille;
+        }
+
+        // Aynı türden tesislerin birlikte yükseltilmesi, her biri kendi seviyesinin bedeliyle.
+        public static long UpgradeMoneyMilli(EconomyDefinition definition, WorldState world, List<int> slots)
+        {
+            long total = 0;
+            foreach (int slot in slots)
+            {
+                total += UpgradeMoneyMilli(definition, world, world.FacilityCity[slot], world.FacilityBuilding[slot], world.FacilityLevel[slot]);
+            }
+
+            return total;
+        }
+
+        public static long UpgradeMaterialMilli(EconomyDefinition definition, WorldState world, List<int> slots, int material)
+        {
+            long total = 0;
+            foreach (int slot in slots)
+            {
+                total += UpgradeMaterialMilli(definition, world, world.FacilityCity[slot], material, world.FacilityLevel[slot]);
+            }
+
+            return total;
         }
 
         public static int SurveyDays(EconomyDefinition definition, WorldState world, int city)

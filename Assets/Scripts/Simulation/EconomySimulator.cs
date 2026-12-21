@@ -9,6 +9,7 @@ namespace GeoWar.Simulation
         private const int Permille = EconomyDefinition.Permille;
         private const long Million = EconomyDefinition.Million;
         private const long OneUnit = EconomyDefinition.MilliPerUnit;
+        private const int NothingMissing = -1;
 
         public static void AdvanceDay(EconomyDefinition definition, WorldState world)
         {
@@ -39,6 +40,7 @@ namespace GeoWar.Simulation
             Array.Clear(world.DailyProduced, stockBase, world.ResourceCount);
             Array.Clear(world.DailyConsumed, stockBase, world.ResourceCount);
             Array.Clear(world.DailyShortage, stockBase, world.ResourceCount);
+            Array.Clear(world.DailyUsed, stockBase * world.UseCount, world.ResourceCount * world.UseCount);
 
             RunEnergy(definition, world, country, stockBase);
             RunFacilities(definition, world, country, stockBase);
@@ -67,10 +69,10 @@ namespace GeoWar.Simulation
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
             {
-                // Boş slot, inşaattaki tesis ve üretimsiz tesis enerji işine karışmaz.
+                // Boş slot, inşaattaki, yıkılan, durdurulan ve üretimsiz tesis enerji işine karışmaz.
                 int facility = world.CountrySlots[i];
                 int recipe = world.FacilityRecipe[facility];
-                if (recipe == WorldState.NoRecipe || world.FacilityBuildDays[facility] > 0)
+                if (recipe == WorldState.NoRecipe || !FacilityCommands.IsInService(world, facility) || world.FacilityPaused[facility])
                 {
                     continue;
                 }
@@ -99,14 +101,15 @@ namespace GeoWar.Simulation
                 }
 
                 int speed = InputSpeedPermille(definition, world, world.FacilityCity[facility], world.FacilityBuilding[facility], world.FacilityLevel[facility], Permille);
-                if (!HasInputs(definition, world, stockBase, recipe, speed))
+                int missing = MissingInput(definition, world, stockBase, recipe, speed);
+                if (missing != NothingMissing)
                 {
-                    world.FacilityAlarm[facility] = WorldState.AlarmActive;
+                    RaiseAlarm(world, facility, missing);
                     NoteInputShortage(definition, world, stockBase, recipe, speed);
                     continue;
                 }
 
-                ConsumeInputs(definition, world, stockBase, recipe, speed);
+                ConsumeInputs(definition, world, stockBase, recipe, speed, ResourceUses.Special(world, ResourceUses.EnergyPlants));
                 world.FacilityAlarm[facility] = WorldState.AlarmNone;
                 AddExperience(definition, world, facility, Permille);
                 produced += definition.EnergyMilliPerDay[recipe] * speed / Permille;
@@ -140,8 +143,9 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
+                // Durdurulan tesisin yalnızca yükseltmesi ilerler.
                 int recipe = world.FacilityRecipe[facility];
-                if (recipe == WorldState.NoRecipe)
+                if (recipe == WorldState.NoRecipe || world.FacilityPaused[facility])
                 {
                     continue;
                 }
@@ -164,16 +168,17 @@ namespace GeoWar.Simulation
                 bool isPrivate = world.FacilityPrivate[facility];
 
                 // Girdisi eksik tesis çalışmaz; makine ömrü ve yedek parça da harcamaz.
-                if (!isPrivate && !HasInputs(definition, world, stockBase, recipe, speed))
+                int missing = isPrivate ? NothingMissing : MissingInput(definition, world, stockBase, recipe, speed);
+                if (missing != NothingMissing)
                 {
-                    world.FacilityAlarm[facility] = WorldState.AlarmActive;
+                    RaiseAlarm(world, facility, missing);
                     NoteInputShortage(definition, world, stockBase, recipe, speed);
                     continue;
                 }
 
                 if (kind == RecipeKind.Factory && !TryRunFactoryUpkeep(definition, world, facility, stockBase, isPrivate))
                 {
-                    world.FacilityAlarm[facility] = WorldState.AlarmActive;
+                    RaiseAlarm(world, facility, world.FacilityMachineDays[facility] <= 0 ? definition.Machine : definition.Spare);
                     continue;
                 }
 
@@ -184,7 +189,7 @@ namespace GeoWar.Simulation
                 }
                 else
                 {
-                    ConsumeInputs(definition, world, stockBase, recipe, speed);
+                    ConsumeInputs(definition, world, stockBase, recipe, speed, definition.OutputResource[definition.OutputStart[recipe]]);
                 }
 
                 world.FacilityAlarm[facility] = WorldState.AlarmNone;
@@ -195,9 +200,21 @@ namespace GeoWar.Simulation
             }
         }
 
-        // İnşaat ve yükseltme süresini işletir. Tesis inşaattaysa true döner; yükseltilen tesis çalışmaya devam eder.
+        // İnşaat, yıkım ve yükseltme süresini işletir. Tesis inşaatta veya yıkılıyorsa true döner; yükseltilen tesis çalışmaya devam eder.
         private static bool AdvanceTimers(EconomyDefinition definition, WorldState world, int facility)
         {
+            int demolishDays = world.FacilityDemolishDays[facility];
+            if (demolishDays > 0)
+            {
+                world.FacilityDemolishDays[facility] = demolishDays - 1;
+                if (demolishDays == 1)
+                {
+                    FacilityCommands.ClearSlot(definition, world, facility);
+                }
+
+                return true;
+            }
+
             int buildDays = world.FacilityBuildDays[facility];
             if (buildDays > 0)
             {
@@ -318,6 +335,7 @@ namespace GeoWar.Simulation
 
             world.Stock[index] -= amount;
             world.DailyConsumed[index] += amount;
+            ResourceUses.Add(world, index, ResourceUses.Special(world, ResourceUses.Upkeep), amount);
             return true;
         }
 
@@ -336,7 +354,14 @@ namespace GeoWar.Simulation
             }
         }
 
-        private static bool HasInputs(EconomyDefinition definition, WorldState world, int stockBase, int recipe, int speed)
+        private static void RaiseAlarm(WorldState world, int facility, int missing)
+        {
+            world.FacilityAlarm[facility] = WorldState.AlarmActive;
+            world.FacilityMissing[facility] = missing;
+        }
+
+        // Stoğu yetmeyen ilk girdi; hepsi yetiyorsa NothingMissing.
+        private static int MissingInput(EconomyDefinition definition, WorldState world, int stockBase, int recipe, int speed)
         {
             int end = definition.InputStart[recipe + 1];
             for (int i = definition.InputStart[recipe]; i < end; i++)
@@ -344,14 +369,15 @@ namespace GeoWar.Simulation
                 long need = definition.InputMilliPerDay[i] * speed / Permille;
                 if (world.Stock[stockBase + definition.InputResource[i]] < need)
                 {
-                    return false;
+                    return definition.InputResource[i];
                 }
             }
 
-            return true;
+            return NothingMissing;
         }
 
-        private static void ConsumeInputs(EconomyDefinition definition, WorldState world, int stockBase, int recipe, int speed)
+        // Girdi, verilen kullanıma yazılır: tesisin ürünü veya enerji santralleri.
+        private static void ConsumeInputs(EconomyDefinition definition, WorldState world, int stockBase, int recipe, int speed, int use)
         {
             int end = definition.InputStart[recipe + 1];
             for (int i = definition.InputStart[recipe]; i < end; i++)
@@ -360,6 +386,7 @@ namespace GeoWar.Simulation
                 int index = stockBase + definition.InputResource[i];
                 world.Stock[index] -= need;
                 world.DailyConsumed[index] += need;
+                ResourceUses.Add(world, index, use, need);
             }
         }
 
@@ -404,14 +431,15 @@ namespace GeoWar.Simulation
         private static void RunArmy(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int stockBase)
         {
             ArmyNeeds needs = UnitSupply.DailyNeeds(military, world, country);
+            int army = ResourceUses.Special(world, ResourceUses.Army);
 
             // Savaşı olmayan ülke mühimmat harcamaz; gün içinde savaş başlarsa ilk günün gücü stokta mühimmat olup olmadığına bakar.
             bool hasAmmo = needs.AmmoMilli > 0 || world.Stock[stockBase + definition.Ammunition] > 0;
             world.CountrySupply[country] = new ArmySupply
             {
-                FoodPermille = TakeAvailable(world, stockBase, definition.Food, needs.FoodMilli),
-                FuelPermille = TakeAvailable(world, stockBase, definition.Fuel, needs.FuelMilli),
-                AmmoPermille = hasAmmo ? TakeAvailable(world, stockBase, definition.Ammunition, needs.AmmoMilli) : 0
+                FoodPermille = TakeAvailable(world, stockBase, definition.Food, needs.FoodMilli, army),
+                FuelPermille = TakeAvailable(world, stockBase, definition.Fuel, needs.FuelMilli, army),
+                AmmoPermille = hasAmmo ? TakeAvailable(world, stockBase, definition.Ammunition, needs.AmmoMilli, army) : 0
             };
         }
 
@@ -429,10 +457,11 @@ namespace GeoWar.Simulation
 
             world.CountryPopulation[country] = population;
 
-            int foodRatio = TakeAvailable(world, stockBase, definition.Food, population * balance.FoodMilliPerMillion / Million);
+            int peopleUse = ResourceUses.Special(world, ResourceUses.People);
+            int foodRatio = TakeAvailable(world, stockBase, definition.Food, population * balance.FoodMilliPerMillion / Million, peopleUse);
             long goodsNeed = population * balance.GoodsMilliPerMillion / Million;
-            int goodsRatio = (TakeAvailable(world, stockBase, definition.Medicine, goodsNeed)
-                + TakeAvailable(world, stockBase, definition.Fuel, goodsNeed)) / 2;
+            int goodsRatio = (TakeAvailable(world, stockBase, definition.Medicine, goodsNeed, peopleUse)
+                + TakeAvailable(world, stockBase, definition.Fuel, goodsNeed, peopleUse)) / 2;
 
             int countryTarget = balance.BaseSatisfactionPermille
                 - (Permille - foodRatio) / 2
@@ -463,7 +492,7 @@ namespace GeoWar.Simulation
         }
 
         // Stokta ne varsa ihtiyaç kadar alır, kalanını eksik yazar. Karşılanan oranı döndürür.
-        private static int TakeAvailable(WorldState world, int stockBase, int resource, long need)
+        private static int TakeAvailable(WorldState world, int stockBase, int resource, long need, int use)
         {
             if (need <= 0)
             {
@@ -474,6 +503,7 @@ namespace GeoWar.Simulation
             long taken = Math.Min(world.Stock[index], need);
             world.Stock[index] -= taken;
             world.DailyConsumed[index] += taken;
+            ResourceUses.Add(world, index, use, taken);
             world.DailyShortage[index] += need - taken;
             return (int)(taken * Permille / need);
         }

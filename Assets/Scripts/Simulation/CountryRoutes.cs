@@ -188,7 +188,7 @@ namespace GeoWar.Simulation
                 {
                     int slot = world.CountrySlots[i];
                     int building = world.FacilityBuilding[slot];
-                    if (building == WorldState.NoBuilding || !definition.BuildingIsTransport[building] || world.FacilityBuildDays[slot] > 0)
+                    if (building == WorldState.NoBuilding || !definition.BuildingIsTransport[building] || !FacilityCommands.IsInService(world, slot))
                     {
                         continue;
                     }

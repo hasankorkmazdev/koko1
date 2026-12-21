@@ -145,7 +145,7 @@ namespace GeoWar.Tests
 
             FacilityCommands.TryClose(_definition, world, slot);
 
-            _check("rota: liman kapanınca deniz kapanır", CountryRoutes.Route(_definition, world, 0, 1) == CountryRoutes.NoRoute);
+            _check("rota: limanın yıkımı başlayınca deniz kapanır", CountryRoutes.Route(_definition, world, 0, 1) == CountryRoutes.NoRoute);
         }
 
         private static void AirNeedsAirportsAndAvoidsEnemy()

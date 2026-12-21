@@ -10,6 +10,7 @@ namespace GeoWar.Simulation
         public int Working;
         public int Stopped;
         public int UnderConstruction;
+        public int Demolishing;
         public long ProducedMilli;
     }
 
@@ -67,13 +68,19 @@ namespace GeoWar.Simulation
 
         private static void AddPlant(EconomyDefinition definition, WorldState world, int facility, ref EnergyPlantRow row)
         {
+            if (world.FacilityDemolishDays[facility] > 0)
+            {
+                row.Demolishing++;
+                return;
+            }
+
             if (world.FacilityBuildDays[facility] > 0)
             {
                 row.UnderConstruction++;
                 return;
             }
 
-            if (world.FacilityAlarm[facility] != WorldState.AlarmNone)
+            if (world.FacilityAlarm[facility] != WorldState.AlarmNone || world.FacilityPaused[facility])
             {
                 row.Stopped++;
                 return;
