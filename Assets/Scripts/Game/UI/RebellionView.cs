@@ -197,10 +197,13 @@ namespace GeoWar.Game
             WorldState world = _session.World;
             int city = world.CountryLastLostCity[_session.Player];
             string name = _session.Map.ProvinceNames[city];
-            string state = _session.CountryTitle(world.RebelStateOf[_session.Player]);
-            return lostCities == 1
-                ? name + " elden çıktı ve " + state + " tarafına geçti."
-                : name + " ve " + (lostCities - 1) + " şehir daha elden çıktı, " + state + " tarafına geçti.";
+            string lost = lostCities == 1 ? name : name + " ve " + (lostCities - 1) + " şehir daha";
+
+            // Pencere açılana kadar isyancı devlet düşmüş olabilir.
+            int rebel = world.RebelStateOf[_session.Player];
+            return rebel == WorldState.NoCountry
+                ? lost + " elden çıktı."
+                : lost + " elden çıktı ve " + _session.CountryTitle(rebel) + " tarafına geçti.";
         }
 
         private CityRow AddRow(int city)

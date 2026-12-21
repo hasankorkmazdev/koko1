@@ -1207,6 +1207,21 @@
     margin-top: 8px;
 }
 
+/* Ülke panelinde savaş puanının ve haracın açıklaması. */
+.gw-country-note { margin-top: 5px; }
+
+/* Teslimiyet paneli: yükseklik içeriğinden gelir; açıklama iki satırlık yer tutar, seçim değişince panel oynamaz. */
+.gw-surrender-result {
+    min-height: 32px;
+    margin-top: 6px;
+    font-size: 12px;
+    white-space: normal;
+    flex-shrink: 0;
+}
+
+.gw-surrender-panel > .gw-tax-all { margin-top: 8px; }
+.gw-surrender-panel > .gw-window-header .gw-window-icon { width: 42px; }
+
 .gw-foreign-action {
     flex-grow: 1;
     flex-basis: 0;

@@ -239,9 +239,16 @@ namespace GeoWar.Game
             return finishedDays;
         }
 
+        // Oyuncunun ülkesi düşünce zaman bir daha akmaz.
         public void SetSpeed(int speed)
         {
-            _clock.Speed = speed;
+            _clock.Speed = IsPlayerFallen ? 0 : speed;
+        }
+
+        // Düşen ülkenin şehri kalmaz.
+        public bool IsPlayerFallen
+        {
+            get { return PlayerCityCount == 0; }
         }
 
         public bool IsOwnProvince(int province)
@@ -341,6 +348,72 @@ namespace GeoWar.Game
             }
 
             Relations[country] = CountryRelation.War;
+            return true;
+        }
+
+        public int TruceDaysLeft(int country)
+        {
+            return WarCommands.TruceDaysLeft(World, Player, country);
+        }
+
+        // Savaşılan ülkeyle haraçlı barış için beklenecek gün.
+        public int PeaceOfferDaysLeft(int country)
+        {
+            return WarCommands.PeaceOfferDaysLeft(Definition.Balance, World, Player, country);
+        }
+
+        // Oyuncunun o ülkeye karşı savaş puanı; gerideyse eksidir.
+        public int WarScoreAgainst(int country)
+        {
+            return WarScore.Of(Definition.Balance, World, Player, country);
+        }
+
+        // Haraçlı barış yapılabilir mi? Oyuncu öndeyse haraç ister, gerideyse öder.
+        public PeaceBlock CheckPeace(int country)
+        {
+            bool isAhead = WarScoreAgainst(country) > 0;
+            return PeaceCommands.CheckTribute(Definition.Balance, World, isAhead ? Player : country, isAhead ? country : Player);
+        }
+
+        public bool MakeTributePeace(int country)
+        {
+            bool isAhead = WarScoreAgainst(country) > 0;
+            if (!PeaceCommands.TryTributePeace(Definition.Balance, World, isAhead ? Player : country, isAhead ? country : Player))
+            {
+                return false;
+            }
+
+            Relations[country] = CountryRelation.Peace;
+            return true;
+        }
+
+        public bool CanDemandSurrender(int country)
+        {
+            return SurrenderCommands.CanDemand(Definition.Balance, World, Player, country);
+        }
+
+        // Teslimiyette seçilebilecek bütün şehirler veya yalnızca bu savaşta alınmış olanlar.
+        public bool[] SurrenderCities(int country, bool all)
+        {
+            var cities = new bool[World.CityCount];
+            for (int city = 0; city < cities.Length; city++)
+            {
+                cities[city] = all
+                    ? SurrenderCommands.IsOffered(World, Player, country, city)
+                    : SurrenderCommands.IsHeld(World, Player, country, city);
+            }
+
+            return cities;
+        }
+
+        public bool SignSurrender(int country, bool[] cities)
+        {
+            if (!SurrenderCommands.TrySign(Definition, World, Player, country, cities))
+            {
+                return false;
+            }
+
+            ApplyWorldChanges();
             return true;
         }
 
@@ -528,6 +601,15 @@ namespace GeoWar.Game
         {
             var news = new List<BattleNews>(World.BattleNews);
             World.BattleNews.Clear();
+            return news;
+        }
+
+        // Son sorudan beri düşen ülkeler; olay akışına da burada yazılır.
+        public List<CountryFall> TakeFallNews()
+        {
+            var news = new List<CountryFall>(World.FallNews);
+            World.FallNews.Clear();
+            _eventWatcher.AddFalls(news);
             return news;
         }
 
@@ -752,13 +834,18 @@ namespace GeoWar.Game
                 _seenOwnersVersion = World.OwnersVersion;
                 _ownersChanged = true;
                 ApplyOwners();
+                if (IsPlayerFallen)
+                {
+                    _clock.Speed = 0;
+                }
             }
 
             RefreshDerived();
             _eventWatcher.Scan();
         }
 
-        // Şehir el değiştirdi: illerin sahibi güncellenir, yeni isyancı devletin adı ve ilişkisi yazılır.
+        // Şehir el değiştirdi: illerin sahibi ve isyancı devletlerin adı yazılır. Savaş ilişkisi simülasyondan okunur:
+        // isyancı devlet ana ülkeyle savaşta başlar, düşen ülkenin savaşları biter.
         private void ApplyOwners()
         {
             for (int city = 0; city < World.CityCount; city++)
@@ -769,10 +856,21 @@ namespace GeoWar.Game
             for (int country = World.BaseCountryCount; country < World.CountryCount; country++)
             {
                 int parent = World.RebelParent[country];
-                if (parent != WorldState.NoCountry && _countryTitles[country] == null)
+                if (parent != WorldState.NoCountry)
                 {
                     _countryTitles[country] = string.Format(Ui.RebelStateTitle, _countryTitles[parent]);
-                    Relations[country] = parent == Player ? CountryRelation.War : CountryRelation.Peace;
+                }
+            }
+
+            for (int country = 0; country < World.CountryCount; country++)
+            {
+                if (World.CountryAtWar[Player * World.CountryCount + country])
+                {
+                    Relations[country] = CountryRelation.War;
+                }
+                else if (Relations[country] == CountryRelation.War)
+                {
+                    Relations[country] = CountryRelation.Peace;
                 }
             }
         }

@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Şehir panelindeki bayrağa dokununca açılan panel: ilişki, savaş durumu, ittifaklar ve ülkenin genel bilgileri.
-    // Savaş ilanı çalışır; barış ve ittifak düğmeleri diplomasi mekaniği gelince bağlanacak.
+    // Şehir panelinden veya uzak görünümde haritadan açılan panel: ilişki, savaş durumu, ittifaklar ve ülkenin genel bilgileri.
+    // Savaş ilanı, savaş puanı, haraçlı barış ve teslimiyet çalışır; ittifak düğmeleri diplomasi mekaniği gelince bağlanacak.
     public sealed class CountryPanelView : WindowBase
     {
         private const int NoCountry = -1;
@@ -15,6 +15,7 @@ namespace GeoWar.Game
         private const float StrokeChip = 2.4f;
         private const float StatGap = 4f;
         private const float ActionGap = 6f;
+        private const int PercentDivisor = 10;
 
         private static readonly Color FriendlyTop = UiColors.Hex("#A3BA7C");
         private static readonly Color FriendlyBottom = UiColors.Hex("#829C60");
@@ -30,12 +31,21 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly Action _returned;
         private readonly Action<int> _declareWar;
+        private readonly Action<int> _openTribute;
+        private readonly Action<int> _openSurrender;
         private readonly ScrollView _scroll;
         private readonly FlagElement _flag;
         private readonly VisualElement _status;
         private readonly VisualElement _scoreCell;
         private readonly Label _score;
         private readonly VisualElement _scoreFill;
+        private readonly VisualElement _warGroup;
+        private readonly Label _warScore;
+        private readonly Label _warCities;
+        private readonly Label _warUnits;
+        private readonly Label _warCapital;
+        private readonly Label _warNote;
+        private readonly Label _tribute;
         private readonly Label _noEnemies;
         private readonly VisualElement _enemies;
         private readonly Label _noAllies;
@@ -52,12 +62,17 @@ namespace GeoWar.Game
 
         private int _country = NoCountry;
 
-        public CountryPanelView(VisualElement frame, GameSession session, Action exit, Action returned, Action<int> declareWar)
+        // Düğmelerin son yazıldığı hali; değişmediyse yeniden kurulmazlar, basılan düğme parmağın altından kaybolmaz.
+        private string _shownActions;
+
+        public CountryPanelView(VisualElement frame, GameSession session, Action exit, Action returned, Action<int> declareWar, Action<int> openTribute, Action<int> openSurrender)
             : base(frame, session, WindowKind.Panel, "", "gw-country-panel", exit, hasBack: true)
         {
             _session = session;
             _returned = returned;
             _declareWar = declareWar;
+            _openTribute = openTribute;
+            _openSurrender = openSurrender;
 
             _flag = new FlagElement(null);
             _flag.AddToClassList("gw-country-flag");
@@ -78,6 +93,17 @@ namespace GeoWar.Game
             _score = UiBuilder.Text(scoreRow, "", "gw-stat-value", "gw-f-700");
             VisualElement scoreBar = UiBuilder.Passive(scoreRow, "gw-sat-bar");
             _scoreFill = UiBuilder.Passive(scoreBar, "gw-bar-fill");
+
+            _tribute = UiBuilder.Text(content, "", "gw-info-text", "gw-country-note");
+
+            _warGroup = UiBuilder.Passive(content);
+            UiBuilder.Text(_warGroup, "Savaş puanı", "gw-resource-group", "gw-f-oswald-600");
+            VisualElement warRow = UiBuilder.Passive(_warGroup, "gw-stats", "gw-country-info");
+            _warScore = AddStat(warRow, "Toplam", 0f);
+            _warCities = AddStat(warRow, "Şehirler", StatGap);
+            _warUnits = AddStat(warRow, "Yenilen birlik", StatGap);
+            _warCapital = AddStat(warRow, "Başkent", StatGap);
+            _warNote = UiBuilder.Text(_warGroup, "", "gw-info-text", "gw-muted", "gw-country-note");
 
             UiBuilder.Text(content, "Savaş durumu", "gw-resource-group", "gw-f-oswald-600");
             _noEnemies = UiBuilder.Text(content, "Hiçbir ülkeyle savaşmıyor.", "gw-info-text", "gw-muted");
@@ -140,7 +166,8 @@ namespace GeoWar.Game
             _distanceCell.style.display = foreignOnly;
             _routeCell.style.display = foreignOnly;
 
-            BuildActions(relation);
+            _shownActions = null;
+            _warGroup.style.display = relation == CountryRelation.War ? DisplayStyle.Flex : DisplayStyle.None;
             Refresh();
             Debug.Log("GeoWarUi country=" + _session.CountryKey(country));
         }
@@ -164,6 +191,8 @@ namespace GeoWar.Game
             _population.text = NumberFormat.Compact(world.CountryPopulation[_country]);
             if (_country == _session.Player)
             {
+                _tribute.style.display = DisplayStyle.None;
+                RefreshActions();
                 return;
             }
 
@@ -173,9 +202,52 @@ namespace GeoWar.Game
 
             int route = CountryRoutes.Route(_session.Definition, world, _session.Player, _country);
             _route.text = route == CountryRoutes.NoRoute ? "Yok" : _session.TransportName(route);
+            ShowWarScore();
+            ShowTribute();
+            RefreshActions();
         }
 
-        private static Label AddStat(VisualElement parent, string caption, float marginLeft)
+        // Puanların her biri iki tarafın farkıdır.
+        private void ShowWarScore()
+        {
+            if (_session.Relations[_country] != CountryRelation.War)
+            {
+                return;
+            }
+
+            WorldState world = _session.World;
+            BalanceData balance = _session.Definition.Balance;
+            int player = _session.Player;
+            ShowPoints(_warScore, _session.WarScoreAgainst(_country));
+            ShowPoints(_warCities, WarScore.CityPoints(world, player, _country) - WarScore.CityPoints(world, _country, player));
+            ShowPoints(_warUnits, WarScore.UnitPoints(balance, world, player, _country) - WarScore.UnitPoints(balance, world, _country, player));
+            ShowPoints(_warCapital, WarScore.CapitalPoints(balance, world, player, _country) - WarScore.CapitalPoints(balance, world, _country, player));
+            _warNote.text = balance.TributeMinScore + " puanda haraç, " + balance.SurrenderMinScore + " puanda koşulsuz teslimiyet istenir.";
+        }
+
+        private static void ShowPoints(Label label, int points)
+        {
+            label.text = points > 0 ? "+" + points : points < 0 ? "−" + -points : "0";
+            label.style.color = points > 0 ? UiColors.Good : points < 0 ? UiColors.Warn : UiColors.Text;
+        }
+
+        private void ShowTribute()
+        {
+            WorldState world = _session.World;
+            Tribute received = Tributes.Find(world, _country, _session.Player);
+            Tribute tribute = received ?? Tributes.Find(world, _session.Player, _country);
+            _tribute.style.display = tribute != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (tribute == null)
+            {
+                return;
+            }
+
+            _tribute.text = (received != null ? "Sana haraç ödüyor: günde " : "Haraç ödüyorsun: günde ") + NumberFormat.Amount(Tributes.DailyMilli(world, tribute))
+                + " nakit (vergisinin %" + NumberFormat.Milli((long)tribute.Permille * EconomyDefinition.MilliPerUnit / PercentDivisor) + " kadarı), " + tribute.DaysLeft + " gün kaldı.";
+            _tribute.style.color = received != null ? UiColors.Good : UiColors.Warn;
+        }
+
+        public static Label AddStat(VisualElement parent, string caption, float marginLeft)
         {
             VisualElement cell = UiBuilder.Passive(parent, "gw-stat");
             cell.style.marginLeft = marginLeft;
@@ -243,33 +315,73 @@ namespace GeoWar.Game
             }
         }
 
-        private void BuildActions(CountryRelation relation)
+        // Düğmeler ilişkiye, savaş puanına ve kalan günlere göre değişir.
+        private void RefreshActions()
         {
+            CountryRelation relation = _session.Relations[_country];
+            PeaceBlock peace = _session.CheckPeace(_country);
+            int days = relation == CountryRelation.War ? _session.PeaceOfferDaysLeft(_country) : _session.TruceDaysLeft(_country);
+            bool isAhead = _session.WarScoreAgainst(_country) > 0;
+            bool canDemand = _session.CanDemandSurrender(_country);
+            string actions = relation + " " + peace + " " + days + " " + isAhead + " " + canDemand;
+            if (actions == _shownActions)
+            {
+                return;
+            }
+
+            _shownActions = actions;
             _actions.Clear();
             if (relation == CountryRelation.War)
             {
-                AddAction("Barış teklif et", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, 0f, UiBuilder.NoAction);
+                AddPeaceActions(peace, days, isAhead, canDemand);
             }
             else if (relation == CountryRelation.Ally)
             {
-                AddWarAction();
-                AddAction("İttifakı boz", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, ActionGap, UiBuilder.NoAction);
+                AddWarAction(days);
+                AddAction(_actions, "İttifakı boz", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, ActionGap, UiBuilder.NoAction);
             }
             else if (relation == CountryRelation.Peace)
             {
-                AddWarAction();
+                AddWarAction(days);
                 MetalPanel friendly = new MetalPanel().WithGradient(FriendlyTop, FriendlyBottom).WithInsets(FriendlyInset, UiColors.Clear);
-                AddAction("İttifak teklif et", friendly, FriendlyBorder, FriendlyText, ActionGap, UiBuilder.NoAction);
+                AddAction(_actions, "İttifak teklif et", friendly, FriendlyBorder, FriendlyText, ActionGap, UiBuilder.NoAction);
             }
         }
 
-        private void AddWarAction()
+        private void AddPeaceActions(PeaceBlock peace, int days, bool isAhead, bool canDemand)
         {
             int country = _country;
-            AddAction("Savaş ilan et", UiBuilder.DangerButton(), UiColors.DangerBorder, Color.white, 0f, () => _declareWar(country));
+            if (peace == PeaceBlock.None)
+            {
+                AddAction(_actions, isAhead ? "Haraç iste" : "Haraç öde, barış yap", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, 0f, () => _openTribute(country));
+            }
+            else
+            {
+                string reason = peace == PeaceBlock.TooSoon
+                    ? (isAhead ? "Haraç istemeye " : "Barışa ") + days + " gün var"
+                    : "Haraç için " + _session.Definition.Balance.TributeMinScore + " puan gerek";
+                AddAction(_actions, reason, UiBuilder.MetalButton(), MapPalette.CountryLine, Muted, 0f, UiBuilder.NoAction);
+            }
+
+            if (canDemand)
+            {
+                AddAction(_actions, "Teslimiyet iste", UiBuilder.GoldButton(), MapPalette.CountryLine, UiColors.DarkText, ActionGap, () => _openSurrender(country));
+            }
         }
 
-        private void AddAction(string text, MetalPanel button, Color border, Color textColor, float marginLeft, Action click)
+        private void AddWarAction(int truceDays)
+        {
+            int country = _country;
+            if (truceDays > 0)
+            {
+                AddAction(_actions, "Ateşkes: " + truceDays + " gün", UiBuilder.MetalButton(), MapPalette.CountryLine, Muted, 0f, UiBuilder.NoAction);
+                return;
+            }
+
+            AddAction(_actions, "Savaş ilan et", UiBuilder.DangerButton(), UiColors.DangerBorder, Color.white, 0f, () => _declareWar(country));
+        }
+
+        public static void AddAction(VisualElement parent, string text, MetalPanel button, Color border, Color textColor, float marginLeft, Action click)
         {
             button.WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(click);
             button.AddToClassList("gw-foreign-action");
@@ -277,7 +389,7 @@ namespace GeoWar.Game
             UiBuilder.SetBorder(button, border);
             Label label = UiBuilder.Text(button, text, "gw-f-oswald-700");
             label.style.color = textColor;
-            _actions.Add(button);
+            parent.Add(button);
         }
     }
 }

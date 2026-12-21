@@ -152,6 +152,10 @@ namespace GeoWar.Game
 
         private int _selectedProvince = MapHitTest.NotFound;
 
+        // Teslimiyette masadaki iller ve onları bırakan ülke; seçim ekranı kapalıyken null.
+        private bool[] _offered;
+        private int _offeredBy;
+
         public MapLabelsView(VisualElement parent, GameSession session)
         {
             _session = session;
@@ -190,6 +194,18 @@ namespace GeoWar.Game
             {
                 _provinceTexts[province].AddToClassList("gw-label-selected");
             }
+        }
+
+        // Teslimiyet ekranında masadaki şehirlerin adı uzaktan da görünür, ülkenin adı kalkar.
+        public void ShowOffer(int country, bool[] offered)
+        {
+            _offeredBy = country;
+            _offered = offered;
+        }
+
+        public void HideOffer()
+        {
+            _offered = null;
         }
 
         public void UpdatePositions(Vector2 center, float zoom)
@@ -471,7 +487,8 @@ namespace GeoWar.Game
                 return true;
             }
 
-            if (IsCountryView(zoom))
+            bool isOffered = _offered != null && _offered[province];
+            if (!isOffered && IsCountryView(zoom))
             {
                 return false;
             }
@@ -487,6 +504,7 @@ namespace GeoWar.Game
                 // Bütün şehirleri alınan ülkenin adı kalkar.
                 bool visible = IsCountryView(zoom)
                     && IsReadable(country, zoom)
+                    && !(_offered != null && country.Country == _offeredBy)
                     && CountryReport.CityCount(_session.World, country.Country) > 0;
                 country.Anchor.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!visible)

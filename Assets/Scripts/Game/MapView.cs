@@ -51,6 +51,11 @@ namespace GeoWar.Game
         private int _selectedProvince = MapHitTest.NotFound;
         private int _selectedCountry = WorldState.NoCountry;
 
+        // Teslimiyette masadaki ve oyuncunun seçtiği iller; seçim ekranı kapalıyken null. Sondaki ülkesiz iller dizilerde yoktur.
+        private bool[] _offered;
+        private bool[] _chosen;
+        private int _offeredBy;
+
         public int VertexCount { get; private set; }
         public int TriangleCount { get; private set; }
 
@@ -147,6 +152,51 @@ namespace GeoWar.Game
             BuildOutline(OwnerGroup(owner => owner == _selectedCountry), null, MapPalette.SelectedLine, MapPalette.SelectedLineWidth).WriteTo(_selectionMesh);
         }
 
+        // Teslimiyet ekranı: seçilen iller oyuncunun, seçilmeyenler teslim olan ülkenin rengiyle boyanır; seçilenlerin çevresi çizilir.
+        public void ShowOffer(int country, bool[] offered, bool[] chosen)
+        {
+            bool isOpening = _offered == null;
+            _offeredBy = country;
+            _offered = offered;
+            _chosen = chosen;
+            Select(MapHitTest.NotFound);
+            DrawOffer();
+            if (isOpening)
+            {
+                RefreshWarBorders();
+            }
+        }
+
+        public void HideOffer()
+        {
+            if (_offered == null)
+            {
+                return;
+            }
+
+            _offered = null;
+            _chosen = null;
+            System.Array.Copy(_baseColors, _colors, _colors.Length);
+            Select(MapHitTest.NotFound);
+            RefreshWarBorders();
+        }
+
+        private void DrawOffer()
+        {
+            int player = System.Array.IndexOf(_relations, CountryRelation.Own);
+            for (int province = 0; province < _offered.Length; province++)
+            {
+                if (_offered[province])
+                {
+                    int country = _chosen[province] ? player : _offeredBy;
+                    Paint(_colors, province, MapPalette.Fill(_countryColors.Of(country), _map.ProvinceTone[province]));
+                }
+            }
+
+            _fillMesh.colors32 = _colors;
+            BuildOutline(province => province < _chosen.Length && _chosen[province] ? 0 : NoGroup, null, MapPalette.SelectedLine, MapPalette.SelectedLineWidth).WriteTo(_selectionMesh);
+        }
+
         // Şehir el değiştirince renkler, il çizgileri ve isyancı devletin sınırı yeniden çizilir. Yalnızca o anda çalışır.
         public void RefreshOwners()
         {
@@ -166,6 +216,11 @@ namespace GeoWar.Game
                 DrawSelectedCountry();
             }
 
+            if (_offered != null)
+            {
+                DrawOffer();
+            }
+
             // Çizgi mesh'inin ana bellekteki kopyası bırakıldığı için üstüne yazılamaz; yenisi kurulur.
             Mesh oldLines = _provinceLines.sharedMesh;
             _provinceLines.sharedMesh = BuildProvinceLines().Build(ProvinceLinesName);
@@ -173,9 +228,11 @@ namespace GeoWar.Game
         }
 
         // Oyuncunun savaştığı her ülkenin çevresi, kıyısı dahil soluk kiremit bir bantla çizilir. Savaş başlayınca ve şehir el değiştirince çağrılır.
+        // Teslimiyette masadaki illerin hepsi tek parça sayılır; alınmış şehirlerin arasında bant kalmaz.
         public void RefreshWarBorders()
         {
-            BuildOutline(OwnerGroup(owner => _relations[owner] == CountryRelation.War), null, MapPalette.WarBorder, MapPalette.WarBorderWidth).WriteTo(_warBorderMesh);
+            Func<int, int> enemies = OwnerGroup(owner => _relations[owner] == CountryRelation.War);
+            BuildOutline(province => _offered != null && province < _offered.Length && _offered[province] ? _offeredBy : enemies(province), null, MapPalette.WarBorder, MapPalette.WarBorderWidth).WriteTo(_warBorderMesh);
         }
 
         // Gün bitince ve isyana cevap verilince çağrılır: huzursuzluk kademesi değişen şehirler boyanır. Değişen yoksa renkler gönderilmez.

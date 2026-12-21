@@ -50,7 +50,7 @@ namespace GeoWar.Game
             _supply = UiBuilder.Text(body, "", "gw-battle-line");
             _supply.style.color = UiColors.Warn;
             _note = UiBuilder.Text(body, "Geri çekilirsen birliklerin toplam kaybı %" + session.Military.Battle.RetreatLossPermille / PercentDivisor
-                + " olur; kalan dayanıklılıklarını korurlar.", "gw-battle-line", "gw-muted");
+                + " olur, ekipmanının %" + session.Military.Battle.RetreatCapturePermille / PercentDivisor + " kadarı düşmana kalır; dayanıklılıklarını korurlar.", "gw-battle-line", "gw-muted");
 
             _retreat = UiBuilder.DangerButton().WithClick(OnRetreat);
             _retreat.AddToClassList("gw-tax-all");

@@ -30,7 +30,7 @@ namespace GeoWar.Game
 
         public void Open()
         {
-            _state.text = _session.CountryTitle(_session.Player) + " · " + _session.DateText();
+            _state.text = _session.CountryTitle(_session.Player) + " · " + (_session.IsPlayerFallen ? "Oyun bitti" : _session.DateText());
             Show();
             Debug.Log("GeoWarUi menu open");
         }

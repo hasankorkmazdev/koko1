@@ -22,7 +22,10 @@ namespace GeoWar.Game
         // Panelin boyu içeriğine göre değişir; bu, iki satır bilgisi ve yatağı olan şehirdeki boyudur.
         private const float ForeignPanelHeight = 164f;
         private const float CountryPanelHeight = 348f;
+        private const float SurrenderPanelHeight = 247f;
 
+        // Haritaya sığdırılan ülkenin ekran kenarlarına bıraktığı pay.
+        private const float FitShare = 0.88f;
         private const int NoSlot = -1;
         private const int NoCell = -1;
 
@@ -53,11 +56,14 @@ namespace GeoWar.Game
         private readonly SurveyView _survey;
         private readonly CloseFacilityView _closeFacility;
         private readonly DeclareWarView _declareWar;
+        private readonly TributeView _tribute;
+        private readonly SurrenderView _surrender;
         private readonly FactoriesView _factories;
         private readonly FactoryTypeView _factoryType;
         private readonly CityUnitsView _cityUnits;
         private readonly BattleView _battle;
         private readonly BattleNewsView _battleNews;
+        private readonly GameOverView _gameOver;
         private readonly MainMenuView _mainMenu;
         private readonly NewGameView _newGame;
         private readonly EventFeedView _eventFeed;
@@ -91,6 +97,9 @@ namespace GeoWar.Game
 
         // İsyan penceresi oyunu durdurur; pencere kapanınca oyun bu hızla devam eder.
         private int _speedBeforeRebellions;
+
+        // Teslimiyet ekranı da oyunu durdurur.
+        private int _speedBeforeSurrender;
 
         // Ana menü de oyunu durdurur.
         private int _speedBeforeMenu;
@@ -155,7 +164,8 @@ namespace GeoWar.Game
 
             _provincePanel = new ProvincePanelView(frame, session, text, ClearSelection, OpenCountry, OpenBuilder, OpenTax, OpenProduct, OpenUpgrade, OpenSurvey, OpenClose, OnFacilityChanged);
             _foreignPanel = new ForeignPanelView(frame, session, ClearSelection, OpenCountry);
-            _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected, OpenDeclareWar);
+            _countryPanel = new CountryPanelView(frame, session, ClearSelection, FocusOnSelected, OpenDeclareWar, country => _tribute.Open(country), OpenSurrender);
+            _surrender = new SurrenderView(frame, session, ShowSurrenderSelection, OnSurrenderClosed, ReturnToCountry, OnSurrenderSigned);
             _builder = new BuilderView(frame, session, text, ClearSelection, OnFacilityBuilt, OnStateChanged);
             _resourceDetail = new ResourceDetailView(frame, session, OnAdvice);
             _resourceWindow = new ResourceWindowView(frame, session, _resourceDetail, () => _hud.SetOpenCell(NoCell), () => _hud.RebuildBar(), OnAdvice);
@@ -172,17 +182,19 @@ namespace GeoWar.Game
             _survey = new SurveyView(frame, session, OnFacilityChanged);
             _closeFacility = new CloseFacilityView(frame, session, OnFacilityClosed);
             _declareWar = new DeclareWarView(frame, session, OnWarDeclared);
+            _tribute = new TributeView(frame, session, OnTributePeace);
             _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
             _battle = new BattleView(frame, session, OnRetreated);
             _battleNews = new BattleNewsView(frame, session);
+            _gameOver = new GameOverView(frame, session, OpenMenu);
             _newGame = new NewGameView(frame, session, startNewGame);
             _mainMenu = new MainMenuView(frame, session, _newGame.Open, OnMenuClosed);
             _windows = new WindowBase[]
             {
-                _newGame, _mainMenu, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder,
-                _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _countryPanel, _provincePanel, _foreignPanel
+                _newGame, _mainMenu, _gameOver, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _battle, _cityUnits, _builder,
+                _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _surrender, _countryPanel, _provincePanel, _foreignPanel
             };
-            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _battle, _cityUnits, _builder, _countryPanel };
+            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _battle, _cityUnits, _builder, _countryPanel };
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -317,6 +329,18 @@ namespace GeoWar.Game
             _deposits.UpdatePositions(_camera.Center, _camera.Zoom);
             _marchLines.UpdateView(_camera.Center, _camera.Zoom);
             _marchPopup.UpdatePosition(_camera.Center, _camera.Zoom, CityUnitsView.CoveredWidth);
+        }
+
+        // Teslimiyet ekranı açıkken haritaya dokunmak yalnızca şehir seçer.
+        public bool TryPickSurrenderCity(Vector2 worldPoint)
+        {
+            if (!_surrender.IsOpen)
+            {
+                return false;
+            }
+
+            _surrender.Toggle(MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y));
+            return true;
         }
 
         // Haritadaki birlik kutusuna dokunulduysa o birlikleri solda listeler; aynı kutuya tekrar dokununca kapatır.
@@ -511,7 +535,12 @@ namespace GeoWar.Game
             _labels.RefreshAlarms(_camera.Center, _camera.Zoom);
             RefreshUnits();
             _battleNews.Show(_session.TakeBattleNews());
-            ShowRebellionNews();
+            ShowFalls();
+            if (!_session.IsPlayerFallen)
+            {
+                ShowRebellionNews();
+            }
+
             _eventFeed.Refresh();
         }
 
@@ -557,6 +586,24 @@ namespace GeoWar.Game
             }
 
             _speedBeforeMenu = 0;
+        }
+
+        // Başka ülkenin düşmesi kısa haberdir; oyuncununki oyunu bitirir.
+        private void ShowFalls()
+        {
+            foreach (CountryFall fall in _session.TakeFallNews())
+            {
+                if (fall.Country != _session.Player)
+                {
+                    _battleNews.ShowFall(fall);
+                    continue;
+                }
+
+                ClearSelection();
+                CloseScreens();
+                _hud.RefreshSpeed();
+                _gameOver.Open(fall);
+            }
         }
 
         private void OnRetreated()
@@ -673,10 +720,11 @@ namespace GeoWar.Game
             _hud.SetActiveDock(HudView.DockMarket);
         }
 
-        // Haritada tesisin şehrine gider ve tesisi seçer.
+        // Haritada tesisin şehrine gider ve tesisi seçer. Teslimiyet seçimi sürüyorsa ondan vazgeçilir.
         private void OpenFacility(int slot)
         {
             CloseScreens();
+            _surrender.Close();
             Select(_session.World.FacilityCity[slot], slot);
         }
 
@@ -1029,6 +1077,105 @@ namespace GeoWar.Game
             RefreshUnits();
             _foreignPanel.ShowRelation();
             ShowCountryPanel(country);
+        }
+
+        // Savaşta alınan şehirler zaten oyuncunundur; ilişki, sınır ve adlar yenilenir.
+        private void OnTributePeace(int country)
+        {
+            OnWarDeclared(country);
+            _hud.Refresh();
+            _battleNews.ShowTribute(country);
+        }
+
+        // Seçim ekranı oyunu durdurur ve haritayı o ülkeye götürür.
+        private void OpenSurrender(int country)
+        {
+            if (!_session.CanDemandSurrender(country))
+            {
+                return;
+            }
+
+            CloseScreens();
+            ClearSelection();
+            _speedBeforeSurrender = _session.Speed;
+            _session.SetSpeed(0);
+            _hud.RefreshSpeed();
+            _selectedCountry = country;
+            _surrender.Open(country);
+            FitCities(_surrender.Offered, SurrenderPanelHeight);
+        }
+
+        private void ShowSurrenderSelection()
+        {
+            _mapView.ShowOffer(_selectedCountry, _surrender.Offered, _surrender.Selected);
+            _labels.ShowOffer(_selectedCountry, _surrender.Offered);
+            _labels.UpdatePositions(_camera.Center, _camera.Zoom);
+        }
+
+        private void OnSurrenderClosed()
+        {
+            _mapView.HideOffer();
+            _labels.HideOffer();
+            ClearSelection();
+            if (_speedBeforeSurrender > 0 && _session.Speed == 0)
+            {
+                _session.SetSpeed(_speedBeforeSurrender);
+                _hud.RefreshSpeed();
+            }
+
+            _speedBeforeSurrender = 0;
+        }
+
+        private void ReturnToCountry(int country)
+        {
+            _selectedCountry = country;
+            _mapView.SelectCountry(country);
+            ShowCountryPanel(country);
+        }
+
+        // Ülkenin tamamı alındıysa haberi düşen ülkeler yazar.
+        private void OnSurrenderSigned(int country, int cities)
+        {
+            if (_session.TakeOwnersChange())
+            {
+                OnOwnersChanged();
+            }
+
+            _labels.RefreshRelation(country);
+            _hud.Refresh();
+            RefreshUnits();
+            if (CountryReport.CityCount(_session.World, country) > 0)
+            {
+                _battleNews.ShowSurrender(country, cities);
+            }
+
+            ShowFalls();
+            _eventFeed.Refresh();
+        }
+
+        // Verilen şehirlerin hepsini haritanın panelin üstünde kalan kısmına sığdırır.
+        private void FitCities(bool[] cities, float panelHeight)
+        {
+            MapData map = _session.Map;
+            float minX = float.MaxValue;
+            float minY = float.MaxValue;
+            float maxX = float.MinValue;
+            float maxY = float.MinValue;
+            for (int city = 0; city < cities.Length; city++)
+            {
+                if (cities[city])
+                {
+                    minX = Mathf.Min(minX, map.MinX[city]);
+                    minY = Mathf.Min(minY, map.MinY[city]);
+                    maxX = Mathf.Max(maxX, map.MaxX[city]);
+                    maxY = Mathf.Max(maxY, map.MaxY[city]);
+                }
+            }
+
+            float height = VisibleBottom(panelHeight) - HeaderHeight;
+            float zoom = FitShare * Mathf.Min(MapLayout.ViewWidth / (maxX - minX), height / (maxY - minY));
+            zoom = Mathf.Clamp(zoom, MapLayout.MinZoom, MapLayout.MaxZoom);
+            Focus(new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f), panelHeight, zoom);
         }
 
         private void OnFacilityChanged()

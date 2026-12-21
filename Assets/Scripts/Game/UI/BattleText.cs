@@ -7,6 +7,7 @@ namespace GeoWar.Game
     public static class BattleText
     {
         private const int PercentDivisor = 10;
+        private const int MaxLootItems = 3;
 
         // "320 asker, 2 tank"; kayıp yoksa "yok". Tüfek ve teçhizat askerle birlikte gittiği için ayrıca yazılmaz.
         public static string Losses(GameSession session, BattleNews losses)
@@ -24,6 +25,35 @@ namespace GeoWar.Game
             }
 
             return parts.Count > 0 ? string.Join(", ", parts) : "yok";
+        }
+
+        // "75 B çelik, 4 tank": ele geçirilen mallardan en değerlileri; yoksa boş.
+        public static string Loot(GameSession session, BattleNews news)
+        {
+            if (news.LootMilli == null)
+            {
+                return "";
+            }
+
+            long[] prices = session.Definition.BasePriceMilli;
+            var resources = new List<int>();
+            for (int resource = 0; resource < news.LootMilli.Length; resource++)
+            {
+                if (news.LootMilli[resource] >= EconomyDefinition.MilliPerUnit)
+                {
+                    resources.Add(resource);
+                }
+            }
+
+            resources.Sort((a, b) => (news.LootMilli[b] / EconomyDefinition.MilliPerUnit * prices[b]).CompareTo(news.LootMilli[a] / EconomyDefinition.MilliPerUnit * prices[a]));
+            int shown = System.Math.Min(resources.Count, MaxLootItems);
+            var parts = new string[shown];
+            for (int i = 0; i < shown; i++)
+            {
+                parts[i] = NumberFormat.Compact(news.LootMilli[resources[i]] / EconomyDefinition.MilliPerUnit) + " " + NumberFormat.Lower(session.ResourceViews[resources[i]].Name);
+            }
+
+            return string.Join(", ", parts);
         }
 
         public static string Outcome(GameSession session, BattleNews news)

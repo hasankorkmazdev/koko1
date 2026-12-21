@@ -168,7 +168,7 @@ namespace GeoWar.Game
 
         private void OnMapTapped(Vector2 worldPoint)
         {
-            if (!_ui.TryPickMarchTarget(worldPoint) && !_ui.TryOpenTokenAt(worldPoint))
+            if (!_ui.TryPickSurrenderCity(worldPoint) && !_ui.TryPickMarchTarget(worldPoint) && !_ui.TryOpenTokenAt(worldPoint))
             {
                 _ui.TapProvince(MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y));
             }
