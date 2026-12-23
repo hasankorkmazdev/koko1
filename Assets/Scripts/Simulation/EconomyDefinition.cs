@@ -73,6 +73,9 @@ namespace GeoWar.Simulation
         public int[] BuildingMaterialResource;
         public long[] BuildingMaterialMilli;
 
+        // AI ülkesinin inşaat için elinde tuttuğu malzeme, kaynak başına: docs/AI.md 1.2.5. Malzeme olmayan kaynakta 0.
+        public long[] MaterialKeepMilli;
+
         // a türüne kombina bonusu veren b türü: [a * BuildingCount + b]. Bonusu yalnızca fabrika alır.
         public bool[] BuildingLinked;
 
@@ -342,6 +345,31 @@ namespace GeoWar.Simulation
             definition.BuildingRecipes = recipes.ToArray();
             definition.BuildingMaterialResource = materialResources.ToArray();
             definition.BuildingMaterialMilli = materialAmounts.ToArray();
+            BuildMaterialKeep(definition);
+        }
+
+        // Her malzemeden, onu en çok isteyen tesisin kurulumu; kilitli tesis sayılmaz.
+        private static void BuildMaterialKeep(EconomyDefinition definition)
+        {
+            definition.MaterialKeepMilli = new long[definition.ResourceCount];
+            for (int building = 0; building < definition.BuildingCount; building++)
+            {
+                if (definition.BuildingLocked[building])
+                {
+                    continue;
+                }
+
+                for (int i = definition.BuildingMaterialStart[building]; i < definition.BuildingMaterialStart[building + 1]; i++)
+                {
+                    int resource = definition.BuildingMaterialResource[i];
+                    definition.MaterialKeepMilli[resource] = Math.Max(definition.MaterialKeepMilli[resource], definition.BuildingMaterialMilli[i]);
+                }
+            }
+
+            for (int resource = 0; resource < definition.ResourceCount; resource++)
+            {
+                definition.MaterialKeepMilli[resource] *= definition.Balance.MarketKeepMaterialBuilds;
+            }
         }
 
         // Bağlantılar reçetelerden otomatik çıkar. Biri diğerine girdi veren iki fabrikanın ikisi de bonus alır;

@@ -34,5 +34,3 @@
    1. Her ülke çiftinin olumlu veya olumsuz bir doğal ilişki değeri vardır; veri dosyasında tanımlıdır (ör. Türkiye–Azerbaycan yüksek olumlu).
    2. Oyun başında ilişki puanı doğal ilişki değerinden başlar.
    3. Doğal ilişki değerleri tek bir ölçüte dayanır: tarihi ve kültürel bağlar, mevcut ittifaklar.
-8. İlişki puanı ve doğal ilişki AI ülkeleri arasında da geçerlidir.
-9. Çok güçlenen ülkeye karşı diğer ülkeler ittifak kurabilir.

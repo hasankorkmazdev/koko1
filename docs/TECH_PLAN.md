@@ -19,6 +19,7 @@
    8. Telefon ölçümü, arayüzle (9 ülke, 301.330 köşe, 178.053 üçgen, yaklaşık 2 dakika): 60 FPS, dokunulmazken kaçan kare çok nadir (5 saniyelik 23 dilimin birinde 3 kare), kaydırırken 5 saniyede bir kare 25-34 ms, başlatma kodu yaklaşık 145 ms, bellek yaklaşık 332 MB, ısınma uyarısı yok.
    9. Bu telefon üst sınıf bir işlemciye sahip (Snapdragon 8+ Gen 1); orta seviye telefon ve uzun süreli kullanım henüz ölçülmedi.
    10. Panel ve Tesis Kur ile 3 dakikalık elle kullanım: 60 FPS, 0 hata; dokunurken 5 saniyede 1-5 kare 25-58 ms. Bellek 332 MB'tan 507 MB'a çıktı, 329 MB'ı sınıflandırılamayan bölümde. Sızıntı olup olmadığı henüz bilinmiyor, ölçülecek.
+   11. AI tesis kararlarıyla SimBenchmark (2026-12-22, bilgisayar): 20.000 tesiste gün 1,2 ms, 160.000 tesiste 6,4 ms; aynı makinede önceki commit 1,4 ve 6,8 ms. Bu dünyalarda bütün slotlar dolu olduğu için AI tesis kurmuyor, yalnızca durdurup başlatıyor; kurmanın maliyeti ölçülmedi.
 4. Harita:
    1. İller veri dosyasından üçgenlenip tek mesh olarak çizilir.
    2. Kaydırma ve yakınlaştırma sadece kamerayı hareket ettirir.
@@ -42,7 +43,7 @@
       4. Teslimiyet ekranı (`SurrenderView.cs`) haritayı şehir seçme düzenine alır: oyun durur, dokunuş yalnızca şehir seçer veya bırakır, seçilen iller oyuncunun rengiyle boyanır (`MapView.cs`, `ShowOffer`). Şehrin seçilip seçilemeyeceğine simülasyon karar verir (`SurrenderCommands.cs`).
    3. Kaynak penceresi, raptiyeyle üst bara taşıma ve kaynak kartından açılan bilgi penceresi (fiyat, reçete, kullanım yerleri, şehir bazında üretim): hazır.
       1. Stok ekranı (Kaynak ve Savunma sekmeleri, kaç gün yeteceği) ve Pazar ekranı (fiyat, elle alım satım): hazır.
-      2. Pazar ülkelerin sınırlı teklifleriyle çalışır; yol ücreti başkentler arası mesafeden hesaplanır. AI'ın elinde tuttuğu stok `MarketReserves.cs` dosyasında, süreleri `economy.json` dosyasının `Balance` bölümündedir (`docs/ECONOMY.md` 2.8 ve 2.9).
+      2. Pazar ülkelerin sınırlı teklifleriyle çalışır; yol ücreti başkentler arası mesafeden hesaplanır. AI'ın elinde tuttuğu stok `MarketReserves.cs` dosyasında, süreleri `economy.json` dosyasının `Balance` bölümündedir (`docs/AI.md` 1.2 ve 1.3). AI satış listesini haftada bir, ülkeye göre kayan bir günde günceller (`MarketListIntervalDays`, `docs/AI.md` 1.4); satın alma her gün sürer.
       3. Sevkiyat: karayolu, deniz ve hava çalışır; rota, süre, kapasite ve yoldaki mallar koda geçti. Demiryolu kararla şimdilik yoktur.
       4. Hava rotasının geçtiği ülkeler harita ile oyun başında hesaplanır: ülke sayısının küpü kadar yer tutar, tüm dünya haritasında yöntem değişmelidir.
       5. Tesis Kur'daki "Eksiği al" düğmesi yeni pazar kuralına uymadığı için şimdilik kaldırıldı.
@@ -72,11 +73,15 @@
       1. Şehirler dizide sabit durur, sahibi CityOwner'dan okunur; ülkenin şehir ve slot listeleri yalnızca şehir el değiştirince yeniden kurulur. Fetih de bunu kullanacak.
       2. İsyancı devletler için dizilerin sonunda boş ülke yerleri ayrılır (economy.json, RebelStateSlots). Yer kalmazsa isyan söner, şehir ülkede kalır.
       3. Onay bekleyen varsayımlar: isyancı devlete şehrin nüfus payı kadar stok ve şebeke kapasitesi geçer, para geçmez; isyancı devlet ana ülkeyle savaşta başlar ve mesafeleri ana ülkeden kopyalanır; hazine vergilerden dolar.
-      4. Askerlerin isyancı devlete geçmesi henüz yoktur; şehri elden çıkan birlik başkente çekilir. İsyancı devletin şehri savaşla geri alınır; garnizonu ana ülkeninki gibidir. AI yalnızca pazarda alım satım yapar ve isyana cevap verir.
+      4. Askerlerin isyancı devlete geçmesi henüz yoktur; şehri elden çıkan birlik başkente çekilir. İsyancı devletin şehri savaşla geri alınır; garnizonu ana ülkeninki gibidir. AI pazarda alım satım yapar, isyana cevap verir ve tesis kurar (6.5).
       5. Onay bekleyen varsayım: isyan penceresi kendiliğinden açıldıktan sonra 30 gün yeniden açılmaz (economy.json, RebellionAlertGapDays). Bu süre olmazsa kıtlıkta cevap verilen isyanın yerine hemen yenisi çıkar ve pencere arka arkaya açılır.
       6. Kararma 16 kademelidir ve memnuniyet %40'ın altına inince başlar; renkler yalnızca kademe değişince gönderilir.
    4. Diplomasi: savaş ilanı hazır, testli (`WarCommands.cs`, kuralları `docs/WAR.md` 2); onay penceresinden başlar (`DeclareWarView.cs`). Savaş puanı (`WarScore.cs`), haraçlı barış (`PeaceCommands.cs`, `Tributes.cs`) ve koşulsuz teslimiyet (`SurrenderCommands.cs`) hazır, testli; kuralları `docs/DIPLOMACY.md` 4 ve `docs/WAR.md` 11, sayıları economy.json dosyasındadır. Haraç `TributeView.cs` penceresinden onaylanır. İttifak, ilişki puanı, silahsızlandırma ve kukla devlet henüz yoktur. AI savaş ilan etmez ve barış teklif etmez.
-   5. AI kararları.
+   5. AI kararları:
+      1. Tesis kararları hazır, testli (`AiFacilities.cs`, kuralları `docs/AI.md` 2, sayıları economy.json `Balance` bölümündedir). Ülke kararını kendi günlük hesabının sonunda, 10 günde bir verir; oyuncunun komutlarını kullanır (`FacilityCommands`, `EnergyCommands`).
+      2. İnşaatı süren tesislerin üretimi ülkenin günlük hesabında yazılır (`WorldState.PlannedOutputMilli`, `PlannedEnergyMilli`); pazarda karşılanmayan talep pazar kapanırken yazılır (`WorldState.MarketUnmetMilli`).
+      3. AI'ın satışa çıkardığı miktar, çarpanla küçülmeyen en küçük miktardan azsa satışa çıkmaz (`EconomySimulator.TradeForCountry`). Bu olmadan durdurulan madenin kalan küsuru 1 ve 100 çarpanlı dünyalarda farklı günlerde tükeniyor, fiyatlar ayrışıyordu.
+      4. AI şimdilik tesis geliştirmez, kaynak aramaz, tesis yıkmaz; savaş kararları sırada.
    6. Ordu ve savaş: ordunun kuralları `docs/MILITARY.md`, savaşınkiler `docs/WAR.md` dosyasındadır.
       1. Birlik şemaları hazır, testli: ülke başına `WorldState.CountryTemplates`; parça değerleri ve türler `military.json` dosyasından okunur. Oyun garnizon ve piyade şemasıyla başlar, kalanını oyuncu kurar. Değerler örnektir, denge ayarı yapılmadı.
       2. Ekipman üretimi hazır, testli: üç savunma fabrikası yedi ürünü genel stoğa koyar.

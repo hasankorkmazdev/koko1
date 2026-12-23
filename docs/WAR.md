@@ -60,5 +60,3 @@
    3. Birlik: yenilen veya geri çekilen her düşman birliği 1 puan getirir, en çok 25. Savaş bitene kadar silinmez.
    4. Başkent: düşmanın savaş başındaki başkentini elinde tutan 10 puan alır.
    5. Puanın neye yaradığı `DIPLOMACY.md` 4'tedir.
-12. Henüz karar verilmedi:
-   1. AI ülkelerinin ne zaman savaş ilan edeceği ve nasıl saldıracağı.

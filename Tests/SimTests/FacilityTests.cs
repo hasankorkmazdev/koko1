@@ -775,6 +775,9 @@ namespace GeoWar.Tests
             world.GridCapacityMilli[0] = 1000 * Unit;
             world.EnergyRatioPermille[0] = EconomyDefinition.Permille;
             world.RandomState[0] = 1;
+
+            // Bu testler oyuncunun komutlarını sınar; AI'ın tesis kararları karışmaz.
+            world.CountryPlayerControlled[0] = true;
             for (int resource = 0; resource < _definition.ResourceCount; resource++)
             {
                 world.PriceMilli[resource] = _definition.BasePriceMilli[resource];

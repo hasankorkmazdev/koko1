@@ -282,8 +282,8 @@ namespace GeoWar.Tests
 
             EconomySimulator.AdvanceDay(_definition, world);
 
-            // Hiç tüketilmeyen kaynağın fazlası da satılır: altın gibi.
-            long listed = 400 * Unit / _definition.Balance.MarketSellDivisor;
+            // Hiç tüketilmeyen kaynağın fazlası da satılır: altın gibi. Gün 0, 0. ülkenin liste günüdür; fazlanın tamamı satışa çıkar.
+            long listed = 400 * Unit;
             _check("AI: fazlasını pazara koyar", MarketCommands.OfferMilli(world, 0, gold) == listed);
             _check("AI: stoğundan düşer", Stock(world, 0, gold) == 400 * Unit - listed);
             _check("AI: para hemen gelmez", world.Money[0] == StartMoney);

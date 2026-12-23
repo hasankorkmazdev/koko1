@@ -42,6 +42,8 @@ namespace GeoWar.Simulation
             Array.Clear(world.DailyConsumed, stockBase, world.ResourceCount);
             Array.Clear(world.DailyShortage, stockBase, world.ResourceCount);
             Array.Clear(world.DailyUsed, stockBase * world.UseCount, world.ResourceCount * world.UseCount);
+            Array.Clear(world.PlannedOutputMilli, stockBase, world.ResourceCount);
+            world.PlannedEnergyMilli[country] = 0;
 
             RunEnergy(definition, world, country, stockBase);
             RunFacilities(definition, world, country, stockBase);
@@ -52,7 +54,7 @@ namespace GeoWar.Simulation
 
             RunCities(definition, world, country, stockBase);
             RollEvent(definition, world, country);
-            RunAiPlanning(definition, world, country);
+            AiFacilities.Plan(definition, military, world, country);
         }
 
         public static int LevelSpeedPermille(BalanceData balance, int level)
@@ -139,7 +141,17 @@ namespace GeoWar.Simulation
                 int facility = world.CountrySlots[i];
                 world.FacilityOutputSpeedPermille[facility] = 0;
 
-                if (world.FacilityBuilding[facility] == WorldState.NoBuilding || AdvanceTimers(definition, world, facility))
+                if (world.FacilityBuilding[facility] == WorldState.NoBuilding)
+                {
+                    continue;
+                }
+
+                if (world.FacilityBuildDays[facility] > 0 && world.FacilityDemolishDays[facility] == 0)
+                {
+                    NotePlanned(definition, world, country, facility);
+                }
+
+                if (AdvanceTimers(definition, world, facility))
                 {
                     continue;
                 }
@@ -198,6 +210,28 @@ namespace GeoWar.Simulation
                 int outputSpeed = OutputSpeedPermille(kind, speed, world.FacilityKombinaPermille[facility]);
                 world.FacilityOutputSpeedPermille[facility] = outputSpeed;
                 DeliverOutputs(definition, world, facility, recipe, outputSpeed, stockBase, isPrivate);
+            }
+        }
+
+        // İnşaatı süren tesisin birinci seviyedeki üretimi. AI aynı eksik için ikinci tesis kurmasın diye sayılır: docs/AI.md 2.2.
+        private static void NotePlanned(EconomyDefinition definition, WorldState world, int country, int facility)
+        {
+            int recipe = world.FacilityRecipe[facility];
+            if (recipe == WorldState.NoRecipe)
+            {
+                return;
+            }
+
+            if (definition.Kinds[recipe] == RecipeKind.Energy)
+            {
+                world.PlannedEnergyMilli[country] += definition.EnergyMilliPerDay[recipe];
+                return;
+            }
+
+            int stockBase = country * world.ResourceCount;
+            for (int output = definition.OutputStart[recipe]; output < definition.OutputStart[recipe + 1]; output++)
+            {
+                world.PlannedOutputMilli[stockBase + definition.OutputResource[output]] += definition.OutputMilliPerDay[output];
             }
         }
 
@@ -529,47 +563,12 @@ namespace GeoWar.Simulation
             world.Satisfaction[city] = Math.Max(0, world.Satisfaction[city] - balance.EventSatisfactionHitPermille);
         }
 
-        // AI her ülke için sırayla, seyrek olarak en kârlı reçeteyi hesaplar.
-        private static void RunAiPlanning(EconomyDefinition definition, WorldState world, int country)
-        {
-            int interval = definition.Balance.AiPlanningIntervalDays;
-            if ((world.Day + country) % interval != 0)
-            {
-                return;
-            }
-
-            long bestProfit = long.MinValue;
-            int bestRecipe = 0;
-            for (int recipe = 0; recipe < definition.RecipeCount; recipe++)
-            {
-                long profit = 0;
-                int outputEnd = definition.OutputStart[recipe + 1];
-                for (int i = definition.OutputStart[recipe]; i < outputEnd; i++)
-                {
-                    profit += definition.OutputMilliPerDay[i] * world.PriceMilli[definition.OutputResource[i]] / OneUnit;
-                }
-
-                int inputEnd = definition.InputStart[recipe + 1];
-                for (int i = definition.InputStart[recipe]; i < inputEnd; i++)
-                {
-                    profit -= definition.InputMilliPerDay[i] * world.PriceMilli[definition.InputResource[i]] / OneUnit;
-                }
-
-                if (profit > bestProfit)
-                {
-                    bestProfit = profit;
-                    bestRecipe = recipe;
-                }
-            }
-
-            world.BestRecipe[country] = bestRecipe;
-        }
-
         private static void SettleMarket(EconomyDefinition definition, WorldState world, MilitaryDefinition military)
         {
             BalanceData balance = definition.Balance;
 
             CountOffers(world);
+            Array.Clear(world.MarketUnmetMilli, 0, world.ResourceCount);
 
             // Sıra her gün kayar: hep aynı ülke önce almasın.
             for (int i = 0; i < world.CountryCount; i++)
@@ -614,34 +613,39 @@ namespace GeoWar.Simulation
             }
         }
 
-        // AI ülkesi hedef stoğun altındaysa satın alır, elinde tutacağından fazlasını teklif olarak pazara koyar.
-        // Elindeki tutacağının altına inerse önce kendi satılmamış malını geri alır.
+        // AI ülkesi hedef stoğun altındaysa her gün satın alır. Satış listesini haftada bir günceller: o gün elinde tutacağından
+        // fazlasını teklif olarak pazara koyar, elindeki tutacağının altına inmişse kendi satılmamış malını geri alır (docs/AI.md 1.4).
         private static void TradeForCountry(EconomyDefinition definition, WorldState world, MilitaryDefinition military, int country)
         {
             BalanceData balance = definition.Balance;
             int stockBase = country * world.ResourceCount;
             bool atWar = WarCommands.IsAtWar(world, country);
-            int targetDays = atWar ? balance.MarketWarTargetDays : balance.MarketTargetDays;
+            bool listingDay = (world.Day + country) % balance.MarketListIntervalDays == 0;
 
             for (int resource = 0; resource < world.ResourceCount; resource++)
             {
                 int index = stockBase + resource;
-                long target = (world.DailyConsumed[index] + world.DailyShortage[index]) * targetDays;
-                long keep = Math.Max(target, MarketReserves.KeepMilli(definition, military, world, country, resource, atWar));
-                TakeBackOffer(world, index, resource, keep - world.Stock[index]);
+                long target = MarketReserves.TargetMilli(definition, world, country, resource, atWar);
+                long keep = MarketReserves.HoldMilli(definition, military, world, country, resource, atWar);
+                if (listingDay)
+                {
+                    TakeBackOffer(world, index, resource, keep - world.Stock[index]);
+                }
+
                 long stock = world.Stock[index];
 
                 // Yoldaki mal da sayılır. Hedefin yarısının altına inince sipariş verir: her gün küçük sevkiyat açılmaz.
                 long available = stock + world.InTransitMilli[index];
                 if (available < target * balance.MarketReorderPermille / Permille)
                 {
-                    BuyForCountry(definition, world, country, resource, target - available);
+                    world.MarketUnmetMilli[resource] += BuyNearest(definition, world, country, resource, target - available, long.MaxValue);
                     continue;
                 }
 
-                if (stock > keep)
+                // Çarpanla küçülmeyen en küçük miktardan azı satışa çıkmaz; yoksa artık mal çarpana göre farklı günlerde tükenir.
+                long listed = stock - keep;
+                if (listingDay && listed >= definition.ResourceScale[resource])
                 {
-                    long listed = (stock - keep) / balance.MarketSellDivisor;
                     world.Stock[index] -= listed;
                     world.OfferMilli[index] += listed;
                     world.MarketSupply[resource] += listed;
@@ -661,8 +665,8 @@ namespace GeoWar.Simulation
             }
         }
 
-        // En yakın tekliften başlayarak satın alır.
-        private static void BuyForCountry(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted)
+        // En yakın tekliften başlayarak satın alır; harcama bütçeyi ve hazineyi aşmaz. Alınamayan miktarı döndürür.
+        internal static long BuyNearest(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted, long budgetMilli)
         {
             int count = world.CountryCount;
             int orderStart = buyer * count;
@@ -676,7 +680,7 @@ namespace GeoWar.Simulation
                 }
 
                 long unitCost = MarketCommands.UnitCostMilli(definition, world, buyer, seller, resource);
-                long affordable = unitCost == 0 ? 0 : Math.Max(0, world.Money[buyer]) * OneUnit / unitCost;
+                long affordable = unitCost == 0 ? 0 : Math.Max(0, Math.Min(world.Money[buyer], budgetMilli)) * OneUnit / unitCost;
                 long amount = Math.Min(Math.Min(wanted, offer), affordable);
                 if (amount <= 0)
                 {
@@ -684,6 +688,7 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
+                budgetMilli -= MarketCommands.BuyCostMilli(definition, world, buyer, seller, resource, amount);
                 MarketCommands.Transfer(definition, world, buyer, seller, resource, amount);
                 world.MarketOfferTotal[resource] -= amount;
                 wanted -= amount;
@@ -691,6 +696,7 @@ namespace GeoWar.Simulation
 
             // Karşılanamayan talep de fiyatı yükseltir.
             world.MarketDemand[resource] += wanted;
+            return wanted;
         }
     }
 }

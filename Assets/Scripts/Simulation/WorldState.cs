@@ -57,6 +57,11 @@ namespace GeoWar.Simulation
         // O gün stok yetmediği için karşılanamayan ihtiyaç. AI hedef stoğunu buna göre de hesaplar.
         public readonly long[] DailyShortage;
 
+        // İnşaatı süren tesislerin birinci seviyedeki günlük üretimi: [ülke * kaynak sayısı + kaynak] ve santraller için ülke başına.
+        // Ülkenin günlük hesabında yeniden yazılır; AI aynı eksik için ikinci tesis kurmasın diye okur.
+        public readonly long[] PlannedOutputMilli;
+        public readonly long[] PlannedEnergyMilli;
+
         // O gün stoktan alınanın nereye gittiği: [(ülke * kaynak sayısı + kaynak) * UseCount + kullanım]. Kullanımlar ResourceUses içindedir.
         public readonly int UseCount;
         public readonly long[] DailyUsed;
@@ -118,7 +123,6 @@ namespace GeoWar.Simulation
 
         // Pazarda yalnızca elle alıp satan ülke: oyuncu. AI ülkeleri otomatik alıp satar.
         public readonly bool[] CountryManualTrade;
-        public readonly int[] BestRecipe;
         public readonly ulong[] RandomState;
 
         // İsyana kendisi cevap veren ülke: oyuncu. AI ülkeleri hemen cevap verir.
@@ -230,7 +234,7 @@ namespace GeoWar.Simulation
         // Tesisi durduran kaynak; yalnızca alarm AlarmActive iken geçerlidir. Durduğu anda yazılır: stok gün içinde sonradan dolabilir.
         public readonly int[] FacilityMissing;
 
-        // Oyuncunun durdurduğu tesis: başlatılana kadar üretmez, girdi ve enerji harcamaz, alarm vermez. AI kullanmaz.
+        // Durdurulan tesis: başlatılana kadar üretmez, girdi ve enerji harcamaz, alarm vermez. AI da aynı kuralla durdurur: docs/AI.md 2.6.
         public readonly bool[] FacilityPaused;
 
         // Son biten gündeki üretim hızı: seviye, memnuniyet, enerji ve kombina dahil. Çalışmadıysa 0.
@@ -246,6 +250,9 @@ namespace GeoWar.Simulation
 
         // Kaynak başına toplam teklif; pazar kapanırken hesaplanır, boş kaynakta satıcı aranmasın diye.
         public readonly long[] MarketOfferTotal;
+
+        // Son gün AI ülkelerinin isteyip pazarda bulamadığı miktar, kaynak başına. AI pazar için tesis kurarken okur: docs/AI.md 2.5.
+        public readonly long[] MarketUnmetMilli;
 
         // Yoldaki mallar. Dizi nadiren büyür; günlük hesapta bellek ayrılmaz.
         public Shipment[] ShipmentList;
@@ -301,6 +308,8 @@ namespace GeoWar.Simulation
             DailyProduced = new long[countryCount * resourceCount];
             DailyConsumed = new long[countryCount * resourceCount];
             DailyShortage = new long[countryCount * resourceCount];
+            PlannedOutputMilli = new long[countryCount * resourceCount];
+            PlannedEnergyMilli = new long[countryCount];
             UseCount = ResourceUses.Count(resourceCount);
             DailyUsed = new long[countryCount * resourceCount * UseCount];
             CountryPopulation = new long[countryCount];
@@ -328,7 +337,6 @@ namespace GeoWar.Simulation
             RouteSeen = new bool[countryCount];
             RouteQueue = new int[countryCount];
             CountryManualTrade = new bool[countryCount];
-            BestRecipe = new int[countryCount];
             RandomState = new ulong[countryCount];
 
             Population = new long[cityCount];
@@ -359,6 +367,7 @@ namespace GeoWar.Simulation
             MarketDemand = new long[resourceCount];
             OfferMilli = new long[countryCount * resourceCount];
             MarketOfferTotal = new long[resourceCount];
+            MarketUnmetMilli = new long[resourceCount];
             ShipmentList = new Shipment[Math.Max(MinShipmentCapacity, countryCount * resourceCount * ShipmentsPerStock)];
             InTransitMilli = new long[countryCount * resourceCount];
 

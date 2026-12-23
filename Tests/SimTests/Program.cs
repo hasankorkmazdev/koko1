@@ -57,6 +57,7 @@ namespace GeoWar.Tests
             UnitSupplyTests.Run((name, passed) => Check(name, passed, true), _definition);
             CityBattleTests.Run((name, passed) => Check(name, passed, true), _definition, military);
             MarketReserveTests.Run((name, passed) => Check(name, passed, true), _definition);
+            AiFacilityTests.Run((name, passed) => Check(name, passed, true), _definition);
             EventLogTests.Run((name, passed) => Check(name, passed, true), _definition);
 
             InitialDataTests.Run((name, passed) => Check(name, passed, true));
@@ -256,7 +257,12 @@ namespace GeoWar.Tests
         {
             var settings = new WorldGeneratorSettings { CountryCount = 20, CityCount = 200, Seed = 3 };
             WorldState world = WorldGenerator.Create(_definition, settings);
-            EconomySimulator.AdvanceDay(_definition, world);
+
+            // Isınma: her ülke bir kez satış listesi açsın. Rota tablosu ilk alımda bir kez ayrılır, sonraki günlerde ayrılmaz.
+            for (int day = 0; day < _definition.Balance.MarketListIntervalDays; day++)
+            {
+                EconomySimulator.AdvanceDay(_definition, world);
+            }
 
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int day = 0; day < 30; day++)

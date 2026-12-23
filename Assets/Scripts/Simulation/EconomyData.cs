@@ -147,7 +147,11 @@ namespace GeoWar.Simulation
         public int MarketWarKeepSupplyDays;
         public int MarketKeepAmmoBattleDays;
         public int MarketKeepEquipmentSets;
-        public int MarketSellDivisor;
+
+        // AI inşaat malzemesinin her birinden, onu en çok isteyen tesisi bu kadar kez kuracak miktarı elinde tutar.
+        public int MarketKeepMaterialBuilds;
+        // AI satış listesini bu kadar günde bir günceller: docs/AI.md 1.4.
+        public int MarketListIntervalDays;
 
         // Taban fiyatla değeri bundan küçük teklif alıcıya gösterilmez.
         public int MarketMinOfferValue;
@@ -161,6 +165,11 @@ namespace GeoWar.Simulation
         public int PriceFloorDivisor;
         public int PriceCeilingMultiplier;
         public int AiPlanningIntervalDays;
+
+        // AI tesis kararları: docs/AI.md 2. Hazinede kalacak para günlük vergi gelirinin gün sayısıyla ölçülür.
+        public int AiReserveIncomeDays;
+        public int AiPauseOfferDays;
+        public int AiBuildsPerPlan;
         public int EventChancePerMillion;
         public int EventSatisfactionHitPermille;
         public int RebelStateSlots;

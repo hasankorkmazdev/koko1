@@ -4,7 +4,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // AI ülkesinin elinde tuttuğu stok: docs/ECONOMY.md 2.8.
+    // AI ülkesinin elinde tuttuğu stok: docs/AI.md 1.2.
     public static class MarketReserveTests
     {
         private const long Unit = EconomyDefinition.MilliPerUnit;
@@ -28,6 +28,8 @@ namespace GeoWar.Tests
             PeaceKeepsOneYearOfFood();
             WarKeepsTwoYearsOfFood();
             OtherGoodsKeepNineMonths();
+            ListsOncePerWeek();
+            BuildMaterialsAreKept();
             PeaceKeepsAmmunitionForTheArmy();
             PeaceKeepsOneSpareSetOfWeapons();
             WarTakesWeaponsOffTheMarket();
@@ -45,9 +47,10 @@ namespace GeoWar.Tests
 
             NextDay(world);
 
-            _check("stok tutma: barışta 1 yıllık gıdanın fazlası satılır", Offer(world, food) == 400 * Unit / _balance.MarketSellDivisor);
+            _check("stok tutma: barışta 1 yıllık gıdanın fazlası satılır", Offer(world, food) == 400 * Unit);
             SetStock(world, food, keep);
             world.OfferMilli[food] = 0;
+            SkipToListingDay(world);
             NextDay(world);
             _check("stok tutma: 1 yıllık gıdası olmayan satmaz", Offer(world, food) == 0);
         }
@@ -64,8 +67,59 @@ namespace GeoWar.Tests
 
             _check("stok tutma: savaşta 2 yıllık gıdasını satmaz", Offer(world, food) == 0);
             SetStock(world, food, keep + DailyFood() + 400 * Unit);
+            SkipToListingDay(world);
             NextDay(world);
-            _check("stok tutma: savaşta 2 yıllık gıdanın fazlası satılır", Offer(world, food) == 400 * Unit / _balance.MarketSellDivisor);
+            _check("stok tutma: savaşta 2 yıllık gıdanın fazlası satılır", Offer(world, food) == 400 * Unit);
+        }
+
+        // Çimentoyu yalnızca inşaat kullanır; AI en çok çimento isteyen tesisi iki kez kuracak kadarını satmaz.
+        private static void BuildMaterialsAreKept()
+        {
+            WorldState world = MakeWorld();
+            int cement = _economy.ResourceIndex("cement");
+            long most = 0;
+            for (int i = 0; i < _economy.BuildingMaterialResource.Length; i++)
+            {
+                most = _economy.BuildingMaterialResource[i] == cement ? Math.Max(most, _economy.BuildingMaterialMilli[i]) : most;
+            }
+
+            long keep = most * _balance.MarketKeepMaterialBuilds;
+            _check("stok tutma: inşaat malzemesinin tutulacak miktarı en büyük kurulumdan çıkar", _economy.MaterialKeepMilli[cement] == keep && keep > 0);
+
+            SetStock(world, cement, keep);
+            NextDay(world);
+            _check("stok tutma: tüketilmeyen inşaat malzemesi satılmaz", Offer(world, cement) == 0);
+
+            SetStock(world, cement, keep + 400 * Unit);
+            SkipToListingDay(world);
+            NextDay(world);
+            _check("stok tutma: inşaat malzemesinin fazlası satılır", Offer(world, cement) == 400 * Unit);
+        }
+
+        // Satış listesi haftada bir değişir: arada gelen fazla beklemede kalır, eksilen stok için teklif de geri çekilmez.
+        private static void ListsOncePerWeek()
+        {
+            WorldState world = MakeWorld();
+            int gold = _economy.ResourceIndex("gold");
+            SetStock(world, gold, 400 * Unit);
+            NextDay(world);
+            _check("liste: liste gününde fazlanın tamamı satışa çıkar", Offer(world, gold) == 400 * Unit && world.Stock[gold] == 0);
+
+            SetStock(world, gold, 100 * Unit);
+            NextDay(world);
+            _check("liste: liste günü dışında yeni mal satışa çıkmaz", Offer(world, gold) == 400 * Unit && world.Stock[gold] == 100 * Unit);
+
+            int food = _economy.Food;
+            world.OfferMilli[food] = 1000 * Unit;
+            SetStock(world, food, 0);
+            NextDay(world);
+            _check("liste: liste günü dışında teklif geri çekilmez", Offer(world, food) == 1000 * Unit);
+
+            SkipToListingDay(world);
+            NextDay(world);
+            _check("liste: bir sonraki liste gününde biriken fazla satışa çıkar", Offer(world, gold) == 500 * Unit && world.Stock[gold] == 0);
+            _check("liste: bir sonraki liste gününde eksik stok için teklif geri çekilir", Offer(world, food) < 1000 * Unit);
+            _check("liste: aralık veride", _balance.MarketListIntervalDays > 1);
         }
 
         private static void OtherGoodsKeepNineMonths()
@@ -85,7 +139,7 @@ namespace GeoWar.Tests
 
                 long keep = world.DailyConsumed[medicine] * _balance.MarketKeepDays;
                 long left = world.Stock[medicine] + Offer(world, medicine);
-                _check("stok tutma: öbür ürünlerde 9 ay, " + (war ? "savaşta" : "barışta"), keep > 0 && Offer(world, medicine) == (left - keep) / _balance.MarketSellDivisor);
+                _check("stok tutma: öbür ürünlerde 9 ay, " + (war ? "savaşta" : "barışta"), keep > 0 && Offer(world, medicine) == (left - keep));
             }
         }
 
@@ -100,8 +154,9 @@ namespace GeoWar.Tests
             _check("stok tutma: ordunun 60 günlük mühimmatı satılmaz", daily > 0 && Offer(world, ammunition) == 0);
 
             world.Stock[ammunition] += 400 * Unit;
+            SkipToListingDay(world);
             NextDay(world);
-            _check("stok tutma: fazla mühimmat satılır", Offer(world, ammunition) == 400 * Unit / _balance.MarketSellDivisor);
+            _check("stok tutma: fazla mühimmat satılır", Offer(world, ammunition) == 400 * Unit);
         }
 
         private static void PeaceKeepsOneSpareSetOfWeapons()
@@ -115,7 +170,7 @@ namespace GeoWar.Tests
             NextDay(world);
 
             _check("stok tutma: orduyu bir kez donatacak tüfek satılmaz", Offer(world, rifle) == 0);
-            _check("stok tutma: yedeğin fazlası tank satılır", Offer(world, tank) == 4 * Unit / _balance.MarketSellDivisor);
+            _check("stok tutma: yedeğin fazlası tank satılır", Offer(world, tank) == 4 * Unit);
         }
 
         private static void WarTakesWeaponsOffTheMarket()
@@ -129,6 +184,7 @@ namespace GeoWar.Tests
             bool sold = Offer(world, tank) > 0 && Offer(world, ammunition) > 0;
 
             WarCommands.TryDeclare(world, Neighbor, Ai);
+            SkipToListingDay(world);
             NextDay(world);
 
             _check("stok tutma: savaş çıkınca silah teklifleri geri çekilir", sold && Offer(world, tank) == 0 && world.Stock[tank] == 500 * Unit);
@@ -172,6 +228,16 @@ namespace GeoWar.Tests
             _check("stok tutma: savaşta daha çok tutulur", _balance.MarketWarKeepSupplyDays > _balance.MarketKeepSupplyDays && _balance.MarketWarTargetDays > _balance.MarketTargetDays);
             _check("stok tutma: alım hedefi satış sınırını aşmaz", _balance.MarketTargetDays < _balance.MarketKeepDays && _balance.MarketWarTargetDays < _balance.MarketKeepDays);
             _check("stok tutma: ordu yedeği veride", _balance.MarketKeepAmmoBattleDays > 0 && _balance.MarketKeepEquipmentSets > 0);
+        }
+
+        // AI ülkesinin bir sonraki liste günü (docs/AI.md 1.4).
+        private static void SkipToListingDay(WorldState world)
+        {
+            do
+            {
+                world.Day++;
+            }
+            while ((world.Day + Ai) % _balance.MarketListIntervalDays != 0);
         }
 
         private static void NextDay(WorldState world)
