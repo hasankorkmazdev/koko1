@@ -51,6 +51,7 @@ namespace GeoWar.Game
         private readonly MilitaryView _military;
         private readonly RebellionView _rebellions;
         private readonly TaxView _tax;
+        private readonly TreasuryView _treasury;
         private readonly ProductView _product;
         private readonly UpgradeView _upgrade;
         private readonly SurveyView _survey;
@@ -156,7 +157,7 @@ namespace GeoWar.Game
                 ToggleMarket,
                 ToggleEnergy,
                 ToggleMilitary,
-                ToggleCountryTax,
+                ToggleTreasury,
                 ToggleMenu);
 
             // Pencerelerden önce kurulur, onların arkasında kalır.
@@ -178,6 +179,7 @@ namespace GeoWar.Game
             _military = new MilitaryView(frame, session, OnMilitaryClosed, units => _disband.Open(units));
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
+            _treasury = new TreasuryView(frame, session, () => _provincePanel.Refresh());
             _product = new ProductView(frame, session, text, OnFacilityChanged);
             _upgrade = new UpgradeView(frame, session, text, OnFacilityChanged);
             _survey = new SurveyView(frame, session, OnFacilityChanged);
@@ -194,7 +196,7 @@ namespace GeoWar.Game
             _windows = new WindowBase[]
             {
                 _newGame, _mainMenu, _gameOver, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _disband, _battle, _cityUnits, _builder,
-                _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _surrender, _countryPanel, _provincePanel, _foreignPanel
+                _military, _stock, _factoryType, _factories, _market, _energy, _treasury, _rebellions, _surrender, _countryPanel, _provincePanel, _foreignPanel
             };
             _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _disband, _battle, _cityUnits, _builder, _countryPanel };
 
@@ -793,14 +795,14 @@ namespace GeoWar.Game
             RefreshUnits();
         }
 
-        // Üst bardaki Hazine: ülkenin vergisi, tüm şehirlere aynı oran. Aynı yere dokunmak kapatır.
-        private void ToggleCountryTax()
+        // Üst bardaki Hazine: ülkenin vergi oranı ve şehirlerin vergisi. Aynı yere dokunmak kapatır.
+        public void ToggleTreasury()
         {
-            bool wasOpen = _tax.IsOpen && _tax.IsCountry;
+            bool wasOpen = _treasury.IsOpen;
             CloseScreens();
             if (!wasOpen)
             {
-                _tax.OpenCountry();
+                _treasury.Open();
             }
         }
 

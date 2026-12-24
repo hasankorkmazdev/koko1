@@ -28,6 +28,7 @@ namespace GeoWar.Game
         private const string TestViewRebelState = "rebel-state";
         private const string TestViewRebelMap = "rebel-map";
         private const string TestViewTax = "tax";
+        private const string TestViewTreasury = "treasury";
         private const string TestViewMenu = "menu";
         private const string TestViewResourceMap = "resource-map";
         private const string TestViewNewGame = "new-game";
@@ -366,6 +367,10 @@ namespace GeoWar.Game
                 else if (_testView == TestViewTax)
                 {
                     _ui.OpenTaxForSelected();
+                }
+                else if (_testView == TestViewTreasury)
+                {
+                    _ui.ToggleTreasury();
                 }
                 else if (_testView == TestViewResourceMap)
                 {

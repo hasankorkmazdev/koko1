@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GeoWar.Simulation;
 
 namespace GeoWar.Tests
@@ -38,6 +39,7 @@ namespace GeoWar.Tests
             RateChangesAtMostOncePerYear();
             NextChangeYearFollowsTheDate();
             IncomeFollowsEachCity();
+            ReportListsHighestIncomeFirst();
             ZeroTaxPaysNothing();
             HigherTaxLowersSatisfactionOnlyThere();
             ConcessionKeepsTheRate();
@@ -199,6 +201,38 @@ namespace GeoWar.Tests
             EconomySimulator.AdvanceCountry(_definition, world, Player);
 
             _check("gelir: şehirlerin kendi oranından", expected > 0 && world.Money[Player] - money == expected);
+        }
+
+        private static void ReportListsHighestIncomeFirst()
+        {
+            const long people = 1000000;
+            const int concessionDays = 5;
+            WorldState world = MakeWorld(4, 1);
+            for (int city = 0; city < 4; city++)
+            {
+                world.Population[city] = people * (city + 1);
+            }
+
+            TaxCommands.TrySetCity(_definition, world, Player, 0, HighRate);
+            TaxCommands.ApplyDecisions(world);
+            TaxCommands.TrySetCity(_definition, world, Player, 1, LowRate);
+            world.CityConcessionDays[3] = concessionDays;
+
+            // Gelir sırası oran × nüfus: 60, 60, 40 ve tavizli şehir 0. Eşitlikte kalabalık şehir öndedir.
+            var rows = new List<CityTax>();
+            TaxReport.CollectCities(_definition, world, Player, rows);
+            _check("vergi listesi: çok verenden aza, yalnızca kendi şehirleri", rows.Count == 4 && rows[0].City == 2 && rows[1].City == 0 && rows[2].City == 1 && rows[3].City == 3);
+            _check("vergi listesi: tavizli şehir vergi vermez", rows[3].IncomeMilli == 0 && rows[3].Percent == 0 && rows[3].ConcessionDays == concessionDays);
+            _check("vergi listesi: bekleyen karar ayrı durur", rows[2].Percent == StartRate && rows[2].NextPercent == LowRate);
+
+            long total = 0;
+            foreach (CityTax row in rows)
+            {
+                total += row.IncomeMilli;
+            }
+
+            EconomySimulator.AdvanceCountry(_definition, world, Player);
+            _check("vergi listesi: toplam ülkenin gelirine eşit", total > 0 && total == world.CountryTaxIncomeMilli[Player]);
         }
 
         private static void ZeroTaxPaysNothing()
