@@ -19,6 +19,11 @@ namespace GeoWar.Game
         public string SatisfactionLowIcon;
         public string SurveyIcon;
         public string ResearchIcon;
+        public string ConstructionStatusIcon;
+        public string ResearchStatusIcon;
+        public string DemolishStatusIcon;
+        public string SelectAllIcon;
+        public string DisbandIcon;
         public string DemolishIcon;
         public string ScaleStandIcon;
         public string ScaleBeamIcon;

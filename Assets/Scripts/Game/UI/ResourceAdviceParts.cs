@@ -128,11 +128,10 @@ namespace GeoWar.Game
             };
             row.Note.style.color = Muted;
 
-            MetalPanel button = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(click);
-            button.AddToClassList("gw-text-button");
+            var button = new GameButton(ButtonSize.Normal, ButtonTone.Metal, click);
             button.AddToClassList("gw-advice-button");
             root.Add(button);
-            row.Button = UiBuilder.Text(button, "", "gw-f-700");
+            row.Button = button.AddText("");
             return row;
         }
 
@@ -238,7 +237,7 @@ namespace GeoWar.Game
                 case AdviceKind.Upgrade:
                     int level = _session.World.FacilityLevel[advice.Slot];
                     row.Title.text = advice.Count > 1 ? advice.Count + " tesis geliştirmeye hazır" : "Geliştirmeye hazır";
-                    row.Note.text = _session.Map.ProvinceNames[advice.City] + NoteSeparator + "Sv " + NumberFormat.Roman(level) + "→" + NumberFormat.Roman(level + 1)
+                    row.Note.text = _session.Map.ProvinceNames[advice.City] + NoteSeparator + "Sv " + level + "→" + (level + 1)
                         + NoteSeparator + NumberFormat.Amount(advice.CostMilli) + " nakit";
                     row.Button.text = "Git";
                     break;

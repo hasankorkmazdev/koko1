@@ -13,7 +13,7 @@
     right: 0;
     bottom: 0;
     color: #E8E0C8;
-    font-size: 12px;
+    font-size: 11px;
     -unity-font-definition: resource("Fonts/BarlowSC-500");
 }
 
@@ -123,7 +123,7 @@
 }
 
 .gw-cell-caption {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
@@ -134,13 +134,13 @@
 
 .gw-cell-income {
     margin-left: 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #9DBB6A;
 }
 
 .gw-cell-value {
     margin-top: 1px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Değerin solundaki görsel. Negatif kenar boşluğu satırı yükseltmez, yazılar yan kutularla hizalı kalır. */
@@ -188,7 +188,7 @@
 }
 
 .gw-stock-value {
-    font-size: 11px;
+    font-size: 10px;
 }
 
 /* Kaynağı uyarı süresinden önce bitecek kutu: kırmızı çerçeve yanıp söner. Süre HudView.WarningPulseMs ile aynıdır. */
@@ -224,7 +224,7 @@
 }
 
 .gw-date {
-    font-size: 12px;
+    font-size: 11px;
 }
 
 /* Günün ne kadarının geçtiğini gösteren ince çubuk. */
@@ -241,19 +241,7 @@
     transform-origin: left center;
 }
 
-.gw-speed {
-    width: 28px;
-    height: 26px;
-    margin-left: 2px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-}
-
-.gw-speed-label {
-    font-size: 12px;
-}
+.gw-speed { margin-left: 2px; }
 
 /* Uyarı şeridi */
 /* İsyan düğmesi; yalnızca isyan varken görünür. */
@@ -277,7 +265,7 @@
 }
 
 .gw-alert-count {
-    font-size: 12px;
+    font-size: 11px;
 }
 
 /* Yakınlaştırma */
@@ -287,20 +275,7 @@
     top: 132px;
 }
 
-.gw-zoom-button {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 4px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-}
-
-.gw-zoom-icon {
-    width: 18px;
-    height: 18px;
-}
+.gw-zoom-button { margin-bottom: 4px; }
 
 /* Harita görünümleri: sağ altta, alt şeridin üstünde; liste aşağıdan yukarı büyür. */
 .gw-map-views {
@@ -314,15 +289,6 @@
     height: 40px;
     align-items: center;
     justify-content: center;
-}
-
-.gw-map-view-button {
-    width: 36px;
-    height: 36px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
 }
 
 /* Kaynak görünümünde şehrin bilinen yatakları. Kutu tek satır boyundadır: ilk satır şehrin altında durur, diğerleri aşağı taşar. */
@@ -348,7 +314,7 @@
 .gw-deposit-count {
     flex-shrink: 0;
     margin-left: 1px;
-    font-size: 14px;
+    font-size: 13px;
     color: #F0E9D2;
     -unity-text-outline-width: 0.25px;
     -unity-text-outline-color: #0A0906;
@@ -363,7 +329,7 @@
 }
 
 .gw-menu-name {
-    font-size: 54px;
+    font-size: 50px;
     letter-spacing: 3px;
     color: #CFC6A6;
     -unity-font-definition: resource("Fonts/SairaStencilOne-400");
@@ -371,7 +337,7 @@
 
 .gw-menu-state {
     margin: 4px 0 24px 0;
-    font-size: 14px;
+    font-size: 13px;
     color: #B5AE92;
 }
 
@@ -383,7 +349,7 @@
     justify-content: center;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 17px;
+    font-size: 16px;
 }
 
 /* Alt şerit */
@@ -415,7 +381,7 @@
     top: 2px;
     height: 14px;
     padding: 0 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #15110A;
     -unity-text-align: middle-center;
 }
@@ -437,7 +403,7 @@
 }
 
 .gw-dock-label {
-    font-size: 12px;
+    font-size: 11px;
 }
 
 /* Paneller */
@@ -452,8 +418,8 @@
     border-top-color: #A88A3A;
 }
 
-.gw-province-panel { height: 398px; }
-.gw-country-panel { height: 348px; }
+.gw-province-panel { height: 422px; }
+.gw-country-panel { height: 350px; }
 
 /* Bütün pencerelerin ortak başlığı (WindowBase.cs): geri oku, bayrak veya simge, ad, alt yazı, kapatma düğmesi. */
 .gw-window-header {
@@ -480,7 +446,7 @@
 
 .gw-window-subtitle {
     margin-top: 2px;
-    font-size: 12px;
+    font-size: 11px;
     color: #B5AE92;
 }
 
@@ -493,7 +459,7 @@
 
 .gw-window-lead-flag .gw-window-icon { width: 42px; }
 
-.gw-panel > .gw-window-header { min-height: 34px; }
+.gw-panel > .gw-window-header { min-height: 36px; }
 .gw-country-panel > .gw-window-header { min-height: 40px; }
 .gw-popup > .gw-window-header { padding: 8px 10px 0 10px; }
 
@@ -503,8 +469,8 @@
 }
 
 /* Dar tabloda simge, ad ve düğme yan yana sığsın. */
-.gw-units-table .gw-tag { font-size: 14px; }
-.gw-units-table .gw-icon-button { margin-right: 2px; }
+.gw-units-table .gw-tag { font-size: 13px; }
+.gw-units-table .gw-window-button { margin-right: 2px; }
 
 .gw-units-table .gw-window-icon {
     width: 20px;
@@ -534,35 +500,64 @@
     background-color: #CFC6A6;
     color: #241F14;
     rotate: -1deg;
-    font-size: 18px;
+    font-size: 17px;
     letter-spacing: 1px;
     -unity-font-definition: resource("Fonts/SairaStencilOne-400");
     flex-shrink: 0;
 }
 
-.gw-tag-small { font-size: 16px; }
-.gw-tag-long { font-size: 14px; }
+.gw-tag-small { font-size: 15px; }
+.gw-tag-long { font-size: 13px; }
 
-.gw-icon-button {
-    width: 34px;
-    height: 34px;
+/* Ortak düğme (GameButton.cs): dört boy, üç renk. Ekranlara ait sınıflar yalnızca genişlik ve boşluk verir. */
+.gw-btn {
+    flex-direction: row;
     flex-shrink: 0;
-    margin-right: 6px;
     align-items: center;
     justify-content: center;
+    padding: 0 10px;
     border-width: 1px;
     border-color: #0A0906;
 }
 
-.gw-close-icon {
-    width: 16px;
-    height: 16px;
+.gw-btn-xs { height: 24px; font-size: 10px; }
+.gw-btn-s { height: 28px; font-size: 11px; }
+.gw-btn-m { height: 36px; font-size: 11px; }
+.gw-btn-l { height: 44px; font-size: 13px; }
+
+.gw-btn-square { padding: 0; }
+.gw-btn-xs.gw-btn-square { width: 24px; }
+.gw-btn-s.gw-btn-square { width: 28px; }
+.gw-btn-m.gw-btn-square { width: 36px; }
+.gw-btn-l.gw-btn-square { width: 44px; }
+
+.gw-btn-gold { border-color: #4E3F12; }
+.gw-btn-danger { border-color: #2E0F09; }
+.gw-btn-selected { border-color: #CFAB52; }
+
+.gw-btn-icon { flex-shrink: 0; margin-right: 5px; }
+.gw-btn-square > .gw-btn-icon { margin-right: 0; }
+.gw-btn-xs > .gw-btn-icon { width: 14px; height: 14px; }
+.gw-btn-s > .gw-btn-icon { width: 16px; height: 16px; }
+.gw-btn-m > .gw-btn-icon { width: 18px; height: 18px; }
+.gw-btn-l > .gw-btn-icon { width: 18px; height: 18px; }
+
+/* Görünmeyen dokunma payı; taşma miktarını kod verir. */
+.gw-btn-touch { position: absolute; }
+
+/* Yan yana düğmeler satırı eşit paylaşır. */
+.gw-btn-fill {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    padding: 0 4px;
 }
 
-.gw-back-icon {
-    width: 18px;
-    height: 18px;
-}
+/* Pencerenin altındaki ana düğme */
+.gw-btn-bottom { margin-top: 6px; }
+
+/* Pencere başlığındaki geri ve kapatma düğmesi */
+.gw-window-button { margin-right: 6px; }
 
 .gw-stats {
     flex-direction: row;
@@ -581,13 +576,13 @@
 }
 
 .gw-stat-caption {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
 .gw-stat-value {
     margin-top: 1px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Şehir panelinin bilgi sırası. Yükseklik, içindeki vergi ve kaynak ara düğmelerinin dokunma alanıdır. */
@@ -617,9 +612,9 @@
     justify-content: space-between;
 }
 
-.gw-city-value { font-size: 13px; }
+.gw-city-value { font-size: 12px; }
 
-.gw-city-income { font-size: 12px; }
+.gw-city-income { font-size: 11px; }
 
 .gw-city-bar {
     height: 4px;
@@ -661,7 +656,7 @@
     justify-content: center;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-survey-icon {
@@ -709,7 +704,7 @@
     border-width: 1px;
     border-color: #5F5C44;
     background-color: #201F16;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-chip-icon {
@@ -771,17 +766,6 @@
     flex-shrink: 0;
 }
 
-.gw-text-button {
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 8px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-    font-size: 12px;
-}
-
 .gw-slots {
     margin-top: 5px;
     flex-shrink: 0;
@@ -789,7 +773,7 @@
 
 .gw-slots-caption {
     margin-bottom: 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
@@ -844,11 +828,11 @@
     height: 40px;
 }
 
-/* Oyuncunun durdurduğu tesis soluk durur. */
-.gw-tile-paused > .gw-tile-icon { opacity: 0.5; }
+/* Durdurulan, inşaattaki, AR-GE'deki ve yıkılan tesis soluk durur. */
+.gw-tile-paused > .gw-tile-icon, .gw-tile-building > .gw-tile-icon, .gw-tile-upgrading > .gw-tile-icon, .gw-tile-demolishing > .gw-tile-icon { opacity: 0.5; }
 
-/* Durdurulan tesisin simgesinin ortasındaki II işareti */
-.gw-tile-pause {
+/* Durum işareti: durdurma simgenin ortasında, inşaat, AR-GE ve yıkım bütün kutunun üstünde */
+.gw-tile-mark {
     position: absolute;
     left: 9px;
     top: 9px;
@@ -860,11 +844,24 @@
     background-color: rgba(10, 9, 6, 0.35);
 }
 
-.gw-tile-paused > .gw-tile-pause { display: flex; }
+.gw-tile-paused > .gw-tile-mark-paused, .gw-tile-building > .gw-tile-mark-building, .gw-tile-upgrading > .gw-tile-mark-upgrading, .gw-tile-demolishing > .gw-tile-mark-demolishing { display: flex; }
 
-.gw-tile-pause-icon {
+.gw-tile-mark-icon {
     width: 20px;
     height: 20px;
+}
+
+.gw-tile-mark-building, .gw-tile-mark-upgrading, .gw-tile-mark-demolishing {
+    left: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    background-color: rgba(10, 9, 6, 0.55);
+}
+
+.gw-tile-mark-building > .gw-tile-mark-icon, .gw-tile-mark-upgrading > .gw-tile-mark-icon, .gw-tile-mark-demolishing > .gw-tile-mark-icon {
+    width: 28px;
+    height: 28px;
 }
 
 /* Yükseltmeye hazır tesisin mavi çerçevesi, kutunun kendi çerçevesinin üstünde yanıp söner. Süre ProvincePanelView.ReadyPulseMs ile aynıdır. */
@@ -898,7 +895,7 @@
     height: 16px;
     background-color: #A88A3A;
     color: #15110A;
-    font-size: 12px;
+    font-size: 11px;
     -unity-text-align: middle-center;
     -unity-font-definition: resource("Fonts/Oswald-700");
 }
@@ -921,6 +918,7 @@
 
 .gw-detail-head {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
 }
 
@@ -949,28 +947,21 @@
     justify-content: space-between;
 }
 
-.gw-detail-name { font-size: 12px; }
-
-/* Tesis adının yanında durur; sığmazsa adı ve seviyeyi itmeden kısalır. */
-.gw-detail-owner {
+/* Aradaki boşluğu ad doldurur; seviye sağda, durdurma düğmesinin yanında durur. */
+.gw-detail-name {
     flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-width: 0;
-    margin: 0 4px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: 11px;
 }
 
 .gw-detail-level {
     flex-shrink: 0;
-    font-size: 12px;
+    margin-left: 4px;
+    font-size: 11px;
     color: #CFAB52;
 }
 
 .gw-doc {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
     white-space: normal;
     -unity-font-definition: resource("Fonts/CourierPrime-400");
@@ -979,6 +970,7 @@
 /* Deneyim ve enerji barları yan yana, sağda durum yazısı. */
 .gw-xp-row {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
     min-height: 18px;
 }
@@ -1021,34 +1013,19 @@
 
 .gw-xp-status {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 /* Tesisin düğmeleri sağdadır: yıkma ve yükseltme. */
 .gw-detail-actions {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
     justify-content: flex-end;
-    height: 32px;
+    height: 36px;
 }
 
-.gw-demolish-button {
-    flex-direction: row;
-    flex-shrink: 0;
-    height: 32px;
-    margin: 0 8px;
-    padding: 0 10px 0 6px;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-}
-
-.gw-demolish-icon {
-    width: 24px;
-    height: 24px;
-    flex-shrink: 0;
-    margin-right: 5px;
-}
+.gw-demolish-button { margin: 0 8px; }
 
 /* Seviyenin yanındaki durdur ve başlat simgesi. Dış kutu görünmeyen dokunma alanıdır; satırı büyütmez. */
 .gw-pause-hit {
@@ -1058,41 +1035,6 @@
     margin: -12px -8px -12px 0;
     align-items: center;
     justify-content: center;
-}
-
-.gw-pause-button {
-    width: 26px;
-    height: 24px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-}
-
-.gw-pause-icon {
-    width: 13px;
-    height: 13px;
-}
-
-.gw-gold-button {
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 10px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #4E3F12;
-    font-size: 12px;
-}
-
-/* Yazısının solunda simge olan düğme: TESİS KUR, KUR, YÜKSELT. */
-.gw-icon-label-button { flex-direction: row; }
-
-.gw-button-icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    margin-right: 4px;
 }
 
 .gw-empty-row {
@@ -1153,7 +1095,7 @@
     align-items: center;
     padding: 4px 8px;
     margin-right: 8px;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-status-chip-icon {
@@ -1178,7 +1120,7 @@
     flex-shrink: 1;
     min-width: 0;
     margin-right: 8px;
-    font-size: 15px;
+    font-size: 14px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1189,7 +1131,7 @@
 .gw-country-strip-action {
     flex-grow: 1;
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: 12px;
     -unity-text-align: middle-right;
 }
 
@@ -1214,29 +1156,19 @@
 .gw-surrender-result {
     min-height: 32px;
     margin-top: 6px;
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
     flex-shrink: 0;
 }
 
-.gw-surrender-panel > .gw-tax-all { margin-top: 8px; }
+.gw-surrender-panel > .gw-btn-bottom { margin-top: 8px; }
 .gw-surrender-panel > .gw-window-header .gw-window-icon { width: 42px; }
-
-.gw-foreign-action {
-    flex-grow: 1;
-    flex-basis: 0;
-    height: 34px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    font-size: 12px;
-}
 
 /* İsyan */
 .gw-rebel-notice {
     margin: 4px 0 2px 0;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal;
     color: #F6EBC2;
     background-color: #5A1E16;
@@ -1262,17 +1194,17 @@
 }
 
 .gw-rebel-row-name {
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .gw-rebel-row-info {
     margin-top: 1px;
-    font-size: 11px;
+    font-size: 10px;
 }
 
 .gw-rebel-row-days {
     margin-left: 8px;
-    font-size: 14px;
+    font-size: 13px;
     flex-shrink: 0;
 }
 
@@ -1287,12 +1219,7 @@
     flex-shrink: 0;
 }
 
-.gw-rebel-apply {
-    height: 48px;
-    min-width: 78px;
-    margin-left: 8px;
-    font-size: 13px;
-}
+.gw-rebel-apply { min-width: 78px; margin-left: 8px; }
 
 /* Tesis Kur */
 .gw-builder {
@@ -1319,7 +1246,7 @@
     justify-content: center;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-builder-scroll {
@@ -1376,14 +1303,14 @@
 }
 
 .gw-builder-item-name {
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
     -unity-text-align: middle-center;
 }
 
 .gw-builder-item-lock {
     margin-top: 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #E8A47C;
     white-space: normal;
     -unity-text-align: middle-center;
@@ -1399,12 +1326,12 @@
 }
 
 .gw-builder-group-name {
-    font-size: 14px;
+    font-size: 13px;
     color: #CFAB52;
 }
 
 .gw-builder-hint {
-    font-size: 12px;
+    font-size: 11px;
     color: #B5AE92;
 }
 
@@ -1416,17 +1343,17 @@
     border-top-color: #A88A3A;
 }
 
-.gw-builder-name { font-size: 15px; }
+.gw-builder-name { font-size: 14px; }
 
 .gw-builder-days {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 11px;
     color: #CFAB52;
 }
 
 .gw-builder-line {
     margin-top: 3px;
-    font-size: 11px;
+    font-size: 10px;
     white-space: normal;
     -unity-font-definition: resource("Fonts/CourierPrime-400");
 }
@@ -1457,11 +1384,11 @@
 
 .gw-builder-flow-amount {
     margin-right: 3px;
-    font-size: 13px;
+    font-size: 12px;
     color: #CFAB52;
 }
 
-.gw-builder-flow-name { font-size: 13px; }
+.gw-builder-flow-name { font-size: 12px; }
 
 /* Seçilebilen ürün: satırdan yüksek bir düğmedir ama satırı büyütmez. */
 .gw-builder-flow-button {
@@ -1477,7 +1404,7 @@
 
 .gw-builder-flow-sign {
     margin: 0 5px;
-    font-size: 13px;
+    font-size: 12px;
     color: #B5AE92;
 }
 
@@ -1505,11 +1432,11 @@
     margin-bottom: 2px;
 }
 
-.gw-builder-product-name { font-size: 12px; }
+.gw-builder-product-name { font-size: 11px; }
 
 .gw-builder-kombina {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
 }
 
@@ -1530,7 +1457,7 @@
 
 .gw-cost-value {
     margin-top: 1px;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-cost-icon {
@@ -1543,18 +1470,6 @@
 .gw-builder-actions {
     flex-direction: row;
     margin-top: 6px;
-}
-
-.gw-builder-action {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-    height: 36px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-    font-size: 12px;
 }
 
 /* Açılır pencerenin arkasındaki karartma. Üst bar ve alt şerit açıkta kalır; düğmeleri pencere açıkken de çalışır. */
@@ -1603,7 +1518,7 @@
 
 .gw-resource-outlook {
     margin-top: 7px;
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
 }
 
@@ -1612,12 +1527,12 @@
     padding-top: 5px;
     border-top-width: 1px;
     border-top-color: #5F5C44;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .gw-resource-hint {
     margin-top: 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
     white-space: normal;
     -unity-font-definition: resource("Fonts/CourierPrime-400");
@@ -1626,7 +1541,7 @@
 .gw-resource-group {
     margin-top: 9px;
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 0.5px;
     color: #CFAB52;
 }
@@ -1675,7 +1590,7 @@
 }
 
 .gw-resource-card-name {
-    font-size: 11px;
+    font-size: 10px;
     white-space: normal;
 }
 
@@ -1687,13 +1602,13 @@
 }
 
 .gw-resource-card-note {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
     margin-right: 4px;
 }
 
 .gw-resource-card-rate {
-    font-size: 10px;
+    font-size: 9px;
 }
 
 .gw-resource-pin {
@@ -1724,14 +1639,14 @@
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
 .gw-table-header-value {
     width: 56px;
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
     -unity-text-align: middle-right;
 }
@@ -1766,7 +1681,7 @@
 .gw-table-name {
     flex-shrink: 1;
     min-width: 0;
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal;
 }
 
@@ -1790,7 +1705,7 @@
 .gw-table-value {
     width: 56px;
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 11px;
     -unity-text-align: middle-right;
 }
 
@@ -1811,7 +1726,7 @@
 }
 
 .gw-table-money-value {
-    font-size: 12px;
+    font-size: 11px;
     -unity-text-align: middle-right;
 }
 
@@ -1824,7 +1739,7 @@
 
 .gw-market-price-text {
     margin-right: 4px;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-market-price-icon {
@@ -1856,6 +1771,14 @@
     flex-shrink: 0;
 }
 
+/* Satış penceresinin içeriği kısadır: pencere içeriği kadar yer kaplar. */
+.gw-info.gw-market-sell { bottom: auto; }
+
+.gw-market-sell .gw-resource-scroll {
+    flex-grow: 0;
+    flex-basis: auto;
+}
+
 /* Kaynak kartına dokununca açılan bilgi penceresi: kaynak penceresinin üstünde, kenarlarından içeride durur. */
 .gw-info {
     position: absolute;
@@ -1869,7 +1792,7 @@
 }
 
 .gw-info-text {
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
 }
 
@@ -1895,19 +1818,19 @@
 }
 
 .gw-info-city {
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal;
 }
 
 .gw-info-note {
-    font-size: 11px;
+    font-size: 10px;
     white-space: normal;
 }
 
 .gw-info-amount {
     flex-shrink: 0;
     margin-left: 8px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Azalan kaynağın bölümleri: tüketimin nereye gittiği ve kaynağı artırmanın yolları. */
@@ -1946,12 +1869,12 @@
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-advice-use-amount {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-advice-shortage {
@@ -1999,21 +1922,12 @@
     margin-bottom: 6px;
 }
 
-.gw-tax-step {
-    width: 72px;
-    height: 48px;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-    font-size: 24px;
-}
+.gw-tax-step { width: 72px; font-size: 22px; }
 
 .gw-tax-rate {
     flex-grow: 1;
     -unity-text-align: middle-center;
-    font-size: 28px;
+    font-size: 26px;
 }
 
 /* Terazi üç görselden kurulur; ölçüler aynı resmin parçalarıdır (1 birim = kaynaktaki 4,55 piksel), tek tek değiştirilmez. */
@@ -2086,7 +2000,7 @@
 .gw-tax-effect-value {
     height: 20px;
     -unity-text-align: middle-center;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .gw-tax-row {
@@ -2096,12 +2010,12 @@
     margin-bottom: 2px;
     padding: 3px 7px;
     background-color: #14130C;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .gw-tax-row-caption {
     flex-grow: 1;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-tax-note {
@@ -2109,31 +2023,17 @@
     color: #CFAB52;
 }
 
-.gw-tax-all {
-    height: 48px;
-    margin-top: 6px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #4E3F12;
-    font-size: 14px;
-}
-
 /* Yükseltme penceresi vergi penceresinin yapısını kullanır; harcanacaklar simgeli kutularda yan yanadır. */
 /* Kaynak arama onayı: soru, altında yan yana iki düğme. */
 .gw-survey-question {
     margin-bottom: 6px;
-    font-size: 14px;
+    font-size: 13px;
     white-space: normal;
 }
 
 .gw-survey-buttons { flex-direction: row; }
 
-.gw-survey-button {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin: 6px 2px 0 2px;
-}
+.gw-popup-button { margin: 6px 2px 0 2px; }
 
 .gw-upgrade-costs {
     flex-direction: row;
@@ -2159,7 +2059,7 @@
     margin-bottom: 2px;
 }
 
-.gw-upgrade-cost-value { font-size: 16px; }
+.gw-upgrade-cost-value { font-size: 15px; }
 
 .gw-upgrade-rate-icon {
     width: 18px;
@@ -2191,12 +2091,12 @@
     min-width: 0;
 }
 
-.gw-product-row-name { font-size: 13px; }
+.gw-product-row-name { font-size: 12px; }
 
 .gw-product-row-rate {
     flex-shrink: 0;
     margin-left: 8px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Enerji ekranı: alt şeritten açılan tam ekran. Satırlar vergi penceresiyle aynı görünür. */
@@ -2216,11 +2116,11 @@
 }
 
 .gw-energy-caption {
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 0.5px;
 }
 
-.gw-energy-ratio { font-size: 30px; }
+.gw-energy-ratio { font-size: 28px; }
 
 .gw-energy-bar {
     height: 10px;
@@ -2241,14 +2141,14 @@
     margin-bottom: 2px;
     padding: 3px 7px;
     background-color: #14130C;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .gw-energy-row-caption {
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-energy-cost-icon {
@@ -2272,21 +2172,10 @@
     justify-content: center;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-energy-note { margin-top: 4px; }
-
-.gw-energy-upgrade {
-    height: 48px;
-    margin-top: 6px;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-width: 1px;
-    border-color: #4E3F12;
-    font-size: 14px;
-}
 
 .gw-energy-plant {
     flex-direction: row;
@@ -2311,17 +2200,17 @@
     min-width: 0;
 }
 
-.gw-energy-plant-name { font-size: 13px; }
+.gw-energy-plant-name { font-size: 12px; }
 
 .gw-energy-plant-state {
     margin-top: 1px;
-    font-size: 11px;
+    font-size: 10px;
 }
 
 .gw-energy-plant-output {
     flex-shrink: 0;
     margin-left: 8px;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 /* Harita etiketleri: çapa noktaya ortalanmış görünmez bir kutudur, içindeki yazı kutunun ortasında durur. */
@@ -2337,7 +2226,7 @@
 
 .gw-province-label {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 10px;
 }
 
 /* Haritadaki bütün adlar soluk gri ve yarı saydamdır; ince koyu kenar onları açık renkli ülkede de okutur. */
@@ -2405,7 +2294,7 @@
 
 .gw-token-text {
     color: #1A0F08;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Haritadaki birlik kutusu: simge ve şehirdeki birlik sayısı */
@@ -2429,7 +2318,7 @@
 .gw-unit-token-count {
     margin-left: 2px;
     color: #F0E9D2;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* Komşu düşman şehrinde görülen birlik; sayısı bilinmez. */
@@ -2472,7 +2361,7 @@
 .gw-event-title, .gw-event-detail, .gw-event-date { text-shadow: 0 1px 2px #0A0906; }
 
 .gw-event-title {
-    font-size: 11px;
+    font-size: 10px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -2483,7 +2372,7 @@
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    font-size: 10px;
+    font-size: 9px;
     color: #B5AE92;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2492,7 +2381,7 @@
 .gw-event-date {
     margin: 0 2px 0 4px;
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 9px;
     color: #B5AE92;
 }
 
@@ -2526,13 +2415,13 @@
     min-width: 0;
 }
 
-.gw-news-title { font-size: 13px; white-space: normal; }
-.gw-news-detail { font-size: 11px; color: #B5AE92; white-space: normal; }
+.gw-news-title { font-size: 12px; white-space: normal; }
+.gw-news-detail { font-size: 10px; color: #B5AE92; white-space: normal; }
 
 /* Savaş penceresi */
 .gw-battle-lead {
     margin-bottom: 4px;
-    font-size: 20px;
+    font-size: 18px;
     letter-spacing: 1px;
 }
 
@@ -2546,7 +2435,7 @@
 
 .gw-battle-line {
     margin-top: 3px;
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal;
 }
 
@@ -2555,20 +2444,31 @@
     position: absolute;
     left: 8px;
     top: 122px;
-    width: 176px;
     flex-direction: column;
     padding: 0 4px 5px 4px;
     border-width: 2px;
     border-color: #A88A3A;
 }
 
-.gw-units-sub {
-    margin: 0 4px 4px 4px;
+.gw-units-tools {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 5px;
+    margin-bottom: 4px;
     flex-shrink: 0;
+}
+
+.gw-units-tool { margin-left: 8px; }
+
+.gw-units-sub {
+    margin: 0 0 0 4px;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
@@ -2586,44 +2486,28 @@
 .gw-march-anchor-below { top: 0; justify-content: flex-start; }
 
 .gw-march-popup {
-    flex-direction: row;
-    align-items: center;
-    width: 138px;
-    min-height: 34px;
-    padding: 2px 3px 2px 6px;
+    flex-direction: column;
+    align-items: stretch;
+    width: 86px;
+    padding: 3px 4px 4px 4px;
     border-width: 1px;
     border-color: #CFAB52;
 }
 
-.gw-march-text {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-}
+.gw-march-text { flex-shrink: 0; }
 
 .gw-march-city {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
-}
-
-.gw-march-detail { font-size: 10px; color: #CFAB52; }
-
-.gw-march-note { font-size: 10px; color: #B5AE92; white-space: normal; }
-
-.gw-march-send {
-    flex-shrink: 0;
-    height: 28px;
-    margin-left: 4px;
-    padding: 0 7px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #4E3F12;
     font-size: 11px;
-    color: #1F1A0C;
 }
+
+.gw-march-detail { font-size: 9px; color: #CFAB52; }
+
+.gw-march-note { font-size: 9px; color: #B5AE92; white-space: normal; }
+
+.gw-march-send { margin-top: 3px; }
 
 .gw-units-list { flex-shrink: 0; background-color: #14130C; }
 
@@ -2635,15 +2519,13 @@
     margin-bottom: 2px;
     padding: 0 4px;
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 11px;
     border-width: 1px;
     border-color: rgba(0, 0, 0, 0);
     border-bottom-color: #3A392A;
 }
 
-.gw-units-head { border-top-color: #5A563C; border-bottom-color: #5A563C; }
-
-/* Başlık satırının çizgisini de örter, bu yüzden ondan sonra durur. */
+/* Seçili birlik */
 .gw-units-line-on { border-color: #CFAB52; }
 
 .gw-units-icon {
@@ -2672,7 +2554,7 @@
 .gw-units-more {
     margin: 0 3px 0 6px;
     flex-shrink: 0;
-    font-size: 14px;
+    font-size: 13px;
     color: #B5AE92;
 }
 
@@ -2718,7 +2600,7 @@
     justify-content: center;
     border-bottom-width: 2px;
     border-bottom-color: #3A392A;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .gw-unit-branch-active { border-bottom-color: #CFAB52; }
@@ -2758,13 +2640,13 @@
 
 .gw-unit-card-name {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal;
     -unity-text-align: middle-center;
 }
 
 .gw-unit-card-sub {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
@@ -2777,7 +2659,7 @@
     flex-direction: row;
     align-items: center;
     margin: 0 5px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .gw-unit-score-icon {
@@ -2798,7 +2680,7 @@
 .gw-unit-line-icon { height: 26px; }
 
 .gw-unit-line-fill {
-    font-size: 11px;
+    font-size: 10px;
     -unity-text-align: middle-center;
 }
 
@@ -2812,6 +2694,16 @@
 .gw-unit-line-place {
     width: 112px;
     white-space: normal;
+}
+
+/* Satırın sağındaki ok; geri okunun ters çevrilmişidir. Başlıkta aynı genişlikte boşluktur. */
+.gw-unit-line-open {
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    flex-shrink: 0;
+    rotate: 180deg;
+    opacity: 0.6;
 }
 
 /* Birlik kurma ekranı */
@@ -2829,7 +2721,7 @@
     padding: 0 12px;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .gw-raise-city-name {
@@ -2851,7 +2743,7 @@
 }
 
 .gw-raise-city-people {
-    font-size: 12px;
+    font-size: 11px;
     color: #B5AE92;
 }
 
@@ -2873,7 +2765,7 @@
     height: 44px;
     margin: 0 4px 0 0;
     padding: 0;
-    font-size: 16px;
+    font-size: 15px;
     -unity-font-definition: resource("Fonts/Oswald-700");
     --unity-cursor-color: #CFAB52;
 }
@@ -2911,7 +2803,7 @@
     height: 44px;
     margin-left: 6px;
     -unity-text-align: middle-left;
-    font-size: 18px;
+    font-size: 17px;
 }
 
 .gw-template-type {
@@ -2924,7 +2816,7 @@
     padding: 0 12px;
     border-width: 1px;
     border-color: #0A0906;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 /* Geri okunun aşağı çevrilmiş hali. */
@@ -2946,7 +2838,7 @@
     padding: 0 12px;
     border-top-width: 1px;
     border-top-color: #0A0906;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .gw-template-preview {
@@ -2957,7 +2849,7 @@
 
 .gw-template-caption {
     margin-bottom: 3px;
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
     flex-shrink: 0;
 }
@@ -3022,28 +2914,19 @@
     min-width: 0;
 }
 
-.gw-template-row-name { font-size: 13px; }
+.gw-template-row-name { font-size: 12px; }
 
 .gw-template-row-note {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
-.gw-template-step {
-    width: 46px;
-    height: 44px;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-    font-size: 22px;
-}
+.gw-template-step { font-size: 20px; }
 
 .gw-template-count {
     width: 62px;
     flex-shrink: 0;
-    font-size: 15px;
+    font-size: 14px;
     -unity-text-align: middle-center;
 }
 
@@ -3080,10 +2963,10 @@
     flex-shrink: 0;
 }
 
-.gw-template-stat-value { font-size: 15px; }
+.gw-template-stat-value { font-size: 14px; }
 
 .gw-template-stat-unit {
-    font-size: 11px;
+    font-size: 10px;
     color: #B5AE92;
 }
 
@@ -3112,19 +2995,17 @@
 
 .gw-template-equipment-name {
     flex-grow: 1;
-    font-size: 12px;
+    font-size: 11px;
 }
 
-.gw-template-equipment-value { font-size: 13px; }
+.gw-template-equipment-value { font-size: 12px; }
 
-.gw-template-save {
-    height: 42px;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #4E3F12;
-    font-size: 14px;
+/* Terhis onayında stoğa dönen ekipman: aynı iki sütun, üstteki asker satırıyla aynı yükseklikte. */
+.gw-disband-equipment { margin-right: -2px; }
+
+.gw-disband-equipment .gw-template-equipment-cell {
+    height: 28px;
+    margin-bottom: 2px;
 }
 
 /* Fabrikalar ekranı: türlerin, eksik kaynağın ve toplu geliştirmenin satırı. */
@@ -3155,34 +3036,36 @@
     margin-right: 8px;
 }
 
-.gw-factory-name { font-size: 14px; }
+/* Simgenin alt köşelerindeki işaretler: solda inşaat, sağda AR-GE; yıkım sağ üsttedir. */
+.gw-factory-mark {
+    position: absolute;
+    width: 17px;
+    height: 17px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 9, 6, 0.75);
+}
+
+.gw-factory-mark-building { left: -2px; bottom: -2px; }
+
+.gw-factory-mark-upgrading { right: -2px; bottom: -2px; }
+
+.gw-factory-mark-demolishing { right: -2px; top: -2px; }
+
+.gw-factory-mark-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.gw-factory-name { font-size: 13px; }
 
 .gw-factory-note {
-    font-size: 12px;
+    font-size: 11px;
     color: #B5AE92;
     white-space: normal;
 }
 
-.gw-factory-button {
-    flex-direction: row;
-    flex-shrink: 0;
-    min-width: 86px;
-    height: 36px;
-    margin-right: 6px;
-    padding: 0 9px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #0A0906;
-    font-size: 13px;
-}
-
-.gw-factory-button-icon {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    margin-right: 5px;
-}
+.gw-factory-button { min-width: 86px; margin-right: 6px; }
 
 .gw-factory-chevron {
     width: 16px;
@@ -3211,6 +3094,14 @@
 }
 
 .gw-factory-level { color: #CFAB52; }
+
+/* Şehir satırında seviyenin solundaki inşaat, AR-GE veya yıkım simgesi */
+.gw-factory-state {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
 
 .gw-factory-status {
     width: 124px;

@@ -24,6 +24,11 @@ namespace GeoWar.Game
         private readonly Texture2D _satisfactionLowImage;
         private readonly Texture2D _surveyImage;
         private readonly Texture2D _researchImage;
+        private readonly Texture2D _constructionStatusImage;
+        private readonly Texture2D _researchStatusImage;
+        private readonly Texture2D _demolishStatusImage;
+        private readonly Texture2D _selectAllImage;
+        private readonly Texture2D _disbandImage;
         private readonly Texture2D _demolishImage;
         private readonly Texture2D _scaleStandImage;
         private readonly Texture2D _scaleBeamImage;
@@ -38,6 +43,11 @@ namespace GeoWar.Game
             _satisfactionLowImage = Resources.Load<Texture2D>(data.SatisfactionLowIcon);
             _surveyImage = Resources.Load<Texture2D>(data.SurveyIcon);
             _researchImage = Resources.Load<Texture2D>(data.ResearchIcon);
+            _constructionStatusImage = Resources.Load<Texture2D>(data.ConstructionStatusIcon);
+            _researchStatusImage = Resources.Load<Texture2D>(data.ResearchStatusIcon);
+            _demolishStatusImage = Resources.Load<Texture2D>(data.DemolishStatusIcon);
+            _selectAllImage = Resources.Load<Texture2D>(data.SelectAllIcon);
+            _disbandImage = Resources.Load<Texture2D>(data.DisbandIcon);
             _demolishImage = Resources.Load<Texture2D>(data.DemolishIcon);
             _scaleStandImage = Resources.Load<Texture2D>(data.ScaleStandIcon);
             _scaleBeamImage = Resources.Load<Texture2D>(data.ScaleBeamIcon);
@@ -156,6 +166,39 @@ namespace GeoWar.Game
         public VisualElement CreateResearchIcon()
         {
             return CreateImage(_researchImage);
+        }
+
+        // Tesisin durum işaretleri: inşaatta vinç, AR-GE'de mikroskop, yıkımda gülle. Başka yerdeki simgelerle karışmasın diye ayrı görsellerdir.
+        public VisualElement CreateConstructionStatusIcon()
+        {
+            return CreateTinted(_constructionStatusImage, UiColors.Gold);
+        }
+
+        public VisualElement CreateResearchStatusIcon()
+        {
+            return CreateTinted(_researchStatusImage, UiColors.FrameBlue);
+        }
+
+        public VisualElement CreateDemolishStatusIcon()
+        {
+            return CreateTinted(_demolishStatusImage, UiColors.Warn);
+        }
+
+        public VisualElement CreateSelectAllIcon()
+        {
+            return CreateTinted(_selectAllImage, UiColors.Text);
+        }
+
+        public VisualElement CreateDisbandIcon()
+        {
+            return CreateTinted(_disbandImage, UiColors.Text);
+        }
+
+        private static VisualElement CreateTinted(Texture2D image, Color color)
+        {
+            VisualElement element = CreateImage(image);
+            element.style.unityBackgroundImageTintColor = color;
+            return element;
         }
 
         public VisualElement CreateDemolishIcon()

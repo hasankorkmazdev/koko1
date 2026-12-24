@@ -17,12 +17,12 @@ namespace GeoWar.Game
         private const float SecondTapSeconds = 0.3f;
         private const float HeaderHeight = 86f;
         private const float DockHeight = 52f;
-        private const float ProvincePanelHeight = 398f;
+        private const float ProvincePanelHeight = 422f;
 
         // Panelin boyu içeriğine göre değişir; bu, iki satır bilgisi ve yatağı olan şehirdeki boyudur.
-        private const float ForeignPanelHeight = 164f;
-        private const float CountryPanelHeight = 348f;
-        private const float SurrenderPanelHeight = 247f;
+        private const float ForeignPanelHeight = 166f;
+        private const float CountryPanelHeight = 350f;
+        private const float SurrenderPanelHeight = 245f;
 
         // Haritaya sığdırılan ülkenin ekran kenarlarına bıraktığı pay.
         private const float FitShare = 0.88f;
@@ -61,6 +61,7 @@ namespace GeoWar.Game
         private readonly FactoriesView _factories;
         private readonly FactoryTypeView _factoryType;
         private readonly CityUnitsView _cityUnits;
+        private readonly DisbandView _disband;
         private readonly BattleView _battle;
         private readonly BattleNewsView _battleNews;
         private readonly GameOverView _gameOver;
@@ -174,7 +175,7 @@ namespace GeoWar.Game
             _factoryType = new FactoryTypeView(frame, session, text, building => _upgrade.OpenAll(building), OpenOffers, OpenFacility, CloseScreens);
             _market = new MarketView(frame, session, _resourceDetail, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
             _energy = new EnergyView(frame, session, () => _hud.SetActiveDock(HudView.NoDock), OnStateChanged);
-            _military = new MilitaryView(frame, session, OnMilitaryClosed);
+            _military = new MilitaryView(frame, session, OnMilitaryClosed, units => _disband.Open(units));
             _rebellions = new RebellionView(frame, session, OnRebellionsClosed, OnRebellionAnswered);
             _tax = new TaxView(frame, session, () => _provincePanel.Refresh());
             _product = new ProductView(frame, session, text, OnFacilityChanged);
@@ -183,7 +184,8 @@ namespace GeoWar.Game
             _closeFacility = new CloseFacilityView(frame, session, OnFacilityClosed);
             _declareWar = new DeclareWarView(frame, session, OnWarDeclared);
             _tribute = new TributeView(frame, session, OnTributePeace);
-            _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget);
+            _cityUnits = new CityUnitsView(frame, session, RefreshMarchTarget, units => _disband.Open(units));
+            _disband = new DisbandView(frame, session, OnDisbanded);
             _battle = new BattleView(frame, session, OnRetreated);
             _battleNews = new BattleNewsView(frame, session);
             _gameOver = new GameOverView(frame, session, OpenMenu);
@@ -191,10 +193,10 @@ namespace GeoWar.Game
             _mainMenu = new MainMenuView(frame, session, _newGame.Open, OnMenuClosed);
             _windows = new WindowBase[]
             {
-                _newGame, _mainMenu, _gameOver, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _battle, _cityUnits, _builder,
+                _newGame, _mainMenu, _gameOver, _resourceDetail, _resourceWindow, _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _disband, _battle, _cityUnits, _builder,
                 _military, _stock, _factoryType, _factories, _market, _energy, _rebellions, _surrender, _countryPanel, _provincePanel, _foreignPanel
             };
-            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _battle, _cityUnits, _builder, _countryPanel };
+            _cityWindows = new WindowBase[] { _tax, _product, _upgrade, _survey, _closeFacility, _declareWar, _tribute, _disband, _battle, _cityUnits, _builder, _countryPanel };
 
             _safeTopBar = UiBuilder.Box(root, "gw-safe-top");
             _safeBottomBar = UiBuilder.Box(root, "gw-safe-bottom");
@@ -244,7 +246,7 @@ namespace GeoWar.Game
 
         // Birlik seçiliyken haritaya dokunmak şehir panelini açmaz, birliklerin gideceği şehri seçer.
         // Gidilemeyen yere veya denize dokunmak vazgeçmektir; uyarı yazılmaz.
-        // Yürüyen grubun ve açık tablonun kendi kutusu hedef sayılmaz.
+        // Yürüyen grubun ve açık tablonun kendi kutusu hedef sayılmaz. Birliklerin durduğu şehre yeniden dokunmak şehri açar.
         public bool TryPickMarchTarget(Vector2 worldPoint)
         {
             if (!_cityUnits.HasSelection)
@@ -260,6 +262,12 @@ namespace GeoWar.Game
             }
 
             int city = onToken ? token.City : MapHitTest.FindProvince(_session.Map, worldPoint.x, worldPoint.y);
+
+            if (city != MapHitTest.NotFound && _cityUnits.IsOpenFor(city, null))
+            {
+                SelectProvince(city);
+                return true;
+            }
 
             if (city == MapHitTest.NotFound && _marchTarget == MapHitTest.NotFound)
             {
@@ -301,6 +309,21 @@ namespace GeoWar.Game
 
             Debug.Log("GeoWarUi march start city=" + _marchTarget + " marches=" + _session.Marches.Count);
             _cityUnits.Close();
+            RefreshUnits();
+        }
+
+        // Nüfus, stok, haritadaki kutular ve iki birlik listesi birlikte değişir.
+        private void OnDisbanded()
+        {
+            _cityUnits.Refresh();
+            RefreshMarchTarget();
+            if (_military.IsOpen)
+            {
+                _military.RebuildAll();
+            }
+
+            _provincePanel.Refresh();
+            _hud.Refresh();
             RefreshUnits();
         }
 
@@ -369,6 +392,10 @@ namespace GeoWar.Game
             {
                 _cityUnits.Open(token.City, token.March);
                 ShowRightOfUnits(worldPoint.x);
+            }
+            else if (token.March == null)
+            {
+                SelectProvince(token.City);
             }
 
             return true;
@@ -764,6 +791,7 @@ namespace GeoWar.Game
         // Kurulan birlikler haritaya dönünce hemen görünür.
         private void OnMilitaryClosed()
         {
+            _disband.Close();
             _hud.SetActiveDock(HudView.NoDock);
             RefreshUnits();
         }

@@ -19,6 +19,7 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Action _closed;
+        private readonly Action<List<MilitaryUnit>> _disband;
         private readonly TemplateEditorView _editor;
         private readonly UnitRaiseView _raise;
         private readonly MetalPanel[] _tabButtons = new MetalPanel[TabNames.Length];
@@ -40,11 +41,12 @@ namespace GeoWar.Game
         private int _branch;
         private int _shownCities;
 
-        public MilitaryView(VisualElement frame, GameSession session, Action closed)
+        public MilitaryView(VisualElement frame, GameSession session, Action closed, Action<List<MilitaryUnit>> disband)
             : base(frame, session, WindowKind.Screen, "SAVUNMA")
         {
             _session = session;
             _closed = closed;
+            _disband = disband;
             SetIcon("shield");
 
             VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
@@ -68,11 +70,9 @@ namespace GeoWar.Game
             footer.AddToClassList("gw-builder-footer");
             Root.Add(footer);
             _unitFooter = footer;
-            MetalPanel newUnit = UiBuilder.GoldButton().WithClick(OnNewUnit);
-            newUnit.AddToClassList("gw-template-save");
+            var newUnit = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnNewUnit);
             footer.Add(newUnit);
-            _newUnitLabel = UiBuilder.Text(newUnit, "", "gw-f-oswald-700");
-            _newUnitLabel.style.color = UiColors.DarkText;
+            _newUnitLabel = newUnit.AddText("");
 
             BuildBranches();
             _editor = new TemplateEditorView(frame, session, Close, RebuildAll);
@@ -190,7 +190,8 @@ namespace GeoWar.Game
             {
                 for (int i = _session.Units.Count - 1; i >= 0; i--)
                 {
-                    _unitRows.Add(new UnitRow(page, _session, _session.Units[i]));
+                    MilitaryUnit unit = _session.Units[i];
+                    _unitRows.Add(new UnitRow(page, _session, unit, () => _disband(new List<MilitaryUnit> { unit })));
                 }
             }
 
@@ -221,8 +222,8 @@ namespace GeoWar.Game
             _editor.Open(TemplateEditorView.NewTemplate);
         }
 
-        // Şema kaydedilince veya birlik kurulunca iki sekme de değişir.
-        private void RebuildAll()
+        // Şema kaydedilince, birlik kurulunca veya terhis edilince iki sekme de değişir.
+        public void RebuildAll()
         {
             RebuildTemplates();
             RebuildUnits();

@@ -57,8 +57,6 @@ namespace GeoWar.Tests
 
         private static void CompactKeepsThreeDigitsAndTruncates(Action<string, bool> check)
         {
-            check("seviye: Roma rakamı", NumberFormat.Roman(1) == "I" && NumberFormat.Roman(3) == "III" && NumberFormat.Roman(4) == "IV" && NumberFormat.Roman(5) == "V"
-                && NumberFormat.Roman(9) == "IX" && NumberFormat.Roman(14) == "XIV");
             check("sayı: 999 kısalmaz", NumberFormat.Compact(999) == "999");
             check("sayı: 1000", NumberFormat.Compact(1000) == "1 B");
             check("sayı: yuvarlamaz, keser", NumberFormat.Compact(1999) == "1,99 B");

@@ -30,7 +30,7 @@ namespace GeoWar.Game
         private readonly Label _days;
         private readonly VisualElement _costs;
         private readonly Label _shortage;
-        private readonly MetalPanel _confirm;
+        private readonly GameButton _confirm;
         private readonly IconElement _confirmIcon;
         private readonly Label _confirmLabel;
 
@@ -66,11 +66,11 @@ namespace GeoWar.Game
             _costs = UiBuilder.Passive(body, "gw-upgrade-costs");
             _shortage = UiBuilder.Text(body, "", "gw-info-text", "gw-advice-shortage");
 
-            _confirm = UiBuilder.GoldButton().WithClick(OnConfirm);
-            _confirm.AddToClassList("gw-tax-all");
+            _confirm = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnConfirm);
+            _confirm.AddToClassList("gw-btn-bottom");
             body.Add(_confirm);
-            _confirmIcon = UiBuilder.AddButtonIcon(_confirm, session, UpgradeIcon);
-            _confirmLabel = UiBuilder.Text(_confirm, "", "gw-f-oswald-700");
+            _confirmIcon = _confirm.AddIcon(session.Icons.Get(UpgradeIcon), 0f, true);
+            _confirmLabel = _confirm.AddText("");
         }
 
         public void Open(int slot)
@@ -155,10 +155,8 @@ namespace GeoWar.Game
             _shortage.style.display = isPartial ? DisplayStyle.Flex : DisplayStyle.None;
             _shortage.text = string.Join(" ve ", lacking) + " " + _paid.Count + " tesise yetiyor, " + (_ready.Count - _paid.Count) + " tesis bekler.";
 
-            Color color = canPay ? UiColors.DarkText : Muted;
-            UiBuilder.ApplyGold(_confirm, canPay);
+            _confirm.SetAvailable(canPay);
             _confirmIcon.style.display = canPay ? DisplayStyle.Flex : DisplayStyle.None;
-            _confirmLabel.style.color = color;
             _confirmLabel.text = canPay ? _paid.Count > 1 ? _paid.Count + " TESİSİ GELİŞTİR" : "GELİŞTİR"
                 : lacking.Contains("Nakit") ? "NAKİT YETMİYOR" : "MALZEME EKSİK";
         }
@@ -171,7 +169,7 @@ namespace GeoWar.Game
             }
         }
 
-        // Farklı seviyeler birlikte yükselirse aralık yazılır: "I-II → II-III".
+        // Farklı seviyeler birlikte yükselirse aralık yazılır: "1-2 → 2-3".
         private void ShowLevelsAndDays(List<int> slots)
         {
             WorldState world = _session.World;
@@ -184,10 +182,10 @@ namespace GeoWar.Game
             }
 
             int city = world.FacilityCity[slots[0]];
-            _level.text = Range(NumberFormat.Roman(lowest), NumberFormat.Roman(highest)) + ChangeArrow + Range(NumberFormat.Roman(lowest + 1), NumberFormat.Roman(highest + 1));
+            _level.text = Range(lowest.ToString(), highest.ToString()) + ChangeArrow + Range((lowest + 1).ToString(), (highest + 1).ToString());
             _days.text = Range(
                 OrderCosts.UpgradeDays(_session.Definition, world, city, _building, lowest).ToString(),
-                OrderCosts.UpgradeDays(_session.Definition, world, city, _building, highest).ToString()) + " gün";
+                OrderCosts.UpgradeDays(_session.Definition, world, city, _building, highest).ToString()) + " gün · üretim durur";
         }
 
         private static string Range(string from, string to)

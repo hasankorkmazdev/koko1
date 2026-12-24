@@ -19,12 +19,9 @@ namespace GeoWar.Game
             UiBuilder.Text(body, "Oyun en baştan başlayacak. Bu oyundaki ilerlemen silinecek ve geri getirilemez. Emin misin?", "gw-survey-question");
 
             VisualElement buttons = UiBuilder.Passive(body, "gw-survey-buttons");
-            MetalPanel cancel = UiBuilder.AddPopupButton(buttons, UiBuilder.MetalButton(), Close);
-            UiBuilder.Text(cancel, "VAZGEÇ", "gw-f-oswald-700");
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Metal, "VAZGEÇ", Close);
 
-            MetalPanel confirm = UiBuilder.AddPopupButton(buttons, UiBuilder.DangerButton(), OnConfirm);
-            UiBuilder.SetBorder(confirm, UiColors.DangerBorder);
-            UiBuilder.Text(confirm, "BAŞTAN BAŞLA", "gw-f-oswald-700").style.color = Color.white;
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Danger, "BAŞTAN BAŞLA", OnConfirm);
         }
 
         public void Open()

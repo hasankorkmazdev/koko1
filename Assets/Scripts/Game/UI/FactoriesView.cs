@@ -117,6 +117,7 @@ namespace GeoWar.Game
         {
             BuildingViewData view = _session.BuildingViews[group.Building];
             row.SetIcon(view, () => _session.Icons.CreateBuildingIcon(view, UiColors.Gold, FactoryRow.IconStroke));
+            row.SetMarks(group.Constructing > 0, group.Upgrading > 0, group.Demolishing > 0);
             row.SetText(view.Name, StateText(group), FactoryRow.BorderOf(group.Section == FacilitySection.Stopped, group.Section == FacilitySection.Ready));
             switch (group.Section)
             {

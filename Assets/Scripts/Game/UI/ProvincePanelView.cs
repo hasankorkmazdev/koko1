@@ -9,7 +9,6 @@ namespace GeoWar.Game
     // Oyuncunun iline dokununca açılan panel: bayrak, kısa bilgi, rezervler, slotlar ve seçili tesis.
     public sealed class ProvincePanelView : WindowBase
     {
-        private const float StrokeBold = 2.4f;
         private const float StrokeTile = 1.8f;
         private const int LowSatisfactionPercent = 50;
         private const string EmptySlotIcon = "plus";
@@ -20,7 +19,11 @@ namespace GeoWar.Game
         private const string ResumeIcon = "play";
         private const int TileRows = 2;
         private const int NoBar = -1;
+        private const string TileMarkClass = "gw-tile-mark";
         private const string TilePausedClass = "gw-tile-paused";
+        private const string TileBuildingClass = "gw-tile-building";
+        private const string TileUpgradingClass = "gw-tile-upgrading";
+        private const string TileDemolishingClass = "gw-tile-demolishing";
         private const string TileReadySelectedClass = "gw-tile-ready-selected";
         private const string TileReadyDimClass = "gw-tile-ready-dim";
 
@@ -65,10 +68,11 @@ namespace GeoWar.Game
         private readonly VisualElement _energyFill;
         private readonly Label _status;
         private readonly MetalPanel _pause;
+        private readonly GameButton _pauseButton;
         private readonly IconElement _pauseIcon;
         private readonly VisualElement _actions;
-        private readonly MetalPanel _upgrade;
-        private readonly MetalPanel _close;
+        private readonly GameButton _upgrade;
+        private readonly GameButton _close;
         private readonly Label _survey;
 
         // Kutular görüntü sırasındadır; kutunun hangi slotu gösterdiği _tileSlots içindedir.
@@ -163,13 +167,10 @@ namespace GeoWar.Game
             });
             _pause.AddToClassList("gw-pause-hit");
             detailRow.Add(_pause);
-            MetalPanel pauseButton = UiBuilder.MetalButton();
-            pauseButton.pickingMode = PickingMode.Ignore;
-            pauseButton.AddToClassList("gw-pause-button");
-            _pause.Add(pauseButton);
-            _pauseIcon = new IconElement(session.Icons.Get(PauseIcon), UiColors.Text, 0f, true);
-            _pauseIcon.AddToClassList("gw-pause-icon");
-            pauseButton.Add(_pauseIcon);
+            _pauseButton = new GameButton(ButtonSize.Xs, ButtonTone.Metal, UiBuilder.NoAction).AsSquare();
+            _pauseButton.pickingMode = PickingMode.Ignore;
+            _pauseIcon = _pauseButton.AddIcon(session.Icons.Get(PauseIcon), 0f, true);
+            _pause.Add(_pauseButton);
             _flow = new RecipeLine(detailText, session, text);
 
             VisualElement experienceRow = UiBuilder.Passive(_builtDetail, "gw-xp-row");
@@ -185,21 +186,17 @@ namespace GeoWar.Game
 
             _actions = UiBuilder.Passive(_builtDetail, "gw-detail-actions");
 
-            // Onayı açılan penceredir. Şirketin tesisinde görünmez.
-            _close = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => openClose(_selectedSlot));
+            // Onayı açılan penceredir.
+            _close = new GameButton(ButtonSize.Normal, ButtonTone.Danger, () => openClose(_selectedSlot));
             _close.AddToClassList("gw-demolish-button");
-            VisualElement demolishIcon = session.Icons.CreateDemolishIcon();
-            demolishIcon.AddToClassList("gw-demolish-icon");
-            _close.Add(demolishIcon);
-            UiBuilder.Text(_close, "BİNAYI YIK", "gw-f-oswald-700").style.color = UiColors.Warn;
+            _close.AddImage(session.Icons.CreateDemolishIcon());
+            _close.AddText("BİNAYI YIK");
             _actions.Add(_close);
 
             // Bedel ve onay açılan penceredir; düğme malzeme eksikken de çalışır, eksik orada görünür.
-            _upgrade = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openUpgrade(_selectedSlot));
-            _upgrade.AddToClassList("gw-gold-button");
-            UiBuilder.AddButtonIcon(_upgrade, session, UpgradeIcon);
-            Label upgradeLabel = UiBuilder.Text(_upgrade, "GELİŞTİR", "gw-f-oswald-700");
-            upgradeLabel.style.color = UiColors.DarkText;
+            _upgrade = new GameButton(ButtonSize.Normal, ButtonTone.Gold, () => _openUpgrade(_selectedSlot));
+            _upgrade.AddIcon(session.Icons.Get(UpgradeIcon), 0f, true);
+            _upgrade.AddText("GELİŞTİR");
             _actions.Add(_upgrade);
         }
 
@@ -344,11 +341,9 @@ namespace GeoWar.Game
             UiBuilder.Text(text, "Boş slot", "gw-detail-name", "gw-f-oswald-700");
             UiBuilder.Text(text, "Nakit ve malzeme harcayarak tesis kurabilirsin.", "gw-doc");
 
-            MetalPanel build = UiBuilder.GoldButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _openBuilder(_city));
-            build.AddToClassList("gw-gold-button");
-            UiBuilder.AddButtonIcon(build, _session, BuildIcon);
-            Label label = UiBuilder.Text(build, "TESİS KUR", "gw-f-oswald-700");
-            label.style.color = UiColors.DarkText;
+            var build = new GameButton(ButtonSize.Normal, ButtonTone.Gold, () => _openBuilder(_city));
+            build.AddIcon(_session.Icons.Get(BuildIcon), 0f, true);
+            build.AddText("TESİS KUR");
             row.Add(build);
         }
 
@@ -387,11 +382,11 @@ namespace GeoWar.Game
                 icon.AddToClassList("gw-tile-icon");
                 tile.Add(icon);
 
-                // Durdurulan tesiste soluk simgenin üstünde görünür.
-                VisualElement pauseMark = UiBuilder.Passive(tile, "gw-tile-pause");
-                var pauseIcon = new IconElement(_session.Icons.Get(PauseIcon), UiColors.Text, 0f, true);
-                pauseIcon.AddToClassList("gw-tile-pause-icon");
-                pauseMark.Add(pauseIcon);
+                // Çalışmayan tesiste soluk simgenin üstünde durumun işareti görünür; hangisi olduğunu kutunun sınıfı seçer.
+                AddTileMark(tile, "gw-tile-mark-paused", new IconElement(_session.Icons.Get(PauseIcon), UiColors.Text, 0f, true));
+                AddTileMark(tile, "gw-tile-mark-building", _session.Icons.CreateConstructionStatusIcon());
+                AddTileMark(tile, "gw-tile-mark-upgrading", _session.Icons.CreateResearchStatusIcon());
+                AddTileMark(tile, "gw-tile-mark-demolishing", _session.Icons.CreateDemolishStatusIcon());
 
                 VisualElement readyFrame = UiBuilder.Passive(tile, "gw-tile-ready");
                 UiBuilder.SetBorder(readyFrame, UiColors.FrameBlue);
@@ -406,13 +401,31 @@ namespace GeoWar.Game
             }
         }
 
+        private static void AddTileMark(VisualElement tile, string markClass, VisualElement icon)
+        {
+            icon.AddToClassList("gw-tile-mark-icon");
+            UiBuilder.Passive(tile, TileMarkClass, markClass).Add(icon);
+        }
+
+        // Aynı anda tek işaret görünür: yıkım hepsinin önündedir; AR-GE sürerken durdurulan tesiste AR-GE öne geçer, durdurulduğu kartta yazar.
+        private void RefreshTileMark(MetalPanel tile, int slot)
+        {
+            WorldState world = _session.World;
+            bool isDemolishing = world.FacilityDemolishDays[slot] > 0;
+            bool isUpgrading = FacilityCommands.IsUpgrading(world, slot) && !isDemolishing;
+            tile.EnableInClassList(TileDemolishingClass, isDemolishing);
+            tile.EnableInClassList(TileBuildingClass, world.FacilityBuildDays[slot] > 0 && !isDemolishing);
+            tile.EnableInClassList(TileUpgradingClass, isUpgrading);
+            tile.EnableInClassList(TilePausedClass, world.FacilityPaused[slot] && !isUpgrading && !isDemolishing);
+        }
+
         // Kutunun altındaki ince barlar: üstte AR-GE, altta enerji. Gizlenen bar yerini korur, kutular oynamaz.
         private static VisualElement AddTileBar(VisualElement cell)
         {
             return UiBuilder.Passive(UiBuilder.Passive(cell, "gw-tile-bar"), "gw-bar-fill");
         }
 
-        // İnşaattaki ve yıkılan tesisin barları boştur: enerji harcamaz, deneyim kazanmaz.
+        // İnşaattaki ve yıkılan tesisin barları boştur; AR-GE'deki tesisin yalnızca AR-GE barı vardır, enerji harcamaz.
         private void RefreshTileBars(int index, int slot)
         {
             bool isBuilt = _tileBuildings[index] != WorldState.NoBuilding && FacilityCommands.IsInService(_session.World, slot);
@@ -442,7 +455,7 @@ namespace GeoWar.Game
                 Color border = selected ? TileSelectedBorder : isEmpty ? TileEmptyBorder : _text.Status(slot).Accent;
                 _tileViews[i].WithGradient(fill, fill);
                 UiBuilder.SetBorder(_tileViews[i], border);
-                _tileViews[i].EnableInClassList(TilePausedClass, world.FacilityPaused[slot]);
+                RefreshTileMark(_tileViews[i], slot);
 
                 // Seçili kutuda seçim çerçevesi dışta kalır, mavi çerçeve onun içinde yanıp söner.
                 bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, slot);
@@ -452,7 +465,7 @@ namespace GeoWar.Game
 
                 if (!isEmpty)
                 {
-                    _tileLevels[i].text = NumberFormat.Roman(world.FacilityLevel[slot]);
+                    _tileLevels[i].text = world.FacilityLevel[slot].ToString();
                 }
 
                 RefreshTileBars(i, slot);
@@ -533,7 +546,7 @@ namespace GeoWar.Game
             UiBuilder.SetBorder(_detailCard, status.Accent);
             ShowDetailIcon(building);
             _detailName.text = _session.BuildingViews[building].Name;
-            _detailLevel.text = "Seviye " + NumberFormat.Roman(level);
+            _detailLevel.text = "Seviye " + level;
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
             ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit, _session.CanChooseProduct(_selectedSlot));
             _experienceFill.style.width = Length.Percent(_text.ResearchPercent(_selectedSlot));
@@ -545,7 +558,7 @@ namespace GeoWar.Game
             _pause.style.display = _session.CanPause(_selectedSlot) ? DisplayStyle.Flex : DisplayStyle.None;
             bool isPaused = world.FacilityPaused[_selectedSlot];
             _pauseIcon.SetPath(_session.Icons.Get(isPaused ? ResumeIcon : PauseIcon));
-            _pauseIcon.SetColor(isPaused ? UiColors.Gold : UiColors.Text);
+            _pauseButton.SetSelected(isPaused);
             bool isReady = FacilityCommands.IsReadyToUpgrade(_session.Definition, world, _selectedSlot);
             _upgrade.style.display = isReady ? DisplayStyle.Flex : DisplayStyle.None;
             bool canClose = _session.CanClose(_selectedSlot);

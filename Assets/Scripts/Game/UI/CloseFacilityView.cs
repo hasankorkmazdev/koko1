@@ -27,12 +27,9 @@ namespace GeoWar.Game
             _question = UiBuilder.Text(body, "", "gw-survey-question");
 
             VisualElement buttons = UiBuilder.Passive(body, "gw-survey-buttons");
-            MetalPanel cancel = UiBuilder.AddPopupButton(buttons, UiBuilder.MetalButton(), Close);
-            UiBuilder.Text(cancel, "VAZGEÇ", "gw-f-oswald-700");
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Metal, "VAZGEÇ", Close);
 
-            MetalPanel confirm = UiBuilder.AddPopupButton(buttons, UiBuilder.DangerButton(), OnConfirm);
-            UiBuilder.SetBorder(confirm, UiColors.DangerBorder);
-            UiBuilder.Text(confirm, "YIK", "gw-f-oswald-700").style.color = Color.white;
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Danger, "YIK", OnConfirm);
         }
 
         public void Open(int slot)
@@ -64,7 +61,7 @@ namespace GeoWar.Game
                 return;
             }
 
-            _question.text = _session.BuildingViews[_building].Name + " (seviye " + NumberFormat.Roman(world.FacilityLevel[_slot])
+            _question.text = _session.BuildingViews[_building].Name + " (seviye " + world.FacilityLevel[_slot]
                 + ") yıkılacak. Yıkım " + OrderCosts.DemolishDays(_session.Definition, world, world.FacilityCity[_slot], _building)
                 + " gün sürer; bu sürede tesis çalışmaz, slotu yıkım bitince boşalır. Seviyesi silinir, harcadığın nakit ve malzeme geri gelmez. Emin misin?";
         }

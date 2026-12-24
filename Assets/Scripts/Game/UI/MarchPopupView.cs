@@ -11,16 +11,16 @@ namespace GeoWar.Game
     // Haritayla birlikte kayar; oyunu durdurmaz, arkasını kapatmaz.
     public sealed class MarchPopupView
     {
-        // GeoWar.uss içindeki gw-march-popup genişliğiyle aynıdır.
-        private const float PopupWidth = 138f;
+        // GeoWar.uss içindeki gw-march-popup genişliğiyle aynıdır; birlik tablosunun sağında kalan haritaya sığar.
+        private const float PopupWidth = 86f;
         private const float EdgeGap = 6f;
 
         // Şehrin adı açıkta kalır.
         private const float CityGap = 11f;
 
         // Üst bara yakın şehirde balon alta, alt şeride yakın şehirde üste açılır.
-        private const float MinCityY = 222f;
-        private const float BottomRoom = 130f;
+        private const float MinCityY = 330f;
+        private const float BottomRoom = 160f;
 
         private const string BelowClass = "gw-march-anchor-below";
 
@@ -47,10 +47,10 @@ namespace GeoWar.Game
             _detail = UiBuilder.Text(text, "", "gw-march-detail");
             _note = UiBuilder.Text(text, "", "gw-march-note");
 
-            MetalPanel button = UiBuilder.GoldButton().WithHitOutset(UiBuilder.SmallButtonHitOutset, UiBuilder.SmallButtonHitOutset).WithClick(send);
+            var button = new GameButton(ButtonSize.Small, ButtonTone.Gold, send);
             button.AddToClassList("gw-march-send");
             popup.Add(button);
-            _send = UiBuilder.Text(button, "", "gw-f-700");
+            _send = button.AddText("");
         }
 
         public void Show(MarchPlan plan, int target)

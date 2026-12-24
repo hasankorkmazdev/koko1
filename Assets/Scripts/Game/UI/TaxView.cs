@@ -15,7 +15,6 @@ namespace GeoWar.Game
         private const string PlusSign = "+";
         private const string ChangeArrow = " → ";
 
-        private static readonly Color Muted = UiColors.Hex("#B5AE92");
 
         // Gösterilen şehirlerin vergi toplamı: şehir modunda tek şehir, ülke modunda oyuncunun tüm şehirleri.
         private struct Totals
@@ -33,12 +32,12 @@ namespace GeoWar.Game
         private readonly Label _schedule;
         private readonly Label _rate;
         private readonly TaxScale _scale;
-        private readonly Label _minusLabel;
-        private readonly Label _plusLabel;
+        private readonly GameButton _minus;
+        private readonly GameButton _plus;
         private readonly Label _income;
         private readonly Label _penalty;
         private readonly Label _note;
-        private readonly MetalPanel _allButton;
+        private readonly GameButton _allButton;
         private readonly Label _allLabel;
 
         private int _city = WorldState.NoCity;
@@ -55,9 +54,9 @@ namespace GeoWar.Game
             _schedule = UiBuilder.Text(body, "", "gw-info-text", "gw-muted", "gw-tax-schedule");
 
             VisualElement stepper = UiBuilder.Passive(body, "gw-tax-stepper");
-            _minusLabel = AddStepButton(stepper, MinusSign, false);
+            _minus = AddStepButton(stepper, MinusSign, false);
             _rate = UiBuilder.Text(stepper, "", "gw-tax-rate", "gw-f-oswald-700");
-            _plusLabel = AddStepButton(stepper, PlusSign, true);
+            _plus = AddStepButton(stepper, PlusSign, true);
 
             _scale = new TaxScale(body, session.Icons);
             VisualElement effects = UiBuilder.Passive(body, "gw-tax-effects");
@@ -65,18 +64,19 @@ namespace GeoWar.Game
             _penalty = AddEffect(effects, "Memnuniyet etkisi");
             _note = UiBuilder.Text(body, "", "gw-info-text", "gw-tax-note");
 
-            _allButton = UiBuilder.GoldButton().WithClick(OnApplyAll);
-            _allButton.AddToClassList("gw-tax-all");
+            _allButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnApplyAll);
+            _allButton.AddToClassList("gw-btn-bottom");
             body.Add(_allButton);
-            _allLabel = UiBuilder.Text(_allButton, "", "gw-f-oswald-700");
+            _allLabel = _allButton.AddText("");
         }
 
-        private Label AddStepButton(VisualElement parent, string text, bool isUp)
+        private GameButton AddStepButton(VisualElement parent, string text, bool isUp)
         {
-            MetalPanel button = UiBuilder.MetalButton().WithClick(() => OnStep(isUp));
+            var button = new GameButton(ButtonSize.Large, ButtonTone.Metal, () => OnStep(isUp));
             button.AddToClassList("gw-tax-step");
+            button.AddText(text);
             parent.Add(button);
-            return UiBuilder.Text(button, text, "gw-f-oswald-700");
+            return button;
         }
 
         // Kefesinin altında durur: solda gelir, sağda memnuniyet.
@@ -131,8 +131,8 @@ namespace GeoWar.Game
             _schedule.text = "Şu an " + now + " · Yeni oranın başlangıcı: 1 " + _session.Ui.Months[0] + " " + TaxCommands.NextChangeYear(world);
             _rate.text = "%" + percent;
             _scale.Show(TaxCommands.ScaleTiltPermille(balance, percent));
-            _minusLabel.style.color = percent > 0 ? UiColors.Text : Muted;
-            _plusLabel.style.color = percent < balance.TaxMaxPercent ? UiColors.Text : Muted;
+            _minus.SetAvailable(percent > 0);
+            _plus.SetAvailable(percent < balance.TaxMaxPercent);
 
             _income.text = Change(NumberFormat.Amount(totals.NowMilli), NumberFormat.Amount(totals.NextMilli), isChanging);
             _penalty.text = Change(PenaltyText(balance, totals.Highest), PenaltyText(balance, percent), isChanging);
@@ -144,8 +144,7 @@ namespace GeoWar.Game
                 : "Taviz sürüyor: " + totals.ConcessionDays + " gün bu şehirden vergi alınmaz.";
 
             bool isApplied = TaxCommands.AllCitiesAt(world, _session.Player, percent);
-            UiBuilder.ApplyGold(_allButton, !isApplied);
-            _allLabel.style.color = isApplied ? Muted : UiColors.DarkText;
+            _allButton.SetAvailable(!isApplied);
             _allLabel.text = (isApplied ? "TÜM ŞEHİRLER %" : "TÜM ŞEHİRLERE UYGULA · %") + percent;
         }
 

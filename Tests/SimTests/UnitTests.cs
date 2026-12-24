@@ -41,6 +41,8 @@ namespace GeoWar.Tests
             TrainingEndsInTime();
             UnitKeepsTheOldTemplate();
             UnitLeavesTheLostCity();
+            DisbandReturnsPeopleAndEquipment();
+            DisbandNeedsAStandingUnit();
             PlacesFollowTheUnits();
             ChecksumSeesTheUnit();
             FramesDoNotChangeTheResult(data);
@@ -218,6 +220,47 @@ namespace GeoWar.Tests
             _check("birlik: şehirsiz ülkede hata çıkmaz", world.CountryUnits[Player][0].City == Capital);
         }
 
+        private static void DisbandReturnsPeopleAndEquipment()
+        {
+            WorldState world = NewWorld();
+            long people = world.CountryPopulation[Player];
+            SetStock(world, "rifle", 100 * Unit);
+            SetStock(world, "infantryKit", 5 * Unit);
+            SetStock(world, "tank", 10 * Unit);
+            Raise(world, Armored, Capital, 1);
+            Raise(world, Armored, Capital, 1);
+            MilitaryUnit unit = world.CountryUnits[Player][0];
+            _check("terhis: eğitimdeki birlik de dağıtılır", unit.TrainingDays > 0 && UnitCommands.TryDisband(_military, world, Player, unit));
+            _check("terhis: askerlerin tamamı nüfusa döner", world.Population[Capital] == CapitalPeople - 100 && world.CountryPopulation[Player] == people - 100);
+            _check("terhis: ekipmanın %70'i stoğa döner", Stock(world, "rifle") == 70 * Unit && Stock(world, "tank") == 7 * Unit);
+            _check("terhis: küsurat kaybolmaz", Stock(world, "infantryKit") == 3500);
+            _check("terhis: yalnızca o birlik gider", world.CountryUnits[Player].Count == 1 && world.CountryUnits[Player][0].Number == 2);
+            _check("terhis: aynı birlik ikinci kez dağıtılmaz", !UnitCommands.TryDisband(_military, world, Player, unit) && world.Population[Capital] == CapitalPeople - 100);
+
+            MilitaryUnit worn = world.CountryUnits[Player][0];
+            worn.People = 40;
+            UnitCommands.TryDisband(_military, world, Player, worn);
+            _check("terhis: savaşta ölen asker dönmez", world.Population[Capital] == CapitalPeople - 60);
+        }
+
+        private static void DisbandNeedsAStandingUnit()
+        {
+            WorldState world = NewWorld();
+            Raise(world, Armored, Capital, 1);
+            MilitaryUnit unit = world.CountryUnits[Player][0];
+            _check("terhis: başka ülkenin birliği dağıtılmaz", UnitCommands.CheckDisband(world, Other, unit) == DisbandBlock.NoUnit);
+
+            unit.March = new UnitMarch();
+            _check("terhis: yoldaki birlik dağıtılmaz", UnitCommands.CheckDisband(world, Player, unit) == DisbandBlock.Marching);
+            unit.March = null;
+            unit.Battle = new CityBattle();
+            _check("terhis: savaşan birlik dağıtılmaz", UnitCommands.CheckDisband(world, Player, unit) == DisbandBlock.Fighting);
+            unit.Battle = null;
+            unit.City = ForeignCity;
+            _check("terhis: yabancı şehirdeki birlik dağıtılmaz", UnitCommands.CheckDisband(world, Player, unit) == DisbandBlock.NotOwnCity
+                && !UnitCommands.TryDisband(_military, world, Player, unit) && world.CountryUnits[Player].Count == 1);
+        }
+
         private static void ChecksumSeesTheUnit()
         {
             WorldState world = NewWorld();
@@ -261,6 +304,7 @@ namespace GeoWar.Tests
 
         private static void DataIsComplete(MilitaryDefinition data)
         {
+            _check("askeri veri: terhiste ekipmanın %70'i döner", data.DisbandEquipmentPermille == 700);
             _check("askeri veri: eğitim süresi ve sayı sınırı var", data.TrainingDays > 0 && data.MaxUnitsPerOrder > 0);
             _check("askeri veri: yalnızca asker nüfustan düşer", data.Parts.Single(part => part.People > 0).Key == "soldier");
             _check("askeri veri: ekipman ekonomi kaynağıdır", data.EquipmentKeys.Select((key, i) => _economy.ResourceKeys[data.EquipmentResources[i]] == key).All(same => same));
@@ -346,6 +390,7 @@ namespace GeoWar.Tests
                 IdleFuelPermille = 250,
                 TrainingDays = 3,
                 MaxUnitsPerOrder = 5,
+                DisbandEquipmentPermille = 700,
                 Battle = SmallBattle(),
                 Parts = new List<UnitPartData>
                 {

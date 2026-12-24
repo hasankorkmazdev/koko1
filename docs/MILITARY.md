@@ -3,7 +3,7 @@
    1. Her ülkenin çok sayıda birliği olabilir.
    2. Her birlik, oyuncunun belirlediği bir birlik şemasına göre kurulur.
    3. Birlikler ekranda kara, hava ve deniz diye üç sekmeye ayrılır; şemalar tek listededir.
-   4. Haritada oyuncunun birliği olan her şehirde tek bir kutu durur: sayısı en çok olan şemanın kendi rengindeki simgesi ve şehirdeki birlik sayısı. Kutuya dokununca o şehrin birlikleri haritanın solunda ince bir tabloda, hepsi seçili olarak listelenir; birlikler tek tek veya hepsi birden seçilip bırakılabilir.
+   4. Haritada oyuncunun birliği olan her şehirde tek bir kutu durur: sayısı en çok olan şemanın kendi rengindeki simgesi ve şehirdeki birlik sayısı. Kutuya dokununca o şehrin birlikleri haritanın solunda, ekranın %70'ini kaplayan bir tabloda, hepsi seçili olarak listelenir; birlikler tek tek veya hepsi birden seçilip bırakılabilir.
    5. Garnizon haritada gösterilmez. Yabancı birliklerden yalnızca savaşta olunan ülkeninkiler görünür: `WAR.md` 9.
    6. Oyuncunun birliğinin simgesinin altında, dayanıklılığı kadar dolan bir bar durur; sayı yazmaz. Haritadaki kutuda bar, kutudaki birliklerin ortalamasıdır. Düşman kutusunda bar yoktur.
 3. Birlik şeması:
@@ -36,6 +36,11 @@
    6. Şema sonradan değişirse kurulmuş birlikler eski haliyle kalır, yeniler yeni şemayla kurulur. Yalnızca simge ve renk kurulmuş birliklerde de değişir.
    7. Şehri elden çıkan birlik başkente çekilir.
    8. Her ülke başkentinde 3 Piyade Tugayı ile başlar (tugay başına 1.000 asker); ülkeye göre değiştirmek `INITIAL_DATA.md` dosyasındadır.
+   9. Oyuncu birliği terhis edebilir (ekranda "Terhis Et"):
+      1. Kalan askerlerin tamamı birliğin bulunduğu şehrin nüfusuna döner; savaşta ölen asker geri gelmez.
+      2. Elindeki ekipmanın %70'i genel stoğa döner, kalanı yok olur.
+      3. Birlik kendi şehrinde duruyor olmalıdır; savaşan veya yoldaki birlik terhis edilmez. Eğitimdeki birlik edilir.
+      4. Hemen olur. Haritadaki birlik tablosunda seçilenler birlikte, Savunma ekranında birlikler tek tek terhis edilir; ikisinde de önce onay istenir.
 7. Hareket:
    1. Birliğe hedef şehir verilir; yolu oyun bulur, birlik komşu şehirden komşu şehre ilerler.
    2. Birkaç birlik birlikte seçilip aynı hedefe gönderilebilir; en yavaşının hızıyla gider ve aynı gün varırlar.

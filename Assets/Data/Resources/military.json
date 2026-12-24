@@ -4,6 +4,7 @@
   "IdleFuelPermille": 250,
   "TrainingDays": 7,
   "MaxUnitsPerOrder": 20,
+  "DisbandEquipmentPermille": 700,
   "Battle": {
     "DailyDamagePermille": 100,
     "DefeatLossPermille": 150,

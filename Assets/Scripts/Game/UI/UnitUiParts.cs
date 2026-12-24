@@ -110,12 +110,13 @@ namespace GeoWar.Game
             button.Add(arrow);
         }
 
-        public static Label AddStepButton(VisualElement parent, string text, Action click)
+        public static GameButton AddStepButton(VisualElement parent, string text, Action click)
         {
-            MetalPanel button = UiBuilder.MetalButton().WithClick(click);
+            GameButton button = new GameButton(ButtonSize.Large, ButtonTone.Metal, click).AsSquare();
             button.AddToClassList("gw-template-step");
+            button.AddText(text);
             parent.Add(button);
-            return UiBuilder.Text(button, text, "gw-f-600");
+            return button;
         }
 
         public static Label AddStat(VisualElement parent, string caption, VisualElement icon = null, string widthClass = null)
@@ -160,15 +161,49 @@ namespace GeoWar.Game
                     row = UiBuilder.Passive(list, "gw-template-equipment-row");
                 }
 
-                VisualElement cell = UiBuilder.Passive(row, "gw-template-equipment-cell");
-                VisualElement icon = ResourceIcon(session, military.EquipmentKeys[i]);
-                icon.AddToClassList("gw-template-stat-icon");
-                cell.Add(icon);
-                UiBuilder.Text(cell, session.ResourceViews[military.EquipmentResources[i]].Name, "gw-template-equipment-name");
-                values[i] = UiBuilder.Text(cell, "", "gw-template-equipment-value", "gw-f-700");
+                values[i] = AddEquipmentCell(session, row, i);
             }
 
             return values;
+        }
+
+        // Terhiste stoğa dönen ürünler: yalnızca dönenler yazar. Tek kalan ürünün yanı, sütun genişliği bozulmasın diye boş bırakılır.
+        public static void AddReturnedEquipment(GameSession session, VisualElement parent, long[] milli)
+        {
+            VisualElement list = UiBuilder.Passive(parent, "gw-disband-equipment");
+            VisualElement row = null;
+            int shown = 0;
+            for (int i = 0; i < milli.Length; i++)
+            {
+                if (milli[i] <= 0)
+                {
+                    continue;
+                }
+
+                if (shown % EquipmentPerRow == 0)
+                {
+                    row = UiBuilder.Passive(list, "gw-template-equipment-row");
+                }
+
+                AddEquipmentCell(session, row, i).text = PlusSign + NumberFormat.Amount(milli[i]);
+                shown++;
+            }
+
+            for (; shown % EquipmentPerRow != 0; shown++)
+            {
+                UiBuilder.Passive(row, "gw-template-equipment-cell").style.backgroundColor = Color.clear;
+            }
+        }
+
+        private static Label AddEquipmentCell(GameSession session, VisualElement row, int equipment)
+        {
+            MilitaryDefinition military = session.Military;
+            VisualElement cell = UiBuilder.Passive(row, "gw-template-equipment-cell");
+            VisualElement icon = ResourceIcon(session, military.EquipmentKeys[equipment]);
+            icon.AddToClassList("gw-template-stat-icon");
+            cell.Add(icon);
+            UiBuilder.Text(cell, session.ResourceViews[military.EquipmentResources[equipment]].Name, "gw-template-equipment-name");
+            return UiBuilder.Text(cell, "", "gw-template-equipment-value", "gw-f-700");
         }
 
         public static void ShowEquipment(Label value, string text, bool used)

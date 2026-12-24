@@ -63,8 +63,7 @@ namespace GeoWar.Game
         private readonly List<IconElement> _dockIcons = new List<IconElement>();
         private readonly List<MetalPanel> _barCells = new List<MetalPanel>();
         private readonly List<Label> _barValues = new List<Label>();
-        private readonly MetalPanel[] _speedButtons = new MetalPanel[SpeedLabels.Length];
-        private readonly Label[] _speedLabels = new Label[SpeedLabels.Length];
+        private readonly GameButton[] _speedButtons = new GameButton[SpeedLabels.Length];
 
         private Label _population;
         private Label _satisfaction;
@@ -394,13 +393,13 @@ namespace GeoWar.Game
             for (int i = 0; i < SpeedLabels.Length; i++)
             {
                 int level = i;
-                MetalPanel button = new MetalPanel()
-                    .WithHitOutset(SpeedHitOutsetX, SpeedHitOutsetY)
-                    .WithClick(() => SelectSpeed(level));
+                GameButton button = new GameButton(ButtonSize.Small, ButtonTone.Metal, () => SelectSpeed(level))
+                    .AsSquare()
+                    .WithTouchMargin(SpeedHitOutsetX, SpeedHitOutsetY);
                 button.AddToClassList("gw-speed");
+                button.AddText(SpeedLabels[i]);
                 box.Add(button);
                 _speedButtons[i] = button;
-                _speedLabels[i] = UiBuilder.Text(button, SpeedLabels[i], "gw-speed-label", "gw-f-oswald-700");
             }
         }
 
@@ -416,11 +415,7 @@ namespace GeoWar.Game
         {
             for (int i = 0; i < _speedButtons.Length; i++)
             {
-                bool active = _session.Speed == i;
-                _speedButtons[i]
-                    .WithGradient(active ? UiColors.ActiveTop : UiColors.ButtonTop, active ? UiColors.ActiveBottom : UiColors.ButtonBottom)
-                    .WithInsets(active ? UiColors.ActiveInset : UiColors.ButtonInset, UiColors.Clear);
-                _speedLabels[i].style.color = active ? UiColors.DarkText : UiColors.Text;
+                _speedButtons[i].SetSelected(_session.Speed == i);
             }
         }
 
@@ -447,13 +442,10 @@ namespace GeoWar.Game
 
         private void AddZoomButton(VisualElement parent, string iconKey, float stroke, Action action)
         {
-            MetalPanel button = UiBuilder.MetalButton().WithHitOutset(ZoomHitOutsetX, ZoomHitOutsetY).WithClick(action);
+            GameButton button = new GameButton(ButtonSize.Normal, ButtonTone.Metal, action).AsSquare().WithTouchMargin(ZoomHitOutsetX, ZoomHitOutsetY);
             button.AddToClassList("gw-zoom-button");
+            button.AddIcon(_session.Icons.Get(iconKey), stroke);
             parent.Add(button);
-
-            var icon = new IconElement(_session.Icons.Get(iconKey), UiColors.Text, stroke);
-            icon.AddToClassList("gw-zoom-icon");
-            button.Add(icon);
         }
 
         private void BuildDock(VisualElement frame)
@@ -523,8 +515,6 @@ namespace GeoWar.Game
         public static readonly Color PanelTop = UiColors.Hex("#2D2C20");
         public static readonly Color PanelBottom = UiColors.Hex("#1C1B13");
 
-        private static readonly Color GoldDisabled = UiColors.Hex("#2C2B20");
-
         public static void NoAction()
         {
         }
@@ -541,36 +531,6 @@ namespace GeoWar.Game
             return new MetalPanel()
                 .WithGradient(UiColors.ActiveTop, UiColors.ActiveBottom)
                 .WithInsets(UiColors.ActiveInset, UiColors.Clear);
-        }
-
-        // Geri alınamayan işin kırmızı düğmesi.
-        public static MetalPanel DangerButton()
-        {
-            return new MetalPanel()
-                .WithGradient(UiColors.DangerTop, UiColors.DangerBottom)
-                .WithInsets(UiColors.DangerInset, UiColors.Clear);
-        }
-
-        // Altın düğmenin yazısının soluna simge koyar; yazı eklenmeden önce çağrılır.
-        public static IconElement AddButtonIcon(MetalPanel button, GameSession session, string iconKey)
-        {
-            button.AddToClassList("gw-icon-label-button");
-            var icon = new IconElement(session.Icons.Get(iconKey), UiColors.DarkText, 0f, true);
-            icon.AddToClassList("gw-button-icon");
-            button.Add(icon);
-            return icon;
-        }
-
-        public static void ApplyGold(MetalPanel button, bool enabled)
-        {
-            if (enabled)
-            {
-                button.WithGradient(UiColors.ActiveTop, UiColors.ActiveBottom).WithInsets(UiColors.ActiveInset, UiColors.Clear);
-            }
-            else
-            {
-                button.WithGradient(GoldDisabled, GoldDisabled).WithInsets(UiColors.Clear, UiColors.Clear);
-            }
         }
 
         public static void SetBorderWidth(VisualElement element, float width)
@@ -598,24 +558,23 @@ namespace GeoWar.Game
         }
 
         // Onay penceresinin yan yana duran düğmelerinden biri.
-        public static MetalPanel AddPopupButton(VisualElement parent, MetalPanel button, Action click)
+        public static GameButton AddPopupButton(VisualElement parent, ButtonTone tone, string text, Action click)
         {
-            button.WithClick(click);
-            button.AddToClassList("gw-tax-all");
-            button.AddToClassList("gw-survey-button");
+            var button = new GameButton(ButtonSize.Large, tone, click);
+            button.AddToClassList("gw-btn-fill");
+            button.AddToClassList("gw-popup-button");
+            button.AddText(text);
             parent.Add(button);
             return button;
         }
 
         // Pencere başlığının kapatma ve geri düğmesi.
-        public static MetalPanel HeaderButton(VisualElement parent, GameSession session, string iconKey, string iconClass, Action click)
+        public static GameButton HeaderButton(VisualElement parent, GameSession session, string iconKey, Action click)
         {
-            MetalPanel button = MetalButton().WithHitOutset(SmallButtonHitOutset, SmallButtonHitOutset).WithClick(click);
-            button.AddToClassList("gw-icon-button");
+            GameButton button = new GameButton(ButtonSize.Normal, ButtonTone.Metal, click).AsSquare().WithTouchMargin(SmallButtonHitOutset, SmallButtonHitOutset);
+            button.AddToClassList("gw-window-button");
+            button.AddIcon(session.Icons.Get(iconKey), HeaderIconStroke);
             parent.Add(button);
-            var icon = new IconElement(session.Icons.Get(iconKey), UiColors.Text, HeaderIconStroke);
-            icon.AddToClassList(iconClass);
-            button.Add(icon);
             return button;
         }
 

@@ -11,6 +11,7 @@ namespace GeoWar.Simulation
         public readonly int MaxNameLength;
         public readonly int TrainingDays;
         public readonly int MaxUnitsPerOrder;
+        public readonly int DisbandEquipmentPermille;
         public readonly BattleData Battle;
 
         // Battle.Bonuses ile aynı sırada.
@@ -49,6 +50,7 @@ namespace GeoWar.Simulation
             MaxNameLength = data.MaxNameLength;
             TrainingDays = data.TrainingDays;
             MaxUnitsPerOrder = data.MaxUnitsPerOrder;
+            DisbandEquipmentPermille = data.DisbandEquipmentPermille;
             Battle = data.Battle;
             BonusKinds = data.Battle.Bonuses.ConvertAll(bonus => BattleBonuses.KindOf(bonus.Key)).ToArray();
 

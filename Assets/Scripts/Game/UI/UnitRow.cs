@@ -1,14 +1,17 @@
+using System;
 using GeoWar.Simulation;
 using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Birlikler tablosunun bir satırı: simge, altında dayanıklılık barı ve ekipman doluluğu; ad, gücü ve sağda konumu. Gün bitince yalnızca yazıları ve barı yenilenir.
+    // Birlikler tablosunun bir satırı: simge, altında dayanıklılık barı ve ekipman doluluğu; ad, gücü ve sağda konumu. Gün bitince yalnızca yazıları ve barı yenilenir. Satıra dokununca birliğin terhis penceresi açılır.
     public sealed class UnitRow
     {
         private const int PercentDivisor = 10;
         private const string ScoreClass = "gw-unit-line-score";
         private const string PlaceClass = "gw-unit-line-place";
+        private const string OpenClass = "gw-unit-line-open";
+        private const string OpenIcon = "back";
 
         private readonly GameSession _session;
         private readonly MilitaryUnit _unit;
@@ -18,11 +21,11 @@ namespace GeoWar.Game
         private readonly Label _defense;
         private readonly Label _fill;
 
-        public UnitRow(VisualElement parent, GameSession session, MilitaryUnit unit)
+        public UnitRow(VisualElement parent, GameSession session, MilitaryUnit unit, Action open)
         {
             _session = session;
             _unit = unit;
-            MetalPanel row = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well);
+            MetalPanel row = new MetalPanel().WithGradient(UiColors.Well, UiColors.Well).WithClick(open);
             row.AddToClassList("gw-table-row");
             parent.Add(row);
 
@@ -37,6 +40,9 @@ namespace GeoWar.Game
             _attack = UiBuilder.Text(row, "", "gw-table-value", ScoreClass, "gw-f-600");
             _defense = UiBuilder.Text(row, "", "gw-table-value", ScoreClass, "gw-f-600");
             _place = UiBuilder.Text(row, "", "gw-table-value", PlaceClass);
+            var chevron = new IconElement(session.Icons.Get(OpenIcon), UiColors.Text, FactoryRow.IconStroke);
+            chevron.AddToClassList(OpenClass);
+            row.Add(chevron);
             Refresh();
         }
 
@@ -47,6 +53,7 @@ namespace GeoWar.Game
             header[1].AddToClassList(ScoreClass);
             header[2].AddToClassList(ScoreClass);
             header[3].AddToClassList(PlaceClass);
+            UiBuilder.Passive(header, OpenClass);
             return header;
         }
 

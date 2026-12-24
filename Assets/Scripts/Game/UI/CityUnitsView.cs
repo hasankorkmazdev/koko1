@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Haritadaki birlik kutusuna dokununca haritanın solunda açılan ince tablo: o şehirdeki veya o yürüyüşteki birlikler.
+    // Haritadaki birlik kutusuna dokununca haritanın solunda açılan tablo: o şehirdeki veya o yürüyüşteki birlikler.
     // Satıra dokununca birlik seçilir; harita açık kalır ve seçili birlikler için haritadan hedef şehir seçilir.
     public sealed class CityUnitsView : WindowBase
     {
@@ -23,8 +23,14 @@ namespace GeoWar.Game
 
         private const string SelectedClass = "gw-units-line-on";
 
-        // Tablonun haritanın solundan kapladığı genişlik; GeoWar.uss içindeki gw-units-table ölçüsüyle aynıdır.
-        public const float CoveredWidth = 184f;
+        // İki küçük düğmenin arasındaki boşluğun yarısı.
+        private const float ToolTouchMargin = 4f;
+
+        // Tablo, soldaki boşluğuyla birlikte ekranın bu kadarını kaplar.
+        private const float CoveredShare = 0.7f;
+
+        // GeoWar.uss içindeki gw-units-table sol boşluğuyla aynıdır.
+        private const float TableLeft = 8f;
 
         private sealed class Row
         {
@@ -36,32 +42,39 @@ namespace GeoWar.Game
 
         private readonly GameSession _session;
         private readonly Label _sub;
-        private readonly MetalPanel _head;
+        private readonly GameButton _selectAll;
         private readonly ScrollView _list;
         private readonly List<Row> _rows = new List<Row>();
         private readonly HashSet<MilitaryUnit> _selected = new HashSet<MilitaryUnit>();
 
         private readonly System.Action _selectionChanged;
+        private readonly GameButton _disband;
         private int _city;
 
         // Şehirde duran birlikler listelenirken null.
         private UnitMarch _march;
 
-        // Tablo kapanınca da seçim boşalır ve selectionChanged çağrılır.
-        public CityUnitsView(VisualElement frame, GameSession session, System.Action selectionChanged)
+        // Tablo kapanınca da seçim boşalır ve selectionChanged çağrılır. disband seçili birliklerle çağrılır.
+        public CityUnitsView(VisualElement frame, GameSession session, System.Action selectionChanged, System.Action<List<MilitaryUnit>> disband)
             : base(frame, session, WindowKind.Side, "BİRLİKLER", "gw-units-table")
         {
             _session = session;
             _selectionChanged = selectionChanged;
             SetIcon(session.Icons.CreateUnitIcon(HeaderIcon));
 
-            _sub = UiBuilder.Text(Root, "", "gw-units-sub");
-
-            _head = AddLine(Root, ToggleAll);
-            _head.AddToClassList("gw-units-head");
-            UiBuilder.Text(_head, "Tümünü seç", "gw-units-name", "gw-f-600");
+            // Şehir ve seçim solda, bütün tabloyu ilgilendiren iki düğme sağda: tümünü seç ve terhis et.
+            VisualElement tools = UiBuilder.Passive(Root, "gw-units-tools");
+            _sub = UiBuilder.Text(tools, "", "gw-units-sub");
+            _selectAll = AddTool(tools, ButtonTone.Metal, session.Icons.CreateSelectAllIcon(), ToggleAll);
+            _disband = AddTool(tools, ButtonTone.Danger, session.Icons.CreateDisbandIcon(), () => disband(Selection()));
 
             _list = UiBuilder.VerticalScroll(Root, "gw-units-list");
+        }
+
+        // Tablonun haritanın solundan kapladığı genişlik.
+        public static float CoveredWidth
+        {
+            get { return MapLayout.ViewWidth * CoveredShare; }
         }
 
         public bool HasSelection
@@ -97,6 +110,7 @@ namespace GeoWar.Game
             _rows.Clear();
             _selected.Clear();
             _list.scrollOffset = Vector2.zero;
+            Root.style.width = CoveredWidth - TableLeft;
             Show();
             Refresh();
             SelectAll();
@@ -176,6 +190,15 @@ namespace GeoWar.Game
             return new Row { Unit = unit, Box = box, Battle = battle, Endurance = endurance };
         }
 
+        private static GameButton AddTool(VisualElement parent, ButtonTone tone, VisualElement icon, System.Action click)
+        {
+            GameButton button = new GameButton(ButtonSize.Xs, tone, click).AsSquare().WithTouchMargin(ToolTouchMargin, ToolTouchMargin);
+            button.AddToClassList("gw-units-tool");
+            button.AddFlatImage(icon);
+            parent.Add(button);
+            return button;
+        }
+
         private static MetalPanel AddLine(VisualElement parent, System.Action click)
         {
             MetalPanel line = new MetalPanel().WithGradient(UiColors.Clear, UiColors.Clear).WithClick(click);
@@ -226,7 +249,10 @@ namespace GeoWar.Game
                 row.Endurance.Show(BattleText.EndurancePercent(row.Unit));
             }
 
-            MarkSelected(_head, _selected.Count == _rows.Count);
+            // Yoldaki birlik terhis edilemez; seçim yokken düğme soluk durur.
+            _selectAll.SetSelected(_selected.Count == _rows.Count);
+            _disband.style.display = _march == null ? DisplayStyle.Flex : DisplayStyle.None;
+            _disband.SetAvailable(_selected.Count > 0);
             string city = _session.Map.ProvinceNames[_city];
             string state = _march == null
                 ? _rows.Count + " birlik"

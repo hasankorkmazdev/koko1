@@ -524,6 +524,16 @@ namespace GeoWar.Game
             return UnitCommands.CheckRaise(Military, World, Player, template, city, count);
         }
 
+        public DisbandBlock CheckDisband(MilitaryUnit unit)
+        {
+            return UnitCommands.CheckDisband(World, Player, unit);
+        }
+
+        public bool Disband(MilitaryUnit unit)
+        {
+            return UnitCommands.TryDisband(Military, World, Player, unit);
+        }
+
         public bool RaiseUnits(int template, int city, int count)
         {
             return UnitCommands.TryRaise(Military, World, Player, template, city, count);

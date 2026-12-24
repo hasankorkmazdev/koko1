@@ -19,9 +19,9 @@ namespace GeoWar.Game
 
         private sealed class PartRow
         {
-            public Label Minus;
+            public GameButton Minus;
             public Label Count;
-            public Label Plus;
+            public GameButton Plus;
         }
 
         private readonly GameSession _session;
@@ -50,7 +50,7 @@ namespace GeoWar.Game
         private readonly Label _fuel;
         private readonly Label _ammo;
         private readonly Label[] _equipment;
-        private readonly MetalPanel _saveButton;
+        private readonly GameButton _saveButton;
         private readonly Label _saveLabel;
 
         private readonly DropdownPanel _iconList;
@@ -111,10 +111,9 @@ namespace GeoWar.Game
             _ammo = UnitUiParts.AddStat(needs, "Mühimmat · savaşta", UnitUiParts.ResourceIcon(session, AmmoKey), "gw-template-stat-mid");
             _equipment = UnitUiParts.AddEquipment(session, footer, "Gereken ekipman");
 
-            _saveButton = UiBuilder.GoldButton().WithClick(OnSave);
-            _saveButton.AddToClassList("gw-template-save");
+            _saveButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnSave);
             footer.Add(_saveButton);
-            _saveLabel = UiBuilder.Text(_saveButton, "", "gw-f-oswald-700");
+            _saveLabel = _saveButton.AddText("");
 
             _iconList = new DropdownPanel(Root, "gw-template-type-list", "gw-template-icon-list");
             _cellIcons = new VisualElement[session.Ui.UnitIcons.Count];
@@ -298,8 +297,8 @@ namespace GeoWar.Game
             {
                 int count = _draft.Counts[i];
                 _rows[i].Count.text = NumberFormat.Grouped(count);
-                _rows[i].Minus.style.color = count > 0 ? UiColors.Text : UnitUiParts.Muted;
-                _rows[i].Plus.style.color = count < _military.Parts[i].Max ? UiColors.Text : UnitUiParts.Muted;
+                _rows[i].Minus.SetAvailable(count > 0);
+                _rows[i].Plus.SetAvailable(count < _military.Parts[i].Max);
             }
 
             UnitStats stats = _military.StatsOf(_draft.Counts);
@@ -328,8 +327,7 @@ namespace GeoWar.Game
             _preview.text = hasName ? "Birliklerin adı: 1. " + unitName + ", 2. " + unitName + "…" : "Birliklerin adı buna göre oluşur.";
 
             bool canSave = UnitTemplateCommands.IsValid(_military, _draft);
-            UiBuilder.ApplyGold(_saveButton, canSave);
-            _saveLabel.style.color = canSave ? UiColors.DarkText : UnitUiParts.Muted;
+            _saveButton.SetAvailable(canSave);
             _saveLabel.text = !hasName ? "ÖNCE AD YAZ"
                 : !UnitTemplateCommands.HasParts(_draft) ? "ASKER VEYA ARAÇ EKLE"
                 : _index == NewTemplate ? "OLUŞTUR" : "KAYDET";

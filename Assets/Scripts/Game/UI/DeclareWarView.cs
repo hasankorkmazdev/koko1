@@ -27,12 +27,9 @@ namespace GeoWar.Game
             _question = UiBuilder.Text(body, "", "gw-survey-question");
 
             VisualElement buttons = UiBuilder.Passive(body, "gw-survey-buttons");
-            MetalPanel cancel = UiBuilder.AddPopupButton(buttons, UiBuilder.MetalButton(), Close);
-            UiBuilder.Text(cancel, "VAZGEÇ", "gw-f-oswald-700");
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Metal, "VAZGEÇ", Close);
 
-            MetalPanel confirm = UiBuilder.AddPopupButton(buttons, UiBuilder.DangerButton(), OnConfirm);
-            UiBuilder.SetBorder(confirm, UiColors.DangerBorder);
-            UiBuilder.Text(confirm, "SAVAŞ İLAN ET", "gw-f-oswald-700").style.color = Color.white;
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Danger, "SAVAŞ İLAN ET", OnConfirm);
         }
 
         public void Open(int country)

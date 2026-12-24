@@ -12,14 +12,13 @@ namespace GeoWar.Game
         private const int NoCity = -1;
         private const string ChangeArrow = " → ";
 
-        private static readonly Color Muted = UiColors.Hex("#B5AE92");
 
         private readonly GameSession _session;
         private readonly Action _changed;
         private readonly Label _question;
         private readonly Label _treasury;
         private readonly Label _days;
-        private readonly MetalPanel _confirm;
+        private readonly GameButton _confirm;
         private readonly Label _confirmLabel;
 
         private int _city = NoCity;
@@ -37,17 +36,10 @@ namespace GeoWar.Game
             _days = AddRow(body, "Süre");
 
             VisualElement buttons = UiBuilder.Passive(body, "gw-survey-buttons");
-            MetalPanel cancel = UiBuilder.MetalButton().WithClick(Close);
-            cancel.AddToClassList("gw-tax-all");
-            cancel.AddToClassList("gw-survey-button");
-            buttons.Add(cancel);
-            UiBuilder.Text(cancel, "VAZGEÇ", "gw-f-oswald-700");
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Metal, "VAZGEÇ", Close);
 
-            _confirm = UiBuilder.GoldButton().WithClick(OnConfirm);
-            _confirm.AddToClassList("gw-tax-all");
-            _confirm.AddToClassList("gw-survey-button");
-            buttons.Add(_confirm);
-            _confirmLabel = UiBuilder.Text(_confirm, "", "gw-f-oswald-700");
+            _confirm = UiBuilder.AddPopupButton(buttons, ButtonTone.Gold, "", OnConfirm);
+            _confirmLabel = _confirm.Q<Label>();
         }
 
         // Arama sürerken pencere açılmaz; kalan gün düğmenin üstünde yazar.
@@ -92,8 +84,7 @@ namespace GeoWar.Game
             _treasury.style.color = block == SurveyBlock.NoMoney ? UiColors.Warn : UiColors.Text;
             _days.text = OrderCosts.SurveyDays(_session.Definition, _session.World, _city) + " gün";
 
-            UiBuilder.ApplyGold(_confirm, canStart);
-            _confirmLabel.style.color = canStart ? UiColors.DarkText : Muted;
+            _confirm.SetAvailable(canStart);
             _confirmLabel.text = block == SurveyBlock.NoMoney ? "NAKİT YETMİYOR" : "ARA";
         }
 

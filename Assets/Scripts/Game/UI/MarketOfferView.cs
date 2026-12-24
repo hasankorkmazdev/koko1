@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Pazarda bir kaynağa dokununca açılan pencere: ülkelerin teklifleri ve alım satım.
+    // Pazarda bir kaynağa dokununca açılan pencere. Satın Al sekmesinden ülkelerin teklifleriyle, Sat sekmesinden stok ve oyuncunun teklifiyle açılır.
     // Oyuncu teklifi kendi seçer, en fazla o teklifin miktarı kadar alır. Sattığı mal teklif olur, para alıcı çıkınca gelir.
     // Satın alınan mal yola çıkar: pencere ulaşım türünü, süreyi ve yoldaki malları gösterir.
     public sealed class MarketOfferView : WindowBase
@@ -50,6 +50,8 @@ namespace GeoWar.Game
         private readonly Label _marketPrice;
         private readonly Label _basePrice;
         private readonly Label _stock;
+        private readonly VisualElement _buyPart;
+        private readonly VisualElement _sellPart;
         private readonly Label _offersTitle;
         private readonly VisualElement _offerRows;
         private readonly Label _noOffers;
@@ -57,7 +59,8 @@ namespace GeoWar.Game
         private readonly Label _ownText;
         private readonly MetalPanel[] _amountButtons;
         private readonly Label[] _amountLabels;
-        private readonly MetalPanel _buyButton;
+        private readonly GameButton _buyButton;
+        private readonly GameButton _sellButton;
         private readonly Label _buyLabel;
         private readonly Label _sellLabel;
         private readonly Label _transitTitle;
@@ -70,6 +73,7 @@ namespace GeoWar.Game
         private int _resource = NoResource;
         private int _seller = NoSeller;
         private int _amountIndex;
+        private bool _isSelling;
 
         public MarketOfferView(VisualElement frame, GameSession session, ResourceDetailView detail, Action traded)
             : base(frame, session, WindowKind.Popup, "", "gw-info")
@@ -86,20 +90,22 @@ namespace GeoWar.Game
             _basePrice = AddPrice(prices, "· Taban");
             _stock = UiBuilder.Text(content, "", "gw-info-text");
 
-            _offersTitle = UiBuilder.Text(content, "", "gw-resource-group", "gw-f-oswald-600");
-            ResourceRow.AddHeader(content, "Ülke", "Miktar", "Yol", "Birim").AddToClassList("gw-table-header-inner");
-            _offerRows = UiBuilder.Passive(content, "gw-info-cities");
-            _noOffers = UiBuilder.Text(content, "Bu kaynakta satış teklifi yok.", "gw-info-text", "gw-muted");
+            _buyPart = UiBuilder.Passive(content);
+            _offersTitle = UiBuilder.Text(_buyPart, "", "gw-resource-group", "gw-f-oswald-600");
+            ResourceRow.AddHeader(_buyPart, "Ülke", "Miktar", "Yol", "Birim").AddToClassList("gw-table-header-inner");
+            _offerRows = UiBuilder.Passive(_buyPart, "gw-info-cities");
+            _noOffers = UiBuilder.Text(_buyPart, "Bu kaynakta satış teklifi yok.", "gw-info-text", "gw-muted");
 
-            _ownBox = UiBuilder.Passive(content, "gw-market-own");
+            _transitTitle = UiBuilder.Text(_buyPart, "", "gw-resource-group", "gw-f-oswald-600");
+            _transitRows = UiBuilder.Passive(_buyPart, "gw-info-cities");
+
+            _sellPart = UiBuilder.Passive(content);
+            UiBuilder.Text(_sellPart, "Nakit, alıcı çıkınca gelir.", "gw-info-text", "gw-muted");
+            _ownBox = UiBuilder.Passive(_sellPart, "gw-market-own");
             _ownText = UiBuilder.Text(_ownBox, "", "gw-info-text");
-            MetalPanel withdraw = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnWithdraw);
-            withdraw.AddToClassList("gw-text-button");
-            UiBuilder.Text(withdraw, "Geri çek", "gw-f-700");
+            var withdraw = new GameButton(ButtonSize.Normal, ButtonTone.Metal, OnWithdraw);
+            withdraw.AddText("Geri çek");
             _ownBox.Add(withdraw);
-
-            _transitTitle = UiBuilder.Text(content, "", "gw-resource-group", "gw-f-oswald-600");
-            _transitRows = UiBuilder.Passive(content, "gw-info-cities");
 
             MetalPanel footer = new MetalPanel().WithGradient(UiBuilder.PanelTop, UiColors.HeaderBottom);
             footer.AddToClassList("gw-builder-footer");
@@ -122,21 +128,20 @@ namespace GeoWar.Game
 
             VisualElement actions = UiBuilder.Passive(footer, "gw-builder-actions");
 
-            MetalPanel info = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OpenDetail);
-            info.AddToClassList("gw-builder-action");
+            var info = new GameButton(ButtonSize.Normal, ButtonTone.Metal, OpenDetail);
+            info.AddToClassList("gw-btn-fill");
             info.style.marginRight = ActionGap;
-            UiBuilder.Text(info, "Bilgi", "gw-f-700");
+            info.AddText("Bilgi");
             actions.Add(info);
 
-            MetalPanel sell = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnSell);
-            sell.AddToClassList("gw-builder-action");
-            sell.style.marginRight = ActionGap;
-            _sellLabel = UiBuilder.Text(sell, "", "gw-f-oswald-700");
-            actions.Add(sell);
+            _sellButton = new GameButton(ButtonSize.Normal, ButtonTone.Gold, OnSell);
+            _sellButton.AddToClassList("gw-btn-fill");
+            _sellLabel = _sellButton.AddText("");
+            actions.Add(_sellButton);
 
-            _buyButton = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnBuy);
-            _buyButton.AddToClassList("gw-builder-action");
-            _buyLabel = UiBuilder.Text(_buyButton, "", "gw-f-oswald-700");
+            _buyButton = new GameButton(ButtonSize.Normal, ButtonTone.Gold, OnBuy);
+            _buyButton.AddToClassList("gw-btn-fill");
+            _buyLabel = _buyButton.AddText("");
             actions.Add(_buyButton);
         }
 
@@ -149,17 +154,34 @@ namespace GeoWar.Game
             return UiBuilder.Text(parent, "", "gw-market-price-text", "gw-f-courier-700");
         }
 
-        public void Open(int resource)
+        public void OpenBuy(int resource)
+        {
+            Open(resource, false);
+        }
+
+        public void OpenSell(int resource)
+        {
+            Open(resource, true);
+        }
+
+        private void Open(int resource, bool isSelling)
         {
             _resource = resource;
+            _isSelling = isSelling;
+            Root.EnableInClassList("gw-market-sell", isSelling);
+            SetShown(_buyPart, !isSelling);
+            SetShown(_buyButton, !isSelling);
+            SetShown(_sellPart, isSelling);
+            SetShown(_sellButton, isSelling);
             _seller = NoSeller;
             Show();
             _scroll.scrollOffset = Vector2.zero;
 
             ShowResourceTitle(resource);
+            SetSubtitle(isSelling ? "Sat" : "Satın Al");
 
             Refresh();
-            Debug.Log("GeoWarUi market offers=" + _session.Definition.ResourceKeys[resource]);
+            Debug.Log("GeoWarUi market " + (isSelling ? "sell=" : "offers=") + _session.Definition.ResourceKeys[resource]);
         }
 
         protected override void OnClosing()
@@ -177,10 +199,22 @@ namespace GeoWar.Game
             long net = StockReport.NetMilli(world, _session.Player, _resource);
             _stock.text = "Stoğun " + NumberFormat.Amount(_session.PlayerStockMilli(_resource)) + " · Net/gün " + NumberFormat.SignedAmount(net);
 
-            RefreshOffers();
-            RefreshOwnOffer();
-            RefreshTransit();
+            if (_isSelling)
+            {
+                RefreshOwnOffer();
+            }
+            else
+            {
+                RefreshOffers();
+                RefreshTransit();
+            }
+
             RefreshActions();
+        }
+
+        private static void SetShown(VisualElement element, bool shown)
+        {
+            element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private long AmountMilli
@@ -353,10 +387,20 @@ namespace GeoWar.Game
                 UiBuilder.StyleChoice(_amountButtons[i], _amountLabels[i], i == _amountIndex);
             }
 
-            RefreshBuy();
+            if (_isSelling)
+            {
+                RefreshSell();
+            }
+            else
+            {
+                RefreshBuy();
+            }
+        }
 
+        private void RefreshSell()
+        {
             long sell = SellAmountMilli;
-            _sellLabel.style.color = sell > 0 ? UiColors.Text : Muted;
+            _sellButton.SetAvailable(sell > 0);
             _sellLabel.text = sell > 0 ? "SAT " + NumberFormat.Amount(sell) : "STOK YOK";
         }
 
@@ -369,8 +413,7 @@ namespace GeoWar.Game
                 : MarketCommands.CheckBuy(_session.Definition, world, _session.Player, _seller, _resource, amount);
             bool canBuy = block == TradeBlock.None;
 
-            UiBuilder.ApplyGold(_buyButton, canBuy);
-            _buyLabel.style.color = canBuy ? UiColors.DarkText : Muted;
+            _buyButton.SetAvailable(canBuy);
             if (canBuy)
             {
                 long cost = MarketCommands.BuyCostMilli(_session.Definition, world, _session.Player, _seller, _resource, amount);

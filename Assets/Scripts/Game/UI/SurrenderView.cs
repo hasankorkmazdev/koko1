@@ -13,7 +13,6 @@ namespace GeoWar.Game
         private const float StatGap = 4f;
         private const float ActionGap = 6f;
 
-        private static readonly Color DisabledText = UiColors.Hex("#7D7862");
 
         private readonly GameSession _session;
         private readonly Action _selectionChanged;
@@ -24,8 +23,7 @@ namespace GeoWar.Game
         private readonly Label _people;
         private readonly Label _risk;
         private readonly Label _result;
-        private readonly MetalPanel _sign;
-        private readonly Label _signText;
+        private readonly GameButton _sign;
 
         private int _country = NoCountry;
 
@@ -46,13 +44,13 @@ namespace GeoWar.Game
             _result = UiBuilder.Text(Root, "", "gw-surrender-result");
 
             VisualElement choices = UiBuilder.Passive(Root, "gw-foreign-actions");
-            CountryPanelView.AddAction(choices, "Hepsini seç", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, 0f, () => SelectAll(true));
-            CountryPanelView.AddAction(choices, "Yalnız aldıklarım", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, ActionGap, () => SelectAll(false));
+            CountryPanelView.AddAction(choices, "Hepsini seç", ButtonTone.Metal, 0f, () => SelectAll(true));
+            CountryPanelView.AddAction(choices, "Yalnız aldıklarım", ButtonTone.Metal, ActionGap, () => SelectAll(false));
 
-            _sign = UiBuilder.GoldButton().WithClick(OnSign);
-            _sign.AddToClassList("gw-tax-all");
+            _sign = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnSign);
+            _sign.AddToClassList("gw-btn-bottom");
             Root.Add(_sign);
-            _signText = UiBuilder.Text(_sign, "BARIŞI İMZALA", "gw-f-oswald-700");
+            _sign.AddText("BARIŞI İMZALA");
         }
 
         // Masadaki şehirler ve oyuncunun seçtikleri; şehir sayısı uzunluğundadır.
@@ -178,8 +176,7 @@ namespace GeoWar.Game
             _risk.style.color = restless > 0 ? UiColors.Warn : UiColors.Text;
             _result.text = notice + ResultText(offered - selected, returned, selected > 0);
             _result.style.color = notice.Length > 0 ? UiColors.Warn : UiColors.Text;
-            UiBuilder.ApplyGold(_sign, selected > 0);
-            _signText.style.color = selected > 0 ? UiColors.DarkText : DisabledText;
+            _sign.SetAvailable(selected > 0);
             _selectionChanged();
         }
 

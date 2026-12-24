@@ -28,8 +28,7 @@ namespace GeoWar.Game
 
         private sealed class Option
         {
-            public MetalPanel Button;
-            public Label ButtonLabel;
+            public GameButton Button;
             public Label Description;
         }
 
@@ -77,7 +76,7 @@ namespace GeoWar.Game
 
             Option military = AddOption("Savunma ile bastırma", UiBuilder.NoAction);
             military.Description.text = "Daha sonra eklenecek.";
-            ShowEnabled(military, false);
+            military.Button.SetAvailable(false);
         }
 
         // Pencere açıkken yeni kayıp olursa eski uyarının yerine geçer. Kayıp yoksa uyarı kapanır.
@@ -158,7 +157,7 @@ namespace GeoWar.Game
             _aid.Description.text = "Memnuniyet +%" + balance.AidSatisfactionGainPermille / PercentDivisor
                 + ", bedel " + NumberFormat.Compact(cost / EconomyDefinition.MilliPerUnit) + (canPay ? "." : ". Hazine yetmiyor.");
             _aid.Description.style.color = canPay ? Muted : UiColors.Warn;
-            ShowEnabled(_aid, canPay);
+            _aid.Button.SetAvailable(canPay);
         }
 
         private long SelectedAidCostMilli()
@@ -244,19 +243,11 @@ namespace GeoWar.Game
             UiBuilder.Text(text, title, "gw-detail-name", "gw-f-oswald-700");
             var option = new Option { Description = UiBuilder.Text(text, "", "gw-info-text", "gw-muted") };
 
-            option.Button = UiBuilder.GoldButton().WithClick(action);
-            option.Button.AddToClassList("gw-gold-button");
+            option.Button = new GameButton(ButtonSize.Large, ButtonTone.Gold, action);
             option.Button.AddToClassList("gw-rebel-apply");
-            option.ButtonLabel = UiBuilder.Text(option.Button, ApplyText, "gw-f-oswald-700");
-            option.ButtonLabel.style.color = UiColors.DarkText;
+            option.Button.AddText(ApplyText);
             card.Add(option.Button);
             return option;
-        }
-
-        private static void ShowEnabled(Option option, bool isEnabled)
-        {
-            UiBuilder.ApplyGold(option.Button, isEnabled);
-            option.ButtonLabel.style.color = isEnabled ? UiColors.DarkText : Muted;
         }
     }
 }

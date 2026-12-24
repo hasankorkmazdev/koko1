@@ -15,6 +15,9 @@ namespace GeoWar.Game
             public MetalPanel Root;
             public Label City;
             public Label Product;
+            public VisualElement BuildingMark;
+            public VisualElement UpgradingMark;
+            public VisualElement DemolishingMark;
             public Label Level;
             public VisualElement Fill;
             public Label Status;
@@ -153,6 +156,9 @@ namespace GeoWar.Game
             VisualElement top = UiBuilder.Passive(lines, "gw-factory-line");
             Label city = UiBuilder.Text(top, "", "gw-factory-name", "gw-f-600");
             Label product = UiBuilder.Text(top, "", "gw-factory-product");
+            VisualElement buildingMark = AddStateMark(top, _session.Icons.CreateConstructionStatusIcon());
+            VisualElement upgradingMark = AddStateMark(top, _session.Icons.CreateResearchStatusIcon());
+            VisualElement demolishingMark = AddStateMark(top, _session.Icons.CreateDemolishStatusIcon());
             Label level = UiBuilder.Text(top, "", "gw-factory-level", "gw-f-700");
 
             VisualElement bottom = UiBuilder.Passive(lines, "gw-factory-line");
@@ -160,7 +166,14 @@ namespace GeoWar.Game
             Label status = UiBuilder.Text(bottom, "", "gw-factory-status");
 
             FactoryRow.AddChevron(root, _session);
-            return new CityRow { Root = root, City = city, Product = product, Level = level, Fill = fill, Status = status };
+            return new CityRow { Root = root, City = city, Product = product, BuildingMark = buildingMark, UpgradingMark = upgradingMark, DemolishingMark = demolishingMark, Level = level, Fill = fill, Status = status };
+        }
+
+        private static VisualElement AddStateMark(VisualElement parent, VisualElement icon)
+        {
+            icon.AddToClassList("gw-factory-state");
+            parent.Add(icon);
+            return icon;
         }
 
         private void FillCityRow(CityRow row, int slot)
@@ -170,7 +183,12 @@ namespace GeoWar.Game
             FacilityStatus status = _text.Status(slot);
             row.City.text = _session.Map.ProvinceNames[world.FacilityCity[slot]];
             row.Product.text = _text.ProductName(recipe);
-            row.Level.text = "Seviye " + NumberFormat.Roman(world.FacilityLevel[slot]);
+            bool isDemolishing = world.FacilityDemolishDays[slot] > 0;
+            bool isBuilding = world.FacilityBuildDays[slot] > 0 && !isDemolishing;
+            row.BuildingMark.style.display = isBuilding ? DisplayStyle.Flex : DisplayStyle.None;
+            row.UpgradingMark.style.display = FacilityCommands.IsUpgrading(world, slot) && !isDemolishing ? DisplayStyle.Flex : DisplayStyle.None;
+            row.DemolishingMark.style.display = isDemolishing ? DisplayStyle.Flex : DisplayStyle.None;
+            row.Level.text = "Seviye " + world.FacilityLevel[slot];
             row.Fill.style.width = Length.Percent(_text.ResearchPercent(slot));
             row.Fill.style.backgroundColor = _text.ResearchColor(slot);
             row.Status.text = status.Text;

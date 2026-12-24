@@ -12,7 +12,16 @@ namespace GeoWar.Simulation
         NoPeople
     }
 
-    // Birlik kurma ve günlük ekipman tamamlama: docs/MILITARY.md 4 ve 6.
+    public enum DisbandBlock : byte
+    {
+        None,
+        NoUnit,
+        Fighting,
+        Marching,
+        NotOwnCity
+    }
+
+    // Birlik kurma, terhis ve günlük ekipman tamamlama: docs/MILITARY.md 4 ve 6.
     public static class UnitCommands
     {
         public static UnitBlock CheckRaise(MilitaryDefinition military, WorldState world, int country, int templateIndex, int city, int count)
@@ -58,6 +67,52 @@ namespace GeoWar.Simulation
             }
 
             return true;
+        }
+
+        // Askerin döneceği bir şehir gerekir: birlik kendi şehrinde duruyor olmalı. Eğitimdeki birlik de terhis edilir.
+        public static DisbandBlock CheckDisband(WorldState world, int country, MilitaryUnit unit)
+        {
+            if (!world.CountryUnits[country].Contains(unit))
+            {
+                return DisbandBlock.NoUnit;
+            }
+
+            if (unit.Battle != null)
+            {
+                return DisbandBlock.Fighting;
+            }
+
+            if (unit.March != null)
+            {
+                return DisbandBlock.Marching;
+            }
+
+            return world.CityOwner[unit.City] == country ? DisbandBlock.None : DisbandBlock.NotOwnCity;
+        }
+
+        // Kalan askerlerin tamamı şehrin nüfusuna, elindeki ekipmanın bir kısmı ülkenin stoğuna döner; kalan ekipman yok olur.
+        public static bool TryDisband(MilitaryDefinition military, WorldState world, int country, MilitaryUnit unit)
+        {
+            if (CheckDisband(world, country, unit) != DisbandBlock.None)
+            {
+                return false;
+            }
+
+            world.Population[unit.City] += unit.People;
+            world.CountryPopulation[country] += unit.People;
+            for (int i = 0; i < unit.Equipment.Length; i++)
+            {
+                world.Stock[country * world.ResourceCount + military.EquipmentResources[i]] += DisbandReturnMilli(military, unit, i);
+            }
+
+            world.CountryUnits[country].Remove(unit);
+            return true;
+        }
+
+        // Binde birimle hesaplanır: az sayıda ekipmanın payı yuvarlanıp kaybolmaz.
+        public static long DisbandReturnMilli(MilitaryDefinition military, MilitaryUnit unit, int equipment)
+        {
+            return (long)unit.Equipment[equipment] * EconomyDefinition.MilliPerUnit * military.DisbandEquipmentPermille / EconomyDefinition.Permille;
         }
 
         // Oyun başındaki birlik: eğitimi bitmiş, ekipmanı tamdır. Askeri nüfustan, ekipmanı stoktan düşmez.

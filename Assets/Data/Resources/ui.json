@@ -11,6 +11,11 @@
   "SatisfactionLowIcon": "Icons/Economy/cry",
   "SurveyIcon": "Icons/Economy/survey",
   "ResearchIcon": "Icons/Economy/research",
+  "ConstructionStatusIcon": "Icons/Status/construction",
+  "ResearchStatusIcon": "Icons/Status/research",
+  "DemolishStatusIcon": "Icons/Status/demolish",
+  "SelectAllIcon": "Icons/Actions/select_all",
+  "DisbandIcon": "Icons/Actions/disband",
   "DemolishIcon": "Icons/Economy/demolish",
   "ScaleStandIcon": "Icons/TaxScale/stand",
   "ScaleBeamIcon": "Icons/TaxScale/beam",
@@ -194,9 +199,9 @@
     { "A": "IL", "B": "LB" }
   ],
   "SeaLabels": [
-    { "Name": "KARADENİZ", "Lon": 34.5, "Lat": 43.2, "FontSize": 15, "LetterSpacing": 5 },
-    { "Name": "AKDENİZ", "Lon": 31.5, "Lat": 34.81, "FontSize": 15, "LetterSpacing": 5 },
-    { "Name": "EGE", "Lon": 25.5, "Lat": 38.31, "FontSize": 12, "LetterSpacing": 2 }
+    { "Name": "KARADENİZ", "Lon": 34.5, "Lat": 43.2, "FontSize": 14, "LetterSpacing": 5 },
+    { "Name": "AKDENİZ", "Lon": 31.5, "Lat": 34.81, "FontSize": 14, "LetterSpacing": 5 },
+    { "Name": "EGE", "Lon": 25.5, "Lat": 38.31, "FontSize": 11, "LetterSpacing": 2 }
   ],
   "Flags": [
     {

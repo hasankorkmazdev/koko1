@@ -20,9 +20,9 @@ namespace GeoWar.Game
         private readonly Label _cityName;
         private readonly DropdownPanel _cityDropdown;
         private readonly ScrollView _cityList;
-        private readonly Label _minus;
+        private readonly GameButton _minus;
         private readonly Label _countLabel;
-        private readonly Label _plus;
+        private readonly GameButton _plus;
 
         private readonly VisualElement _templatePage;
         private readonly List<VisualElement> _cards = new List<VisualElement>();
@@ -33,7 +33,7 @@ namespace GeoWar.Game
         private readonly Label _endurance;
         private readonly Label _speed;
         private readonly Label[] _equipment;
-        private readonly MetalPanel _raiseButton;
+        private readonly GameButton _raiseButton;
         private readonly Label _raiseLabel;
 
         // Seçimler ekran kapanınca da durur: aynı birlikten yenisi kolayca kurulur.
@@ -78,10 +78,9 @@ namespace GeoWar.Game
             _equipment = UnitUiParts.AddEquipment(session, footer, "Ekipman · stokta / gereken");
             UiBuilder.Text(footer, "Eksik ekipman birliği durdurmaz, stok geldikçe tamamlanır.", "gw-info-text", "gw-muted", "gw-raise-note");
 
-            _raiseButton = UiBuilder.GoldButton().WithClick(OnRaise);
-            _raiseButton.AddToClassList("gw-template-save");
+            _raiseButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnRaise);
             footer.Add(_raiseButton);
-            _raiseLabel = UiBuilder.Text(_raiseButton, "", "gw-f-oswald-700");
+            _raiseLabel = _raiseButton.AddText("");
 
             _cityDropdown = new DropdownPanel(Root, "gw-template-type-list", "gw-raise-city-list");
             _cityList = UiBuilder.VerticalScroll(_cityDropdown.Content, "gw-raise-city-scroll");
@@ -189,12 +188,11 @@ namespace GeoWar.Game
             _cityNote.style.color = block == UnitBlock.NoPeople ? UiColors.Warn : UnitUiParts.Muted;
 
             _countLabel.text = _count.ToString();
-            _minus.style.color = _count > 1 ? UiColors.Text : UnitUiParts.Muted;
-            _plus.style.color = _count < _military.MaxUnitsPerOrder ? UiColors.Text : UnitUiParts.Muted;
+            _minus.SetAvailable(_count > 1);
+            _plus.SetAvailable(_count < _military.MaxUnitsPerOrder);
 
             bool canRaise = block == UnitBlock.None;
-            UiBuilder.ApplyGold(_raiseButton, canRaise);
-            _raiseLabel.style.color = canRaise ? UiColors.DarkText : UnitUiParts.Muted;
+            _raiseButton.SetAvailable(canRaise);
             _raiseLabel.text = RaiseLabel(block);
         }
 

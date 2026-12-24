@@ -17,10 +17,6 @@ namespace GeoWar.Game
         private const float ActionGap = 6f;
         private const int PercentDivisor = 10;
 
-        private static readonly Color FriendlyTop = UiColors.Hex("#A3BA7C");
-        private static readonly Color FriendlyBottom = UiColors.Hex("#829C60");
-        private static readonly Color FriendlyBorder = UiColors.Hex("#3E5228");
-        private static readonly Color FriendlyInset = UiColors.Hex("#C9D6A8");
         private static readonly Color FriendlyText = UiColors.Hex("#10241A");
         private static readonly Color PeaceChip = UiColors.Hex("#BDB69C");
         private static readonly Color PeaceText = UiColors.Hex("#1B2428");
@@ -338,13 +334,12 @@ namespace GeoWar.Game
             else if (relation == CountryRelation.Ally)
             {
                 AddWarAction(days);
-                AddAction(_actions, "İttifakı boz", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, ActionGap, UiBuilder.NoAction);
+                AddAction(_actions, "İttifakı boz", ButtonTone.Metal, ActionGap, UiBuilder.NoAction);
             }
             else if (relation == CountryRelation.Peace)
             {
                 AddWarAction(days);
-                MetalPanel friendly = new MetalPanel().WithGradient(FriendlyTop, FriendlyBottom).WithInsets(FriendlyInset, UiColors.Clear);
-                AddAction(_actions, "İttifak teklif et", friendly, FriendlyBorder, FriendlyText, ActionGap, UiBuilder.NoAction);
+                AddAction(_actions, "İttifak teklif et", ButtonTone.Metal, ActionGap, UiBuilder.NoAction);
             }
         }
 
@@ -353,19 +348,19 @@ namespace GeoWar.Game
             int country = _country;
             if (peace == PeaceBlock.None)
             {
-                AddAction(_actions, isAhead ? "Haraç iste" : "Haraç öde, barış yap", UiBuilder.MetalButton(), MapPalette.CountryLine, UiColors.Text, 0f, () => _openTribute(country));
+                AddAction(_actions, isAhead ? "Haraç iste" : "Haraç öde, barış yap", ButtonTone.Metal, 0f, () => _openTribute(country));
             }
             else
             {
                 string reason = peace == PeaceBlock.TooSoon
                     ? (isAhead ? "Haraç istemeye " : "Barışa ") + days + " gün var"
                     : "Haraç için " + _session.Definition.Balance.TributeMinScore + " puan gerek";
-                AddAction(_actions, reason, UiBuilder.MetalButton(), MapPalette.CountryLine, Muted, 0f, UiBuilder.NoAction);
+                AddAction(_actions, reason, ButtonTone.Metal, 0f, UiBuilder.NoAction).SetAvailable(false);
             }
 
             if (canDemand)
             {
-                AddAction(_actions, "Teslimiyet iste", UiBuilder.GoldButton(), MapPalette.CountryLine, UiColors.DarkText, ActionGap, () => _openSurrender(country));
+                AddAction(_actions, "Teslimiyet iste", ButtonTone.Gold, ActionGap, () => _openSurrender(country));
             }
         }
 
@@ -374,22 +369,21 @@ namespace GeoWar.Game
             int country = _country;
             if (truceDays > 0)
             {
-                AddAction(_actions, "Ateşkes: " + truceDays + " gün", UiBuilder.MetalButton(), MapPalette.CountryLine, Muted, 0f, UiBuilder.NoAction);
+                AddAction(_actions, "Ateşkes: " + truceDays + " gün", ButtonTone.Metal, 0f, UiBuilder.NoAction).SetAvailable(false);
                 return;
             }
 
-            AddAction(_actions, "Savaş ilan et", UiBuilder.DangerButton(), UiColors.DangerBorder, Color.white, 0f, () => _declareWar(country));
+            AddAction(_actions, "Savaş ilan et", ButtonTone.Danger, 0f, () => _declareWar(country));
         }
 
-        public static void AddAction(VisualElement parent, string text, MetalPanel button, Color border, Color textColor, float marginLeft, Action click)
+        public static GameButton AddAction(VisualElement parent, string text, ButtonTone tone, float marginLeft, Action click)
         {
-            button.WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(click);
-            button.AddToClassList("gw-foreign-action");
+            var button = new GameButton(ButtonSize.Normal, tone, click);
+            button.AddToClassList("gw-btn-fill");
             button.style.marginLeft = marginLeft;
-            UiBuilder.SetBorder(button, border);
-            Label label = UiBuilder.Text(button, text, "gw-f-oswald-700");
-            label.style.color = textColor;
+            button.AddText(text);
             parent.Add(button);
+            return button;
         }
     }
 }

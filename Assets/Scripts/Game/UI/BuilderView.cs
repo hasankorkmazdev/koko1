@@ -43,7 +43,7 @@ namespace GeoWar.Game
         private readonly Label _detailKombina;
         private readonly Label[] _costValues;
         private readonly int[] _costResources;
-        private readonly MetalPanel _buildButton;
+        private readonly GameButton _buildButton;
         private readonly IconElement _buildIcon;
         private readonly Label _buildLabel;
 
@@ -116,10 +116,10 @@ namespace GeoWar.Game
             }
 
             VisualElement actions = UiBuilder.Passive(footer, "gw-builder-actions");
-            _buildButton = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(OnBuild);
-            _buildButton.AddToClassList("gw-builder-action");
-            _buildIcon = UiBuilder.AddButtonIcon(_buildButton, session, BuildIcon);
-            _buildLabel = UiBuilder.Text(_buildButton, "", "gw-f-oswald-700");
+            _buildButton = new GameButton(ButtonSize.Normal, ButtonTone.Gold, OnBuild);
+            _buildButton.AddToClassList("gw-btn-fill");
+            _buildIcon = _buildButton.AddIcon(session.Icons.Get(BuildIcon), 0f, true);
+            _buildLabel = _buildButton.AddText("");
             actions.Add(_buildButton);
         }
 
@@ -410,9 +410,8 @@ namespace GeoWar.Game
         // Simge yalnızca kurulabilirken görünür; engel varsa düğmede nedeni yazar.
         private void ShowBuildButton(bool canBuild, string text)
         {
-            UiBuilder.ApplyGold(_buildButton, canBuild);
+            _buildButton.SetAvailable(canBuild);
             _buildIcon.style.display = canBuild ? DisplayStyle.Flex : DisplayStyle.None;
-            _buildLabel.style.color = canBuild ? UiColors.DarkText : Muted;
             _buildLabel.text = text;
         }
 

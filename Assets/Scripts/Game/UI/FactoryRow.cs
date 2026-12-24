@@ -17,9 +17,12 @@ namespace GeoWar.Game
         private readonly GameSession _session;
         private readonly VisualElement _root;
         private readonly VisualElement _iconHolder;
+        private readonly VisualElement _buildingMark;
+        private readonly VisualElement _upgradingMark;
+        private readonly VisualElement _demolishingMark;
         private readonly Label _name;
         private readonly Label _note;
-        private readonly MetalPanel _button;
+        private readonly GameButton _button;
         private readonly VisualElement _buttonIconHolder;
         private readonly Label _buttonLabel;
         private readonly VisualElement _chevron;
@@ -34,17 +37,38 @@ namespace GeoWar.Game
             _root = UiBuilder.Passive(parent, "gw-factory-row");
 
             MetalPanel body = MakeBody(_root, open, "gw-factory-open");
-            _iconHolder = UiBuilder.Passive(body, "gw-factory-icon");
+            VisualElement iconBox = UiBuilder.Passive(body, "gw-factory-icon");
+            _iconHolder = UiBuilder.Passive(iconBox, "gw-layer");
+            _buildingMark = AddMark(iconBox, session.Icons.CreateConstructionStatusIcon(), "gw-factory-mark-building");
+            _upgradingMark = AddMark(iconBox, session.Icons.CreateResearchStatusIcon(), "gw-factory-mark-upgrading");
+            _demolishingMark = AddMark(iconBox, session.Icons.CreateDemolishStatusIcon(), "gw-factory-mark-demolishing");
+            SetMarks(false, false, false);
             VisualElement text = UiBuilder.Passive(body, "gw-info-row-text");
             _name = UiBuilder.Text(text, "", "gw-factory-name", "gw-f-600");
             _note = UiBuilder.Text(text, "", "gw-factory-note");
 
-            _button = UiBuilder.MetalButton().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => _act());
+            _button = new GameButton(ButtonSize.Normal, ButtonTone.Metal, () => _act());
             _button.AddToClassList("gw-factory-button");
             _root.Add(_button);
-            _buttonIconHolder = UiBuilder.Passive(_button, "gw-factory-button-icon");
-            _buttonLabel = UiBuilder.Text(_button, "", "gw-f-700");
+            _buttonIconHolder = UiBuilder.Passive(_button, "gw-btn-icon");
+            _buttonLabel = _button.AddText("");
             _chevron = AddChevron(_root, session);
+        }
+
+        private static VisualElement AddMark(VisualElement parent, VisualElement icon, string className)
+        {
+            VisualElement mark = UiBuilder.Passive(parent, "gw-factory-mark", className);
+            icon.AddToClassList("gw-factory-mark-icon");
+            mark.Add(icon);
+            return mark;
+        }
+
+        // Satır bir türün bütün tesislerini anlatır; inşaat, AR-GE ve yıkım işaretleri birlikte görünebilir.
+        public void SetMarks(bool isBuilding, bool isUpgrading, bool isDemolishing)
+        {
+            _buildingMark.style.display = isBuilding ? DisplayStyle.Flex : DisplayStyle.None;
+            _upgradingMark.style.display = isUpgrading ? DisplayStyle.Flex : DisplayStyle.None;
+            _demolishingMark.style.display = isDemolishing ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // Satırın dokunulan zemini.

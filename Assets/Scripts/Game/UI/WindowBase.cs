@@ -81,7 +81,7 @@ namespace GeoWar.Game
 
             if (hasBack)
             {
-                _back = UiBuilder.HeaderButton(header, session, "back", "gw-back-icon", GoBack);
+                _back = UiBuilder.HeaderButton(header, session, "back", GoBack);
                 _back.AddToClassList("gw-window-back");
             }
 
@@ -90,7 +90,7 @@ namespace GeoWar.Game
             Title = UiBuilder.Text(titles, title, "gw-tag", "gw-tag-small");
             Subtitle = UiBuilder.Text(titles, "", "gw-window-subtitle");
             SetSubtitle("");
-            UiBuilder.HeaderButton(header, session, "close", "gw-close-icon", _exit);
+            UiBuilder.HeaderButton(header, session, "close", _exit);
         }
 
         public void Close()

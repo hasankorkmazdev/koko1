@@ -76,7 +76,7 @@ namespace GeoWar.Game
         private readonly Label _gridCapacity;
         private readonly Label _gridLoss;
         private readonly CostRow[] _costRows;
-        private readonly MetalPanel _upgradeButton;
+        private readonly GameButton _upgradeButton;
         private readonly Label _upgradeLabel;
         private readonly Label _gridNote;
 
@@ -126,10 +126,10 @@ namespace GeoWar.Game
             _gridCapacity = AddRow(grid, "Kapasite");
             _gridLoss = AddRow(grid, "Kayıp");
             _costRows = BuildCostRows(grid);
-            _upgradeButton = UiBuilder.GoldButton().WithClick(OnUpgrade);
-            _upgradeButton.AddToClassList("gw-energy-upgrade");
+            _upgradeButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnUpgrade);
+            _upgradeButton.AddToClassList("gw-btn-bottom");
             grid.Add(_upgradeButton);
-            _upgradeLabel = UiBuilder.Text(_upgradeButton, "", "gw-f-oswald-700");
+            _upgradeLabel = _upgradeButton.AddText("");
             _gridNote = UiBuilder.Text(grid, "", "gw-info-text", "gw-muted", "gw-energy-note");
 
             AddSection(grid, "DAĞITIM");
@@ -277,7 +277,7 @@ namespace GeoWar.Game
                 : "Enerji yetmiyor: fabrikalar %" + Percent(world.EnergyFactoryPermille[country])
                     + " hızla çalışıyor, halkın talebinin %" + Percent(world.EnergyPeoplePermille[country]) + " kadarı karşılanıyor.";
 
-            SetSubtitle("Şebeke seviye " + NumberFormat.Roman(world.GridLevel[country]) + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
+            SetSubtitle("Şebeke seviye " + world.GridLevel[country] + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
         }
 
         private void RefreshFlow()
@@ -321,7 +321,7 @@ namespace GeoWar.Game
             bool isMax = EnergyCommands.IsGridAtMax(definition, world, country);
             int index = level - EnergyCommands.FirstGridLevel;
 
-            _gridLevel.text = NumberFormat.Roman(level) + " / " + NumberFormat.Roman(definition.GridLevelCount);
+            _gridLevel.text = level + " / " + definition.GridLevelCount;
             _gridCapacity.text = NumberFormat.Amount(definition.GridCapacityMilli[index]);
             _gridLoss.text = "%" + Percent(definition.GridLossPermille[index]);
             if (!isMax)
@@ -342,9 +342,8 @@ namespace GeoWar.Game
 
             bool canUpgrade = EnergyCommands.CanUpgradeGrid(definition, world, country);
             _upgradeButton.style.display = isMax ? DisplayStyle.None : DisplayStyle.Flex;
-            UiBuilder.ApplyGold(_upgradeButton, canUpgrade);
-            _upgradeLabel.style.color = canUpgrade ? UiColors.DarkText : Muted;
-            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + NumberFormat.Roman(level + EnergyCommands.FirstGridLevel);
+            _upgradeButton.SetAvailable(canUpgrade);
+            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + (level + EnergyCommands.FirstGridLevel);
 
             _gridNote.style.display = isMax || !canUpgrade ? DisplayStyle.Flex : DisplayStyle.None;
             _gridNote.text = isMax ? "Şebeke en üst seviyede." : "Eksik malzeme üretilebilir veya pazardan alınabilir.";

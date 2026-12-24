@@ -23,8 +23,7 @@ namespace GeoWar.Game
             _text = UiBuilder.Text(body, "", "gw-survey-question");
 
             VisualElement buttons = UiBuilder.Passive(body, "gw-survey-buttons");
-            MetalPanel menu = UiBuilder.AddPopupButton(buttons, UiBuilder.GoldButton(), openMenu);
-            UiBuilder.Text(menu, "ANA MENÜ", "gw-f-oswald-700").style.color = UiColors.DarkText;
+            UiBuilder.AddPopupButton(buttons, ButtonTone.Gold, "ANA MENÜ", openMenu);
         }
 
         public void Open(CountryFall fall)

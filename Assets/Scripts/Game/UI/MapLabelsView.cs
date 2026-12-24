@@ -50,11 +50,11 @@ namespace GeoWar.Game
         private const float CountryFill = 0.8f;
 
         // Harfler sığabilecekleri boyun bu kadarıdır; ad yine ülkeyi boydan boya kaplar, harflerin arası açılır.
-        private const float CountryLetterShare = 0.85f;
+        private const float CountryLetterShare = 0.78f;
         private const float CountryCharWidth = 5.6f;
         private const float CountryFontSize = 12f;
         private const float CountryTextHeight = 11f;
-        private const float MinCountryScale = 0.68f;
+        private const float MinCountryScale = 0.62f;
         private const float TokenOffsetY = 16f;
         private const float CountryIconStroke = 2.4f;
 

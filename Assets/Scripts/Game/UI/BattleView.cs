@@ -24,7 +24,7 @@ namespace GeoWar.Game
         private readonly Label _losses;
         private readonly Label _supply;
         private readonly Label _note;
-        private readonly MetalPanel _retreat;
+        private readonly GameButton _retreat;
 
         private int _city = MapHitTest.NotFound;
 
@@ -52,11 +52,10 @@ namespace GeoWar.Game
             _note = UiBuilder.Text(body, "Geri çekilirsen birliklerin toplam kaybı %" + session.Military.Battle.RetreatLossPermille / PercentDivisor
                 + " olur, ekipmanının %" + session.Military.Battle.RetreatCapturePermille / PercentDivisor + " kadarı düşmana kalır; dayanıklılıklarını korurlar.", "gw-battle-line", "gw-muted");
 
-            _retreat = UiBuilder.DangerButton().WithClick(OnRetreat);
-            _retreat.AddToClassList("gw-tax-all");
-            UiBuilder.SetBorder(_retreat, UiColors.DangerBorder);
+            _retreat = new GameButton(ButtonSize.Large, ButtonTone.Danger, OnRetreat);
+            _retreat.AddToClassList("gw-btn-bottom");
             body.Add(_retreat);
-            UiBuilder.Text(_retreat, "GERİ ÇEK", "gw-f-oswald-700").style.color = Color.white;
+            _retreat.AddText("GERİ ÇEK");
         }
 
         public void Open(int city)

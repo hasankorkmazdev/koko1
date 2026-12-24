@@ -16,6 +16,9 @@ namespace GeoWar.Simulation
         // Yeni kurulan birliğin eğitim süresi ve bir seferde kurulabilecek en çok birlik.
         public int TrainingDays;
         public int MaxUnitsPerOrder;
+
+        // Terhis edilen birliğin elindeki ekipmanın stoğa dönen kısmı.
+        public int DisbandEquipmentPermille;
         public BattleData Battle;
         public List<UnitPartData> Parts;
 
