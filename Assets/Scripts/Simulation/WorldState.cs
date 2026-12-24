@@ -81,6 +81,12 @@ namespace GeoWar.Simulation
         public readonly long[] GridCapacityMilli;
         public readonly int[] GridLossPermille;
 
+        // Süren şebeke geliştirmesi: işin başındaki şehir sayısı (0: iş yok), toplam ve geçen gün, bedeli ödenen şehir.
+        public readonly int[] GridWorkCities;
+        public readonly int[] GridWorkTotalDays;
+        public readonly int[] GridWorkDays;
+        public readonly int[] GridWorkPaidCities;
+
         // Başkentler arası mesafe: [alıcı * ülke sayısı + satıcı].
         public readonly int[] CountryDistanceKm;
 
@@ -322,6 +328,10 @@ namespace GeoWar.Simulation
             GridLevel = new int[countryCount];
             GridCapacityMilli = new long[countryCount];
             GridLossPermille = new int[countryCount];
+            GridWorkCities = new int[countryCount];
+            GridWorkTotalDays = new int[countryCount];
+            GridWorkDays = new int[countryCount];
+            GridWorkPaidCities = new int[countryCount];
             CountryDistanceKm = new int[countryCount * countryCount];
             NearestCountries = new int[countryCount * countryCount];
             CountryLandNeighbor = new bool[countryCount * countryCount];
@@ -438,6 +448,10 @@ namespace GeoWar.Simulation
             hash = Mix(hash, CityTaxPercent);
             hash = Mix(hash, CityNextTaxPercent);
             hash = Mix(hash, GridLevel);
+            hash = Mix(hash, GridWorkCities);
+            hash = Mix(hash, GridWorkTotalDays);
+            hash = Mix(hash, GridWorkDays);
+            hash = Mix(hash, GridWorkPaidCities);
             for (int country = 0; country < CountryEnergyPriority.Length; country++)
             {
                 hash = (hash ^ (byte)CountryEnergyPriority[country]) * FnvPrime;

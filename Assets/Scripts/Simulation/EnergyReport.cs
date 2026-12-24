@@ -47,7 +47,7 @@ namespace GeoWar.Simulation
             return buildings.ToArray();
         }
 
-        // Satırlar verilen tür sırasıyla döner; hiç kurulmamış tür de satırda kalır, ekran yerinden oynamaz.
+        // Satırlar verilen tür sırasıyla döner; hiç kurulmamış tür de satırda kalır.
         public static void CollectPlants(EconomyDefinition definition, WorldState world, int country, int[] buildings, EnergyPlantRow[] rows)
         {
             for (int i = 0; i < buildings.Length; i++)
@@ -65,6 +65,35 @@ namespace GeoWar.Simulation
                     AddPlant(definition, world, facility, ref rows[row]);
                 }
             }
+        }
+
+        // Çok üreten üstte durur; üretmeyenlerden kurulu olanlar önce gelir, eşitlikte sıra korunur.
+        public static void SortByOutput(EnergyPlantRow[] rows)
+        {
+            for (int i = 1; i < rows.Length; i++)
+            {
+                EnergyPlantRow row = rows[i];
+                int at = i;
+                while (at > 0 && ComesBefore(row, rows[at - 1]))
+                {
+                    rows[at] = rows[at - 1];
+                    at--;
+                }
+
+                rows[at] = row;
+            }
+        }
+
+        private static bool ComesBefore(EnergyPlantRow row, EnergyPlantRow other)
+        {
+            return row.ProducedMilli != other.ProducedMilli
+                ? row.ProducedMilli > other.ProducedMilli
+                : IsBuilt(row) && !IsBuilt(other);
+        }
+
+        private static bool IsBuilt(EnergyPlantRow row)
+        {
+            return row.Working + row.Stopped + row.Upgrading + row.UnderConstruction + row.Demolishing > 0;
         }
 
         private static void AddPlant(EconomyDefinition definition, WorldState world, int facility, ref EnergyPlantRow row)

@@ -2104,16 +2104,9 @@
 
 .gw-product-row-name { font-size: 12px; }
 
-.gw-product-row-rate {
-    flex-shrink: 0;
-    margin-left: 8px;
-    font-size: 12px;
-}
-
-/* Enerji ekranı: alt şeritten açılan tam ekran. Satırlar vergi penceresiyle aynı görünür. */
-.gw-energy-status {
-    margin: 2px 6px 0 6px;
-    padding: 6px 9px 8px 9px;
+/* Enerji ekranı: alt şeritten açılan tam ekran. Hazine ekranı da bu kutuyu ve satırları kullanır. */
+.gw-energy-box {
+    padding: 6px 7px 8px 7px;
     background-color: #14130C;
     border-top-width: 1px;
     border-top-color: #000000;
@@ -2139,38 +2132,16 @@
     background-color: #2C2B20;
 }
 
-/* Kutunun kendi kenar boşluğu vardır; satırlar sayıyla aynı hizada durur. */
-.gw-energy-demand { margin: 4px -7px 0 -7px; }
+/* Kutunun içindeki hücreler, zeminden ayrılsın diye bir ton açıktır. */
+.gw-energy-cell { background-color: #211F15; }
 
-.gw-energy-effect { margin-top: 4px; }
+.gw-energy-first { margin-top: 0; }
 
-.gw-energy-row {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    min-height: 28px;
-    margin-bottom: 2px;
-    padding: 3px 7px;
-    background-color: #14130C;
-    font-size: 12px;
-}
-
-.gw-energy-row-caption {
-    flex-grow: 1;
-    flex-shrink: 1;
-    min-width: 0;
-    font-size: 11px;
-}
-
-.gw-energy-cost-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    margin-right: 6px;
-}
+.gw-energy-work { margin-top: 7px; }
 
 .gw-energy-choices {
     flex-direction: row;
+    margin-top: 5px;
     flex-shrink: 0;
 }
 

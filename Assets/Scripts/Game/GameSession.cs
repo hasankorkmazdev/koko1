@@ -657,7 +657,7 @@ namespace GeoWar.Game
 
         public bool UpgradeGrid()
         {
-            return EnergyCommands.TryUpgradeGrid(Definition, World, Player);
+            return GridUpgrades.TryStart(Definition, World, Player);
         }
 
         public void SetEnergyPriority(EnergyPriority priority)

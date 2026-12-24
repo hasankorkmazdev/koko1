@@ -92,10 +92,10 @@
   ],
   "GridLevels": [
     { "CapacityUnits": 1000, "LossPermille": 200 },
-    { "CapacityUnits": 2000, "LossPermille": 150, "Materials": [{ "Key": "steel", "Amount": 300 }] },
-    { "CapacityUnits": 4000, "LossPermille": 100, "Materials": [{ "Key": "steel", "Amount": 600 }] },
-    { "CapacityUnits": 8000, "LossPermille": 70, "Materials": [{ "Key": "steel", "Amount": 1200 }] },
-    { "CapacityUnits": 16000, "LossPermille": 50, "Materials": [{ "Key": "steel", "Amount": 2400 }] }
+    { "CapacityUnits": 2000, "LossPermille": 150, "DaysPermille": 1000, "Money": 500, "Materials": [{ "Key": "steel", "Amount": 20 }, { "Key": "cement", "Amount": 20 }, { "Key": "iron", "Amount": 10 }, { "Key": "chemical", "Amount": 6 }, { "Key": "chrome", "Amount": 3 }] },
+    { "CapacityUnits": 4000, "LossPermille": 100, "DaysPermille": 1500, "Money": 1000, "Materials": [{ "Key": "steel", "Amount": 40 }, { "Key": "cement", "Amount": 40 }, { "Key": "iron", "Amount": 20 }, { "Key": "chemical", "Amount": 12 }, { "Key": "chrome", "Amount": 6 }] },
+    { "CapacityUnits": 8000, "LossPermille": 70, "DaysPermille": 2000, "Money": 2000, "Materials": [{ "Key": "steel", "Amount": 80 }, { "Key": "cement", "Amount": 80 }, { "Key": "iron", "Amount": 40 }, { "Key": "chemical", "Amount": 24 }, { "Key": "chrome", "Amount": 12 }] },
+    { "CapacityUnits": 16000, "LossPermille": 50, "DaysPermille": 3000, "Money": 4000, "Materials": [{ "Key": "steel", "Amount": 160 }, { "Key": "cement", "Amount": 160 }, { "Key": "iron", "Amount": 80 }, { "Key": "chemical", "Amount": 48 }, { "Key": "chrome", "Amount": 24 }] }
   ],
   "Balance": {
     "SecondsPerDay": 5,
@@ -116,6 +116,8 @@
     "UpgradeDaysPermillePerLevel": 500,
     "LevelBonusPermille": 250,
     "FactoryEnergyNeedMilli": 1700,
+    "GridBaseDays": 180,
+    "GridDaysPerCity": 3,
     "FactorySpareMilli": 100,
     "MachineLifeDays": 1000000,
     "PopulationEnergyMilliPerMillion": 1200,
@@ -153,6 +155,7 @@
     "AiReserveIncomeDays": 90,
     "AiPauseOfferDays": 30,
     "AiBuildsPerPlan": 1,
+    "AiGridStartPermille": 800,
     "EventChancePerMillion": 2000,
     "EventSatisfactionHitPermille": 100,
     "RebelStateSlots": 4,

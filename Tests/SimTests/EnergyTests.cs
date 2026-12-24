@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using GeoWar.Simulation;
 
 namespace GeoWar.Tests
@@ -21,8 +22,12 @@ namespace GeoWar.Tests
 
             LevelsFollowTheRules();
             NewCountriesStartAtTheFirstLevel();
-            UpgradeTakesMaterialsAndRaisesTheLevel();
-            UpgradeNeedsAllMaterials();
+            UpgradeStartsWithOneCity();
+            UpgradeNeedsEveryCost();
+            DurationGrowsWithCitiesAndLevel();
+            CapacityGrowsCityByCity();
+            WorkWaitsForTheNextCity();
+            WorkStopsWithoutCities();
             LastLevelStops();
             HigherLevelDeliversMore();
             EqualShareGivesBothTheSameRatio();
@@ -34,6 +39,7 @@ namespace GeoWar.Tests
             PriorityChangesTheScreenAtOnce();
             DayRecordsTheFlow();
             PlantsAreCountedByState();
+            PlantsAreSortedByOutput();
             ChecksumSeesTheGrid();
         }
 
@@ -44,22 +50,18 @@ namespace GeoWar.Tests
 
             bool improves = true;
             bool costs = true;
-            int steel = _definition.ResourceIndex("steel");
+            int[] materials = new[] { "steel", "cement", "iron", "chemical", "chrome" }.Select(_definition.ResourceIndex).ToArray();
             for (int level = 1; level < _definition.GridLevelCount; level++)
             {
                 improves &= _definition.GridCapacityMilli[level] > _definition.GridCapacityMilli[level - 1];
                 improves &= _definition.GridLossPermille[level] < _definition.GridLossPermille[level - 1];
-                bool usesSteel = false;
-                for (int i = _definition.GridMaterialStart[level]; i < _definition.GridMaterialStart[level + 1]; i++)
-                {
-                    usesSteel |= _definition.GridMaterialResource[i] == steel;
-                }
-
-                costs &= usesSteel;
+                int start = _definition.GridMaterialStart[level];
+                costs &= materials.OrderBy(resource => resource).SequenceEqual(_definition.GridMaterialResource.Skip(start).Take(_definition.GridMaterialStart[level + 1] - start).OrderBy(resource => resource));
+                costs &= _definition.GridMoneyMilli[level] > _definition.GridMoneyMilli[level - 1];
             }
 
             _check("şebeke: her seviye kapasiteyi artırır, kaybı düşürür", improves);
-            _check("şebeke: geliştirme çelik ister", costs);
+            _check("şebeke: geliştirme beş malzeme ve nakit ister", costs);
         }
 
         private static void NewCountriesStartAtTheFirstLevel()
@@ -73,42 +75,129 @@ namespace GeoWar.Tests
             _check("dağıtım: varsayılan eşit", world.CountryEnergyPriority[1] == EnergyPriority.Equal);
         }
 
-        private static void UpgradeTakesMaterialsAndRaisesTheLevel()
+        private static void UpgradeStartsWithOneCity()
         {
             WorldState world = MakeWorld();
-            int steel = _definition.ResourceIndex("steel");
-            long needSteel = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel);
-            world.Stock[steel] = needSteel + Unit;
+            FillForGrid(world, 1);
+            long money = GridUpgrades.CityMoneyMilli(_definition, world, Player);
 
-            bool done = EnergyCommands.TryUpgradeGrid(_definition, world, Player);
+            bool done = GridUpgrades.TryStart(_definition, world, Player);
 
-            _check("geliştirme: gerçekleşir", done && world.GridLevel[Player] == 2);
-            _check("geliştirme: kapasite yükselir", world.GridCapacityMilli[Player] == _definition.GridCapacityMilli[1]);
-            _check("geliştirme: kayıp düşer", world.GridLossPermille[Player] == _definition.GridLossPermille[1]);
-            _check("geliştirme: çelik düşer", world.Stock[steel] == Unit);
+            _check("geliştirme: başlar, seviye hemen değişmez", done && GridUpgrades.IsRunning(world, Player) && world.GridLevel[Player] == EnergyCommands.FirstGridLevel);
+            _check("geliştirme: kapasite başta aynı", world.GridCapacityMilli[Player] == _definition.GridCapacityMilli[0]);
+            _check("geliştirme: ilk şehrin malzemesi düşer", GridResources().All(resource => world.Stock[resource] == 0));
+            _check("geliştirme: ilk şehrin nakdi düşer", money > 0 && world.Money[Player] == 0);
+            _check("geliştirme: sürerken ikincisi başlamaz", !GridUpgrades.TryStart(_definition, world, Player));
         }
 
-        private static void UpgradeNeedsAllMaterials()
+        private static void UpgradeNeedsEveryCost()
+        {
+            foreach (int resource in GridResources())
+            {
+                WorldState world = MakeWorld();
+                FillForGrid(world, 1);
+                world.Stock[resource]--;
+                long left = world.Stock[resource];
+                _check("geliştirme: eksik malzemeyle başlamaz (" + _definition.ResourceKeys[resource] + ")",
+                    !GridUpgrades.TryStart(_definition, world, Player) && world.Stock[resource] == left && !GridUpgrades.IsRunning(world, Player));
+            }
+
+            WorldState poor = MakeWorld();
+            FillForGrid(poor, 1);
+            poor.Money[Player]--;
+            _check("geliştirme: eksik nakitle başlamaz", !GridUpgrades.TryStart(_definition, poor, Player)
+                && GridUpgrades.MissingForCity(_definition, poor, Player) == GridUpgrades.MoneyMissing);
+        }
+
+        private static void DurationGrowsWithCitiesAndLevel()
         {
             WorldState world = MakeWorld();
-            int steel = _definition.ResourceIndex("steel");
-            world.Stock[steel] = EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel) - 1;
-            long steelBefore = world.Stock[steel];
+            BalanceData balance = _definition.Balance;
+            int Days(int index, int cities) => OrderCosts.GridDays(_definition, world, Player, index, cities);
 
-            _check("geliştirme: eksik çelikle olmaz", !EnergyCommands.TryUpgradeGrid(_definition, world, Player));
-            _check("geliştirme: reddedilince seviye aynı", world.GridLevel[Player] == EnergyCommands.FirstGridLevel);
-            _check("geliştirme: reddedilince stok aynı", world.Stock[steel] == steelBefore);
+            _check("geliştirme süresi: taban ve şehir payı", Days(1, 5) == balance.GridBaseDays + 5 * balance.GridDaysPerCity);
+            _check("geliştirme süresi: şehirle uzar", Days(1, 81) > Days(1, 5));
+            _check("geliştirme süresi: seviyeyle uzar", Days(2, 5) > Days(1, 5) && Days(3, 5) > Days(2, 5) && Days(4, 5) > Days(3, 5));
+        }
+
+        private static void CapacityGrowsCityByCity()
+        {
+            WorldState world = MakeWorld(4);
+            FillForGrid(world, 4);
+            int days = GridUpgrades.TotalDays(_definition, world, Player);
+            GridUpgrades.TryStart(_definition, world, Player);
+
+            Advance(world, days / 2);
+            _check("geliştirme: sürenin yarısında şehirlerin yarısı biter", GridUpgrades.FinishedCities(world, Player) == 2);
+            _check("geliştirme: kapasite biten şehirlerin oranında artar", world.GridCapacityMilli[Player] == (_definition.GridCapacityMilli[0] + _definition.GridCapacityMilli[1]) / 2);
+            _check("geliştirme: kayıp biten şehirlerin oranında düşer", world.GridLossPermille[Player] == _definition.GridLossPermille[0] - (_definition.GridLossPermille[0] - _definition.GridLossPermille[1]) / 2);
+
+            Advance(world, days - days / 2);
+            _check("geliştirme: süre dolunca seviye çıkar", world.GridLevel[Player] == 2 && !GridUpgrades.IsRunning(world, Player));
+            _check("geliştirme: sonunda kapasite ve kayıp yeni seviyenin", world.GridCapacityMilli[Player] == _definition.GridCapacityMilli[1] && world.GridLossPermille[Player] == _definition.GridLossPermille[1]);
+            _check("geliştirme: her şehir bir kez ödenir", GridResources().All(resource => world.Stock[resource] == 0) && world.Money[Player] == 0);
+        }
+
+        private static void WorkWaitsForTheNextCity()
+        {
+            WorldState world = MakeWorld(4);
+            FillForGrid(world, 1);
+            int days = GridUpgrades.TotalDays(_definition, world, Player);
+            GridUpgrades.TryStart(_definition, world, Player);
+            Advance(world, days);
+
+            _check("geliştirme: sıradaki şehrin bedeli yoksa bekler", GridUpgrades.FinishedCities(world, Player) == 1 && GridUpgrades.WaitingFor(_definition, world, Player) != GridUpgrades.NothingMissing);
+            int left = GridUpgrades.DaysLeft(world, Player);
+
+            FillForGrid(world, 3);
+            _check("geliştirme: bedel gelince beklemez", GridUpgrades.WaitingFor(_definition, world, Player) == GridUpgrades.NothingMissing);
+            Advance(world, left);
+            _check("geliştirme: kaldığı yerden sürüp biter", world.GridLevel[Player] == 2);
+        }
+
+        private static void WorkStopsWithoutCities()
+        {
+            WorldState world = MakeWorld(4);
+            FillForGrid(world, 4);
+            GridUpgrades.TryStart(_definition, world, Player);
+            Advance(world, GridUpgrades.TotalDays(_definition, world, Player) / 2);
+            world.CountryCityStart[1] = 0;
+            Advance(world, 1);
+
+            _check("geliştirme: şehri kalmayan ülkede iş kapanır", !GridUpgrades.IsRunning(world, Player) && world.GridCapacityMilli[Player] == _definition.GridCapacityMilli[0]);
         }
 
         private static void LastLevelStops()
         {
             WorldState world = MakeWorld();
-            int steel = _definition.ResourceIndex("steel");
             EnergyCommands.SetGridLevel(_definition, world, Player, _definition.GridLevelCount);
-            world.Stock[steel] = 1000000 * Unit;
 
-            _check("geliştirme: son seviyede istek yok", EnergyCommands.UpgradeNeedMilli(_definition, world, Player, steel) == 0);
-            _check("geliştirme: son seviyeden öteye gidilmez", !EnergyCommands.TryUpgradeGrid(_definition, world, Player) && world.GridLevel[Player] == _definition.GridLevelCount);
+            _check("geliştirme: son seviyede istek yok", GridResources().All(resource => GridUpgrades.CityNeedMilli(_definition, world, Player, resource) == 0));
+            _check("geliştirme: son seviyeden öteye gidilmez", !GridUpgrades.TryStart(_definition, world, Player) && world.GridLevel[Player] == _definition.GridLevelCount);
+        }
+
+        private static void Advance(WorldState world, int days)
+        {
+            for (int day = 0; day < days; day++)
+            {
+                GridUpgrades.AdvanceDay(_definition, world, Player);
+            }
+        }
+
+        private static int[] GridResources()
+        {
+            return _definition.GridMaterialResource.Distinct().ToArray();
+        }
+
+        // Tam bu kadar şehre yetecek malzeme ve nakit.
+        private static void FillForGrid(WorldState world, int cities)
+        {
+            foreach (int resource in GridResources())
+            {
+                world.Stock[resource] = GridUpgrades.CityNeedMilli(_definition, world, Player, resource) * cities;
+            }
+
+            world.Money[Player] = GridUpgrades.CityMoneyMilli(_definition, world, Player) * cities;
         }
 
         private static void HigherLevelDeliversMore()
@@ -237,12 +326,34 @@ namespace GeoWar.Tests
             _check("santral: kurulmamış tür boş kalır", Row(rows, "gas_plant").Working == 0 && Row(rows, "gas_plant").Stopped == 0);
         }
 
+        private static void PlantsAreSortedByOutput()
+        {
+            var rows = new[]
+            {
+                new EnergyPlantRow { Building = 0 },
+                new EnergyPlantRow { Building = 1, ProducedMilli = 5 },
+                new EnergyPlantRow { Building = 2, Stopped = 1 },
+                new EnergyPlantRow { Building = 3, ProducedMilli = 9 },
+                new EnergyPlantRow { Building = 4, ProducedMilli = 5 }
+            };
+
+            EnergyReport.SortByOutput(rows);
+
+            _check("santral: üretime göre çoktan aza, eşitlikte sıra korunur, kurulu olmayan en sonda", rows.Select(row => row.Building).SequenceEqual(new[] { 3, 1, 4, 2, 0 }));
+        }
+
         private static void ChecksumSeesTheGrid()
         {
             WorldState world = MakeWorld();
             ulong start = world.Checksum();
             EnergyCommands.SetGridLevel(_definition, world, Player, 2);
             ulong afterLevel = world.Checksum();
+            FillForGrid(world, 1);
+            ulong beforeWork = world.Checksum();
+            world.GridWorkDays[Player]++;
+            _check("kontrol toplamı: süren geliştirme", beforeWork != world.Checksum());
+            world.GridWorkDays[Player]--;
+            afterLevel = world.Checksum();
             EnergyCommands.SetPriority(world, Player, EnergyPriority.People);
 
             _check("kontrol toplamı: şebeke seviyesi", start != afterLevel);
@@ -274,10 +385,11 @@ namespace GeoWar.Tests
             return world;
         }
 
-        private static WorldState MakeWorld()
+        // Tesisler ilk şehirdedir; öbür şehirler yalnızca şebeke bedeli için sayılır.
+        private static WorldState MakeWorld(int cities = 1)
         {
-            var world = new WorldState(1, 1, SlotsPerCity, _definition.ResourceCount);
-            world.CountryCityStart[1] = 1;
+            var world = new WorldState(1, cities, SlotsPerCity, _definition.ResourceCount);
+            world.CountryCityStart[1] = cities;
             world.CountryFacilityStart[1] = SlotsPerCity;
             world.CitySlotStart[1] = SlotsPerCity;
             world.Satisfaction[0] = _definition.Balance.BaseSatisfactionPermille;

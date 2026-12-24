@@ -52,6 +52,7 @@ namespace GeoWar.Tests
             _check("base: ürünler", Scales(_one.OutputMilliPerDay, _many.OutputMilliPerDay, i => _many.ResourceScale[_many.OutputResource[i]]));
             _check("base: enerji", Scales(_one.EnergyMilliPerDay, _many.EnergyMilliPerDay, i => Factor));
             _check("base: şebeke", Scales(_one.GridCapacityMilli, _many.GridCapacityMilli, i => Factor)
+                && Scales(_one.GridMoneyMilli, _many.GridMoneyMilli, i => Factor) && _one.GridDaysPermille.SequenceEqual(_many.GridDaysPermille)
                 && Scales(_one.GridMaterialMilli, _many.GridMaterialMilli, i => _many.ResourceScale[_many.GridMaterialResource[i]]));
             _check("base: tesis bedeli", Scales(_one.BuildingMoneyMilli, _many.BuildingMoneyMilli, i => Factor)
                 && Scales(_one.BuildingMaterialMilli, _many.BuildingMaterialMilli, i => _many.ResourceScale[_many.BuildingMaterialResource[i]]));

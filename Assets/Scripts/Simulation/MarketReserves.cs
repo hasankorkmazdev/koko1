@@ -33,8 +33,9 @@ namespace GeoWar.Simulation
                 days = atWar ? balance.MarketWarKeepSupplyDays : balance.MarketKeepSupplyDays;
             }
 
-            // İnşaat malzemesi her gün tüketilmez; AI kuracağı tesisler için elinde tutar.
-            return Math.Max((world.DailyConsumed[index] + world.DailyShortage[index]) * days, definition.MaterialKeepMilli[resource]);
+            // İnşaat malzemesi her gün tüketilmez; AI kuracağı tesisler ve şebeke için elinde tutar.
+            return Math.Max((world.DailyConsumed[index] + world.DailyShortage[index]) * days, definition.MaterialKeepMilli[resource])
+                + AiGrid.HoldMilli(definition, world, country, resource);
         }
 
         // Satın alma hedefi: barışta 30, savaşta 90 günlük ihtiyaç (docs/AI.md 1.3).

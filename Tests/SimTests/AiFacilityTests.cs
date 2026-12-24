@@ -158,9 +158,23 @@ namespace GeoWar.Tests
             world.EnergyProducedMilli[Ai] = world.GridCapacityMilli[Ai];
             world.EnergyPeopleDemandMilli[Ai] = world.GridCapacityMilli[Ai];
 
+            SetStock(world, Ai, "iron", 10000);
+
             AiFacilities.Plan(_definition, null, world, Ai);
 
-            _check("ai tesis: şebeke doluysa santral yerine şebeke gelişir", world.GridLevel[Ai] == 2 && world.CountBuiltFacilities() == 0);
+            _check("ai tesis: şebeke doluysa santral yerine şebeke gelişir", GridUpgrades.IsRunning(world, Ai) && world.CountBuiltFacilities() == 0);
+            _check("ai tesis: sıradaki şehirlerin malzemesini satmaz",
+                MarketReserves.HoldMilli(_definition, null, world, Ai, Resource("iron"), false) >= GridUpgrades.CityNeedMilli(_definition, world, Ai, Resource("iron")));
+
+            WorldState early = MakeWorld();
+            EnergyCommands.SetGridLevel(_definition, early, Ai, 1);
+            SetStock(early, Ai, "iron", 10000);
+            early.EnergyProducedMilli[Ai] = early.GridCapacityMilli[Ai] * _definition.Balance.AiGridStartPermille / EconomyDefinition.Permille - 1;
+            AiFacilities.Plan(_definition, null, early, Ai);
+            _check("ai tesis: şebeke boşken geliştirmez", !GridUpgrades.IsRunning(early, Ai));
+            early.EnergyProducedMilli[Ai]++;
+            AiFacilities.Plan(_definition, null, early, Ai);
+            _check("ai tesis: şebeke dolmadan geliştirmeye başlar", GridUpgrades.IsRunning(early, Ai));
         }
 
         private static void PausesUnsoldProductAndResumes()

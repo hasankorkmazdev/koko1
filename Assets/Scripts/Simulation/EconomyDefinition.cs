@@ -45,10 +45,12 @@ namespace GeoWar.Simulation
         public long[] OutputMilliPerDay;
         public long[] EnergyMilliPerDay;
 
-        // Şebeke seviyeleri: dizin seviyenin bir eksiğidir. Malzeme dizileri o seviyeye çıkmanın bedelidir.
+        // Şebeke seviyeleri: dizin seviyenin bir eksiğidir. Malzeme, para ve süre o seviyeye çıkmanındır; malzeme ile para şehir başınadır.
         public int GridLevelCount;
         public long[] GridCapacityMilli;
         public int[] GridLossPermille;
+        public int[] GridDaysPermille;
+        public long[] GridMoneyMilli;
         public int[] GridMaterialStart;
         public int[] GridMaterialResource;
         public long[] GridMaterialMilli;
@@ -232,6 +234,8 @@ namespace GeoWar.Simulation
             definition.GridLevelCount = count;
             definition.GridCapacityMilli = new long[count];
             definition.GridLossPermille = new int[count];
+            definition.GridDaysPermille = new int[count];
+            definition.GridMoneyMilli = new long[count];
             definition.GridMaterialStart = new int[count + 1];
 
             var resources = new List<int>();
@@ -241,6 +245,8 @@ namespace GeoWar.Simulation
                 GridLevelData level = data.GridLevels[i];
                 definition.GridCapacityMilli[i] = level.CapacityUnits * MilliPerUnit;
                 definition.GridLossPermille[i] = level.LossPermille;
+                definition.GridDaysPermille[i] = level.DaysPermille;
+                definition.GridMoneyMilli[i] = level.Money * MilliPerUnit;
                 definition.GridMaterialStart[i] = resources.Count;
                 if (level.Materials != null)
                 {

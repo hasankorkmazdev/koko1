@@ -19,12 +19,16 @@ namespace GeoWar.Simulation
         public BalanceData Balance;
     }
 
-    // Elektrik şebekesinin bir seviyesi: docs/ENERGY.md 6. Malzeme o seviyeye çıkmanın bedelidir, ilk seviyede yoktur.
+    // Elektrik şebekesinin bir seviyesi: docs/ENERGY.md 6. Malzeme ve para o seviyeye çıkarken şehir başına ödenir, ilk seviyede yoktur.
     [Serializable]
     public sealed class GridLevelData
     {
         public long CapacityUnits;
         public int LossPermille;
+
+        // İşin süresi: (GridBaseDays + şehir sayısı * GridDaysPerCity) bu oranla çarpılır.
+        public int DaysPermille;
+        public long Money;
         public List<RecipeAmount> Materials;
     }
 
@@ -169,6 +173,11 @@ namespace GeoWar.Simulation
         public int AiReserveIncomeDays;
         public int AiPauseOfferDays;
         public int AiBuildsPerPlan;
+
+        // AI şebekeyi, üretim kapasitenin bu oranına gelince geliştirmeye başlar: iş uzun sürer.
+        public int AiGridStartPermille;
+        public int GridBaseDays;
+        public int GridDaysPerCity;
         public int EventChancePerMillion;
         public int EventSatisfactionHitPermille;
         public int RebelStateSlots;

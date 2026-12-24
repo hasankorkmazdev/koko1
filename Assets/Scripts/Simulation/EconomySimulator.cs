@@ -45,6 +45,7 @@ namespace GeoWar.Simulation
             Array.Clear(world.PlannedOutputMilli, stockBase, world.ResourceCount);
             world.PlannedEnergyMilli[country] = 0;
 
+            GridUpgrades.AdvanceDay(definition, world, country);
             RunEnergy(definition, world, country, stockBase);
             RunFacilities(definition, world, country, stockBase);
             if (military != null)

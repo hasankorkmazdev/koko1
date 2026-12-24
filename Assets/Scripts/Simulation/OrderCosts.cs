@@ -88,10 +88,24 @@ namespace GeoWar.Simulation
             return military.TrainingDays;
         }
 
-        // Şebeke şehrin değil ülkenindir. Malzeme, seviyenin GridMaterialStart aralığındaki sırasıdır.
+        // Şebeke geliştirmenin bir şehirlik bedeli. Malzeme, seviyenin GridMaterialStart aralığındaki sırasıdır.
         public static long GridMaterialMilli(EconomyDefinition definition, WorldState world, int country, int material)
         {
             return definition.GridMaterialMilli[material];
+        }
+
+        // Dizin, çıkılacak seviyenin dizinidir.
+        public static long GridMoneyMilli(EconomyDefinition definition, WorldState world, int country, int index)
+        {
+            return definition.GridMoneyMilli[index];
+        }
+
+        // İşin tamamının süresi, yukarı yuvarlanır. Bir günde birden çok şehir bitmez.
+        public static int GridDays(EconomyDefinition definition, WorldState world, int country, int index, int cities)
+        {
+            BalanceData balance = definition.Balance;
+            long days = balance.GridBaseDays + (long)cities * balance.GridDaysPerCity;
+            return (int)Math.Max(cities, (days * definition.GridDaysPermille[index] + Permille - 1) / Permille);
         }
 
         private static int UpgradeScalePermille(EconomyDefinition definition, int level)

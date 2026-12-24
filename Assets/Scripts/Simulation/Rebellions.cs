@@ -243,7 +243,7 @@ namespace GeoWar.Simulation
             int rebel = world.RebelStateOf[parent];
             if (rebel == WorldState.NoCountry)
             {
-                rebel = FoundRebelState(world, parent, city);
+                rebel = FoundRebelState(definition, world, parent, city);
             }
 
             End(world, parent, city);
@@ -269,7 +269,7 @@ namespace GeoWar.Simulation
             return Math.Min(Permille, world.Population[city] * Permille / total);
         }
 
-        private static int FoundRebelState(WorldState world, int parent, int city)
+        private static int FoundRebelState(EconomyDefinition definition, WorldState world, int parent, int city)
         {
             for (int slot = world.BaseCountryCount; slot < world.CountryCount; slot++)
             {
@@ -281,9 +281,8 @@ namespace GeoWar.Simulation
                 world.RebelParent[slot] = parent;
                 world.RebelStateOf[parent] = slot;
                 world.CountryCapital[slot] = city;
-                world.GridLevel[slot] = world.GridLevel[parent];
-                world.GridCapacityMilli[slot] = world.GridCapacityMilli[parent];
-                world.GridLossPermille[slot] = world.GridLossPermille[parent];
+                // Ana ülkenin süren geliştirmesi geçmez; devlet biten seviyeyle başlar.
+                EnergyCommands.SetGridLevel(definition, world, slot, world.GridLevel[parent]);
                 UnitTemplate garrison = CityGarrisons.TemplateOf(world, parent);
                 if (garrison != null)
                 {

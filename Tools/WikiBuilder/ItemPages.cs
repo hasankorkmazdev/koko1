@@ -332,7 +332,7 @@ namespace GeoWar.Tools.Wiki
 
         private static string Energy(int amount)
         {
-            return Html.Number(amount) + " <a href=\"enerji.html\">enerji</a>";
+            return Html.Power(amount) + " <a href=\"enerji.html\">enerji</a>";
         }
 
         private string BuildingOf(RecipeData recipe)

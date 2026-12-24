@@ -86,10 +86,11 @@ namespace GeoWar.Tools.Wiki
 
         private string Grid()
         {
-            return Html.Table(new[] { "Seviye", "Kapasite", "Kayıp", "Geliştirme bedeli" }, _data.Economy.GridLevels.Select((level, i) => new[]
+            return Html.Table(new[] { "Seviye", "Kapasite", "Kayıp", "Süre", "Şehir başına bedel" }, _data.Economy.GridLevels.Select((level, i) => new[]
             {
-                (i + 1).ToString(), Html.Number(level.CapacityUnits), Html.Percent(level.LossPermille),
-                level.Materials == null ? "–" : string.Join(" + ", level.Materials.Select(item => Html.Number(item.Amount) + " " + _site.ResourceLink(item.Key)))
+                (i + 1).ToString(), Html.Power(level.CapacityUnits), Html.Percent(level.LossPermille),
+                level.Materials == null ? "–" : "×" + Html.Number(level.DaysPermille / (double)EconomyDefinition.Permille),
+                level.Materials == null ? "–" : Html.Number(level.Money) + " nakit + " + string.Join(" + ", level.Materials.Select(item => Html.Number(item.Amount) + " " + _site.ResourceLink(item.Key)))
             }), 1, 2);
         }
 

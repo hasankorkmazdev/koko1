@@ -1,48 +1,38 @@
 using System;
+using System.Collections.Generic;
 using GeoWar.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Enerji ekranı. Talep sekmelerin üstünde hep görünür; Altyapı sekmesinde şebeke ve dağıtım, Üretim sekmesinde günlük
-    // enerji ve santraller vardır. Kurallar docs/ENERGY.md dosyasındadır.
+    // Enerji ekranı tek sayfadır: üstte durum ve dağıtım, altında şebeke, en altta santraller. Kurallar docs/ENERGY.md dosyasındadır.
     // Ayarlar ülke genelidir; büyük ülkede şehir şehir uğraştırmaz.
     public sealed class EnergyView : WindowBase
     {
         private const int PercentDivisor = 10;
         private const int FullPermille = EconomyDefinition.Permille;
         private const int HundredPercent = 100;
-        private const int GridTab = 0;
-        private const int ProductionTab = 1;
-        private const float TabGap = 4f;
-        private const float ChoiceGap = 3f;
+        private const float CellGap = 3f;
         private const float StrokeIcon = 1.6f;
+        private const float StrokeCost = 2f;
         private const string ChangeArrow = " → ";
         private const string MinusSign = "−";
-        private const string PlusSign = "+";
         private const string NoOutput = "—";
         private const string Separator = " · ";
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
-        private static readonly string[] TabNames = { "Altyapı", "Üretim" };
         private static readonly string[] PriorityNames = { "Eşit", "Önce fabrika", "Önce halk" };
-        private static readonly string[] PriorityNotes =
-        {
-            "Enerji yetmezse halk ve fabrikalar aynı oranda alır.",
-            "Enerji yetmezse önce fabrikalar tam alır, kalanı halka gider.",
-            "Enerji yetmezse önce halk tam alır, kalanı fabrikalara gider."
-        };
 
-        private sealed class CostRow
+        private sealed class CostCell
         {
             public int Resource;
-            public VisualElement Root;
             public Label Value;
         }
 
         private sealed class PlantRow
         {
+            public VisualElement Root;
             public Label State;
             public Label Output;
         }
@@ -51,31 +41,29 @@ namespace GeoWar.Game
         private readonly Action _closed;
         private readonly Action _changed;
 
-        private readonly MetalPanel[] _tabButtons = new MetalPanel[TabNames.Length];
-        private readonly Label[] _tabLabels = new Label[TabNames.Length];
-        private readonly ScrollView[] _pages = new ScrollView[TabNames.Length];
-
         private readonly Label _ratio;
         private readonly VisualElement _fill;
-        private readonly Label _effect;
-
         private readonly Label _produced;
-        private readonly VisualElement _wastedRow;
-        private readonly Label _wasted;
-        private readonly Label _lostCaption;
         private readonly Label _lost;
         private readonly Label _delivered;
-        private readonly Label _peopleDemand;
-        private readonly Label _factoryDemand;
-
+        private readonly Label _demand;
+        private readonly Label _wasted;
+        private readonly Label _people;
+        private readonly Label _factories;
         private readonly MetalPanel[] _priorityButtons = new MetalPanel[PriorityNames.Length];
         private readonly Label[] _priorityLabels = new Label[PriorityNames.Length];
-        private readonly Label _priorityNote;
 
-        private readonly Label _gridLevel;
+        private readonly Label _gridTitle;
         private readonly Label _gridCapacity;
         private readonly Label _gridLoss;
-        private readonly CostRow[] _costRows;
+        private readonly Label _gridDays;
+        private readonly VisualElement _costs;
+        private readonly Label _money;
+        private readonly CostCell[] _costCells;
+        private readonly VisualElement _work;
+        private readonly Label _workCities;
+        private readonly Label _workDays;
+        private readonly VisualElement _workFill;
         private readonly GameButton _upgradeButton;
         private readonly Label _upgradeLabel;
         private readonly Label _gridNote;
@@ -83,8 +71,6 @@ namespace GeoWar.Game
         private readonly int[] _plantBuildings;
         private readonly EnergyPlantRow[] _plantData;
         private readonly PlantRow[] _plantRows;
-
-        private int _tab = GridTab;
 
         public EnergyView(VisualElement frame, GameSession session, Action closed, Action changed)
             : base(frame, session, WindowKind.Screen, "ENERJİ")
@@ -94,99 +80,98 @@ namespace GeoWar.Game
             _changed = changed;
             SetIcon("bolt", filled: true);
 
-            VisualElement status = UiBuilder.Passive(Root, "gw-energy-status");
-            VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
-            for (int i = 0; i < TabNames.Length; i++)
-            {
-                int tab = i;
-                MetalPanel button = new MetalPanel().WithClick(() => ShowTab(tab));
-                button.AddToClassList("gw-builder-tab");
-                button.style.marginLeft = i == 0 ? 0f : TabGap;
-                tabs.Add(button);
-                _tabButtons[i] = button;
-                _tabLabels[i] = UiBuilder.Text(button, TabNames[i], "gw-f-600");
-                _pages[i] = UiBuilder.VerticalScroll(Root, "gw-builder-scroll");
-            }
+            VisualElement page = UiBuilder.VerticalScroll(Root, "gw-builder-scroll").contentContainer;
 
-            VisualElement grid = _pages[GridTab].contentContainer;
-            VisualElement production = _pages[ProductionTab].contentContainer;
-
+            VisualElement status = UiBuilder.Passive(page, "gw-energy-box");
             VisualElement statusTop = UiBuilder.Passive(status, "gw-energy-status-top");
             UiBuilder.Text(statusTop, "Karşılanan talep", "gw-energy-caption", "gw-muted");
             _ratio = UiBuilder.Text(statusTop, "", "gw-energy-ratio", "gw-f-oswald-700");
-            VisualElement bar = UiBuilder.Passive(status, "gw-energy-bar");
-            _fill = UiBuilder.Passive(bar, "gw-bar-fill");
-            VisualElement demand = UiBuilder.Passive(status, "gw-energy-demand");
-            _peopleDemand = AddRow(demand, "Halkın talebi");
-            _factoryDemand = AddRow(demand, "Fabrikaların talebi");
-            _effect = UiBuilder.Text(status, "", "gw-info-text", "gw-energy-effect");
+            _fill = AddBar(status);
+            VisualElement flow = UiBuilder.Passive(status, "gw-costs");
+            _produced = AddCell(flow, "Üretim");
+            _lost = AddCell(flow, "Kayıp");
+            _delivered = AddCell(flow, "Ulaşan");
+            _demand = AddCell(flow, "Talep");
+            _wasted = UiBuilder.Text(status, "", "gw-info-text", "gw-energy-note");
+            _wasted.style.color = UiColors.Warn;
+            VisualElement shares = UiBuilder.Passive(status, "gw-costs");
+            _people = AddCell(shares, "Halkın talebi");
+            _factories = AddCell(shares, "Fabrikaların talebi");
 
-            AddSection(grid, "ŞEBEKE");
-            _gridLevel = AddRow(grid, "Seviye");
-            _gridCapacity = AddRow(grid, "Kapasite");
-            _gridLoss = AddRow(grid, "Kayıp");
-            _costRows = BuildCostRows(grid);
-            _upgradeButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnUpgrade);
-            _upgradeButton.AddToClassList("gw-btn-bottom");
-            grid.Add(_upgradeButton);
-            _upgradeLabel = _upgradeButton.AddText("");
-            _gridNote = UiBuilder.Text(grid, "", "gw-info-text", "gw-muted", "gw-energy-note");
-
-            AddSection(grid, "DAĞITIM");
-            VisualElement choices = UiBuilder.Passive(grid, "gw-energy-choices");
+            VisualElement choices = UiBuilder.Passive(status, "gw-energy-choices");
             for (int i = 0; i < PriorityNames.Length; i++)
             {
                 var priority = (EnergyPriority)i;
                 MetalPanel button = new MetalPanel().WithClick(() => OnPriority(priority));
                 button.AddToClassList("gw-energy-choice");
-                button.style.marginLeft = i == 0 ? 0f : ChoiceGap;
+                button.style.marginLeft = i == 0 ? 0f : CellGap;
                 choices.Add(button);
                 _priorityButtons[i] = button;
                 _priorityLabels[i] = UiBuilder.Text(button, PriorityNames[i], "gw-f-700");
             }
 
-            _priorityNote = UiBuilder.Text(grid, "", "gw-info-text", "gw-muted", "gw-energy-note");
+            _gridTitle = AddSection(page, "");
+            VisualElement grid = UiBuilder.Passive(page, "gw-energy-box");
+            VisualElement gridCells = UiBuilder.Passive(grid, "gw-costs", "gw-energy-first");
+            _gridCapacity = AddCell(gridCells, "Kapasite");
+            _gridLoss = AddCell(gridCells, "Kayıp");
+            _gridDays = AddCell(gridCells, "Süre");
+            _costs = UiBuilder.Passive(grid, "gw-costs");
+            _money = AddCell(_costs, "Nakit", session.Icons.CreateMoneyIcon());
+            _costCells = BuildCostCells(_costs);
+            _work = UiBuilder.Passive(grid, "gw-energy-work");
+            VisualElement workTop = UiBuilder.Passive(_work, "gw-energy-status-top");
+            _workCities = UiBuilder.Text(workTop, "", "gw-info-text", "gw-f-700");
+            _workDays = UiBuilder.Text(workTop, "", "gw-info-text", "gw-f-700");
+            _workFill = AddBar(_work);
+            _workFill.style.backgroundColor = UiColors.Gold;
+            _gridNote = UiBuilder.Text(grid, "", "gw-info-text", "gw-muted", "gw-energy-note");
+            _upgradeButton = new GameButton(ButtonSize.Large, ButtonTone.Gold, OnUpgrade);
+            _upgradeButton.AddToClassList("gw-btn-bottom");
+            grid.Add(_upgradeButton);
+            _upgradeLabel = _upgradeButton.AddText("");
 
-            AddSection(production, "GÜNLÜK ENERJİ");
-            _produced = AddRow(production, "Santrallerin üretimi");
-            _wastedRow = UiBuilder.Passive(production, "gw-energy-row");
-            UiBuilder.Text(_wastedRow, "Kapasiteyi aşıp boşa giden", "gw-energy-row-caption", "gw-muted");
-            _wasted = UiBuilder.Text(_wastedRow, "", "gw-f-700");
-            VisualElement lostRow = UiBuilder.Passive(production, "gw-energy-row");
-            _lostCaption = UiBuilder.Text(lostRow, "", "gw-energy-row-caption", "gw-muted");
-            _lost = UiBuilder.Text(lostRow, "", "gw-f-700");
-            _delivered = AddRow(production, "Halka ve fabrikalara ulaşan");
-
-            AddSection(production, "SANTRALLER");
+            AddSection(page, "SANTRALLER");
+            VisualElement plants = UiBuilder.Passive(page, "gw-energy-plants");
             _plantBuildings = EnergyReport.EnergyBuildings(session.Definition);
             _plantData = new EnergyPlantRow[_plantBuildings.Length];
             _plantRows = new PlantRow[_plantBuildings.Length];
             for (int i = 0; i < _plantBuildings.Length; i++)
             {
-                _plantRows[i] = AddPlantRow(production, _plantBuildings[i]);
+                _plantRows[i] = AddPlantRow(plants, _plantBuildings[i]);
+            }
+        }
+
+        private static Label AddSection(VisualElement parent, string title)
+        {
+            return UiBuilder.Text(parent, title, "gw-resource-group", "gw-f-oswald-600");
+        }
+
+        private static VisualElement AddBar(VisualElement parent)
+        {
+            return UiBuilder.Passive(UiBuilder.Passive(parent, "gw-energy-bar"), "gw-bar-fill");
+        }
+
+        private static Label AddCell(VisualElement parent, string caption, VisualElement icon = null)
+        {
+            VisualElement cell = UiBuilder.Passive(parent, "gw-cost", "gw-energy-cell");
+            cell.style.marginLeft = parent.childCount == 1 ? 0f : CellGap;
+            UiBuilder.Text(cell, caption, "gw-stat-caption");
+            VisualElement value = UiBuilder.Passive(cell, "gw-value-row");
+            if (icon != null)
+            {
+                icon.AddToClassList("gw-cost-icon");
+                value.Add(icon);
             }
 
-            UiBuilder.Text(production, "Yeni santral, şehir panelindeki Tesis Kur'dan kurulur.", "gw-info-text", "gw-muted", "gw-energy-note");
+            return UiBuilder.Text(value, "", "gw-cost-value", "gw-f-700");
         }
 
-        private static void AddSection(VisualElement parent, string title)
+        // Geliştirmede kullanılan her kaynağa bir kutu; her seviye aynı kaynakları ister.
+        private CostCell[] BuildCostCells(VisualElement parent)
         {
-            UiBuilder.Text(parent, title, "gw-resource-group", "gw-f-oswald-600");
-        }
-
-        private static Label AddRow(VisualElement parent, string caption)
-        {
-            VisualElement row = UiBuilder.Passive(parent, "gw-energy-row");
-            UiBuilder.Text(row, caption, "gw-energy-row-caption", "gw-muted");
-            return UiBuilder.Text(row, "", "gw-f-700");
-        }
-
-        // Geliştirmede kullanılan her kaynağa bir satır; yalnızca sıradaki seviyenin istedikleri görünür.
-        private CostRow[] BuildCostRows(VisualElement parent)
-        {
-            EconomyDefinition definition = _session.Definition;
-            var resources = new System.Collections.Generic.List<int>();
-            foreach (int resource in definition.GridMaterialResource)
+            var resources = new List<int>();
+            foreach (int resource in _session.Definition.GridMaterialResource)
             {
                 if (!resources.Contains(resource))
                 {
@@ -194,19 +179,14 @@ namespace GeoWar.Game
                 }
             }
 
-            var rows = new CostRow[resources.Count];
-            for (int i = 0; i < rows.Length; i++)
+            var cells = new CostCell[resources.Count];
+            for (int i = 0; i < cells.Length; i++)
             {
                 ResourceViewData view = _session.ResourceViews[resources[i]];
-                VisualElement root = UiBuilder.Passive(parent, "gw-energy-row");
-                VisualElement icon = _session.Icons.CreateResourceIcon(view, StrokeIcon);
-                icon.AddToClassList("gw-energy-cost-icon");
-                root.Add(icon);
-                UiBuilder.Text(root, view.Name, "gw-energy-row-caption", "gw-muted");
-                rows[i] = new CostRow { Resource = resources[i], Root = root, Value = UiBuilder.Text(root, "", "gw-f-700") };
+                cells[i] = new CostCell { Resource = resources[i], Value = AddCell(parent, view.Name, _session.Icons.CreateResourceIcon(view, StrokeCost)) };
             }
 
-            return rows;
+            return cells;
         }
 
         private PlantRow AddPlantRow(VisualElement parent, int building)
@@ -221,6 +201,7 @@ namespace GeoWar.Game
             UiBuilder.Text(text, view.Name, "gw-energy-plant-name", "gw-f-700");
             return new PlantRow
             {
+                Root = root,
                 State = UiBuilder.Text(text, "", "gw-energy-plant-state", "gw-muted"),
                 Output = UiBuilder.Text(root, "", "gw-energy-plant-output", "gw-f-700")
             };
@@ -229,19 +210,8 @@ namespace GeoWar.Game
         public void Open()
         {
             Show();
-            ShowTab(_tab);
             Refresh();
             Debug.Log("GeoWarUi energy open");
-        }
-
-        private void ShowTab(int tab)
-        {
-            _tab = tab;
-            for (int i = 0; i < _pages.Length; i++)
-            {
-                UiBuilder.StyleChoice(_tabButtons[i], _tabLabels[i], i == tab);
-                _pages[i].style.display = i == tab ? DisplayStyle.Flex : DisplayStyle.None;
-            }
         }
 
         protected override void OnClosing()
@@ -253,7 +223,6 @@ namespace GeoWar.Game
         protected override void RefreshContent()
         {
             RefreshStatus();
-            RefreshFlow();
             RefreshPriority();
             RefreshGrid();
             RefreshPlants();
@@ -264,40 +233,30 @@ namespace GeoWar.Game
             WorldState world = _session.World;
             int country = _session.Player;
             int ratio = Percent(world.EnergyRatioPermille[country]);
-            bool isFull = world.EnergyRatioPermille[country] >= FullPermille;
-
+            Color color = world.EnergyRatioPermille[country] >= FullPermille ? UiColors.Good : UiColors.Warn;
             _ratio.text = "%" + ratio;
-            _ratio.style.color = isFull ? UiColors.Good : UiColors.Warn;
+            _ratio.style.color = color;
             _fill.style.width = Length.Percent(Mathf.Min(ratio, HundredPercent));
-            _fill.style.backgroundColor = isFull ? UiColors.Good : UiColors.Warn;
-            SetDemand(_peopleDemand, world.EnergyPeopleDemandMilli[country], world.EnergyPeoplePermille[country]);
-            SetDemand(_factoryDemand, world.EnergyFactoryDemandMilli[country], world.EnergyFactoryPermille[country]);
-            _effect.text = isFull
-                ? "Enerji yetiyor: halk ve fabrikalar tam alıyor."
-                : "Enerji yetmiyor: fabrikalar %" + Percent(world.EnergyFactoryPermille[country])
-                    + " hızla çalışıyor, halkın talebinin %" + Percent(world.EnergyPeoplePermille[country]) + " kadarı karşılanıyor.";
+            _fill.style.backgroundColor = color;
 
-            SetSubtitle("Şebeke seviye " + world.GridLevel[country] + Separator + "Kayıp %" + Percent(world.GridLossPermille[country]));
-        }
-
-        private void RefreshFlow()
-        {
-            WorldState world = _session.World;
-            int country = _session.Player;
+            long produced = world.EnergyProducedMilli[country];
+            long people = world.EnergyPeopleDemandMilli[country];
+            long factories = world.EnergyFactoryDemandMilli[country];
+            long largest = Math.Max(produced, people + factories);
             long wasted = EnergyReport.WastedMilli(world, country);
-
-            _produced.text = NumberFormat.Amount(world.EnergyProducedMilli[country]);
-            _wastedRow.style.display = wasted > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _wasted.text = MinusSign + NumberFormat.Amount(wasted);
-            _wasted.style.color = UiColors.Warn;
-            _lostCaption.text = "Şebeke kaybı (%" + Percent(world.GridLossPermille[country]) + ")";
-            _lost.text = MinusSign + NumberFormat.Amount(EnergyReport.LostMilli(world, country));
-            _delivered.text = NumberFormat.Amount(world.EnergyDeliveredMilli[country]);
+            _produced.text = NumberFormat.Power(produced, largest);
+            _lost.text = MinusSign + NumberFormat.Power(EnergyReport.LostMilli(world, country), largest);
+            _delivered.text = NumberFormat.Power(world.EnergyDeliveredMilli[country], largest);
+            _demand.text = NumberFormat.Power(people + factories, largest);
+            _wasted.style.display = wasted > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _wasted.text = "Şebeke dolu: " + NumberFormat.Power(wasted, largest) + " boşa gidiyor.";
+            SetShare(_people, people, largest, world.EnergyPeoplePermille[country]);
+            SetShare(_factories, factories, largest, world.EnergyFactoryPermille[country]);
         }
 
-        private static void SetDemand(Label label, long demand, int served)
+        private static void SetShare(Label label, long demand, long largest, int served)
         {
-            label.text = NumberFormat.Amount(demand) + Separator + "%" + Percent(served);
+            label.text = NumberFormat.Power(demand, largest) + Separator + "%" + Percent(served);
             label.style.color = served >= FullPermille ? UiColors.Text : UiColors.Warn;
         }
 
@@ -308,8 +267,6 @@ namespace GeoWar.Game
             {
                 UiBuilder.StyleChoice(_priorityButtons[i], _priorityLabels[i], i == active);
             }
-
-            _priorityNote.text = PriorityNotes[active];
         }
 
         private void RefreshGrid()
@@ -317,48 +274,116 @@ namespace GeoWar.Game
             EconomyDefinition definition = _session.Definition;
             WorldState world = _session.World;
             int country = _session.Player;
-            int level = world.GridLevel[country];
+            int next = world.GridLevel[country];
             bool isMax = EnergyCommands.IsGridAtMax(definition, world, country);
-            int index = level - EnergyCommands.FirstGridLevel;
+            bool isRunning = GridUpgrades.IsRunning(world, country);
 
-            _gridLevel.text = level + " / " + definition.GridLevelCount;
-            _gridCapacity.text = NumberFormat.Amount(definition.GridCapacityMilli[index]);
-            _gridLoss.text = "%" + Percent(definition.GridLossPermille[index]);
+            _gridTitle.text = "ŞEBEKE" + Separator + "SEVİYE " + next + " / " + definition.GridLevelCount;
+            _gridCapacity.text = NumberFormat.Power(world.GridCapacityMilli[country]);
+            _gridLoss.text = "%" + Percent(world.GridLossPermille[country]);
             if (!isMax)
             {
-                _gridCapacity.text += ChangeArrow + NumberFormat.Amount(definition.GridCapacityMilli[index + 1]);
-                _gridLoss.text += ChangeArrow + "%" + Percent(definition.GridLossPermille[index + 1]);
+                _gridCapacity.text += ChangeArrow + NumberFormat.Power(definition.GridCapacityMilli[next]);
+                _gridLoss.text += ChangeArrow + "%" + Percent(definition.GridLossPermille[next]);
             }
 
-            int stockBase = country * world.ResourceCount;
-            foreach (CostRow row in _costRows)
+            Display(_gridDays.parent.parent, !isMax);
+            Display(_costs, !isMax && !isRunning);
+            Display(_upgradeButton, !isMax && !isRunning);
+            Display(_work, isRunning);
+            if (isMax)
             {
-                long need = EnergyCommands.UpgradeNeedMilli(definition, world, country, row.Resource);
-                long have = world.Stock[stockBase + row.Resource];
-                row.Root.style.display = need > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                row.Value.text = NumberFormat.Amount(need) + Separator + "stok " + NumberFormat.Amount(have);
-                row.Value.style.color = have >= need ? UiColors.Text : UiColors.Warn;
+                _gridNote.text = "Şebeke en üst seviyede.";
+                _gridNote.style.color = Muted;
+                return;
             }
 
-            bool canUpgrade = EnergyCommands.CanUpgradeGrid(definition, world, country);
-            _upgradeButton.style.display = isMax ? DisplayStyle.None : DisplayStyle.Flex;
-            _upgradeButton.SetAvailable(canUpgrade);
-            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + (level + EnergyCommands.FirstGridLevel);
+            _gridDays.text = GridUpgrades.TotalDays(definition, world, country) + " gün";
+            if (isRunning)
+            {
+                RefreshWork();
+            }
+            else
+            {
+                RefreshCosts();
+            }
+        }
 
-            _gridNote.style.display = isMax || !canUpgrade ? DisplayStyle.Flex : DisplayStyle.None;
-            _gridNote.text = isMax ? "Şebeke en üst seviyede." : "Eksik malzeme üretilebilir veya pazardan alınabilir.";
+        // Bedel bütün şehirler içindir; stoğu yetmeyen uyarı rengindedir ama iş ilk şehrin bedeliyle başlayabilir.
+        private void RefreshCosts()
+        {
+            EconomyDefinition definition = _session.Definition;
+            WorldState world = _session.World;
+            int country = _session.Player;
+            int cities = GridUpgrades.CityCount(world, country);
+            int stockBase = country * world.ResourceCount;
+            SetCost(_money, GridUpgrades.CityMoneyMilli(definition, world, country) * cities, world.Money[country]);
+            foreach (CostCell cell in _costCells)
+            {
+                SetCost(cell.Value, GridUpgrades.CityNeedMilli(definition, world, country, cell.Resource) * cities, world.Stock[stockBase + cell.Resource]);
+            }
+
+            int missing = GridUpgrades.MissingForCity(definition, world, country);
+            bool canStart = GridUpgrades.CanStart(definition, world, country);
+            _upgradeButton.SetAvailable(canStart);
+            _upgradeLabel.text = "GELİŞTİR" + Separator + "SEVİYE " + (world.GridLevel[country] + 1);
+            _gridNote.text = missing == GridUpgrades.NothingMissing
+                ? "Bedel " + cities + " şehre bölünür, sırası gelen şehirde ödenir."
+                : "İlk şehre yetmiyor: " + MissingText(missing) + ".";
+            _gridNote.style.color = missing == GridUpgrades.NothingMissing ? Muted : UiColors.Warn;
+        }
+
+        private void RefreshWork()
+        {
+            WorldState world = _session.World;
+            int country = _session.Player;
+            int total = world.GridWorkTotalDays[country];
+            _workCities.text = GridUpgrades.FinishedCities(world, country) + " / " + world.GridWorkCities[country] + " şehir";
+            _workDays.text = GridUpgrades.DaysLeft(world, country) + " gün kaldı";
+            _workFill.style.width = Length.Percent((float)world.GridWorkDays[country] * HundredPercent / total);
+
+            int missing = GridUpgrades.WaitingFor(_session.Definition, world, country);
+            _gridNote.text = missing == GridUpgrades.NothingMissing
+                ? "Kapasite ve kayıp, biten her şehirle iyileşir."
+                : "İş bekliyor: " + MissingText(missing) + ".";
+            _gridNote.style.color = missing == GridUpgrades.NothingMissing ? Muted : UiColors.Warn;
+        }
+
+        // Sıradaki şehrin eksiği, ör. "800 çimento gerekli".
+        private string MissingText(int missing)
+        {
+            EconomyDefinition definition = _session.Definition;
+            WorldState world = _session.World;
+            int country = _session.Player;
+            return missing == GridUpgrades.MoneyMissing
+                ? NumberFormat.Amount(GridUpgrades.CityMoneyMilli(definition, world, country)) + " nakit gerekli"
+                : NumberFormat.Amount(GridUpgrades.CityNeedMilli(definition, world, country, missing)) + " " + NumberFormat.Lower(_session.ResourceViews[missing].Name) + " gerekli";
+        }
+
+        private static void SetCost(Label label, long need, long have)
+        {
+            label.text = NumberFormat.Amount(need);
+            label.style.color = have >= need ? UiColors.Text : UiColors.Warn;
+        }
+
+        private static void Display(VisualElement element, bool visible)
+        {
+            element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void RefreshPlants()
         {
             EnergyReport.CollectPlants(_session.Definition, _session.World, _session.Player, _plantBuildings, _plantData);
-            for (int i = 0; i < _plantRows.Length; i++)
+            EnergyReport.SortByOutput(_plantData);
+
+            // Birimi en çok üreten belirler: sıralı sayılar yan yana karşılaştırılır.
+            foreach (EnergyPlantRow data in _plantData)
             {
-                EnergyPlantRow data = _plantData[i];
-                PlantRow row = _plantRows[i];
+                PlantRow row = _plantRows[Array.IndexOf(_plantBuildings, data.Building)];
+                row.Root.BringToFront();
                 row.State.text = PlantState(data);
                 row.State.style.color = data.Stopped > 0 ? UiColors.Warn : Muted;
-                row.Output.text = data.ProducedMilli > 0 ? PlusSign + NumberFormat.Amount(data.ProducedMilli) : NoOutput;
+                row.Output.text = data.ProducedMilli > 0 ? NumberFormat.Power(data.ProducedMilli, _plantData[0].ProducedMilli) : NoOutput;
                 row.Output.style.color = data.ProducedMilli > 0 ? UiColors.Good : Muted;
             }
         }
@@ -400,7 +425,7 @@ namespace GeoWar.Game
         {
             if (_session.UpgradeGrid())
             {
-                Debug.Log("GeoWarUi energy grid level=" + _session.World.GridLevel[_session.Player]);
+                Debug.Log("GeoWarUi energy grid work cities=" + _session.World.GridWorkCities[_session.Player]);
                 Refresh();
                 _changed();
             }

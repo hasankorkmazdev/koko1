@@ -24,7 +24,7 @@ namespace GeoWar.Simulation
             // Eksik yok; sıradakine geçilir.
             NotNeeded,
 
-            // Tesis kuruldu veya şebeke gelişti.
+            // Tesis kuruldu.
             Built,
 
             // Malzeme yolda; tesis sonraki kararda kurulur, bu karar biter.
@@ -75,6 +75,7 @@ namespace GeoWar.Simulation
             ScanFacilities(definition, world, country);
             CollectNeeds(definition, military, world, country, atWar);
             ManageFacilities(definition, world, country);
+            AiGrid.Plan(definition, world, country);
             Build(definition, world, country);
         }
 
@@ -425,7 +426,7 @@ namespace GeoWar.Simulation
             return planned;
         }
 
-        // Enerji, eklenecek talebe de yetmiyorsa önce şebekeye, sonra santrale bakılır: docs/AI.md 2.2.3 ve 2.4.3.
+        // Enerji, eklenecek talebe de yetmiyorsa santral kurulur; şebeke doluysa santral işe yaramaz, geliştirmesi beklenir: docs/AI.md 2.2.3 ve 2.4.3.
         private static Outcome SupplyEnergy(EconomyDefinition definition, WorldState world, int country, long extraDemandMilli)
         {
             long demand = world.EnergyPeopleDemandMilli[country] + world.EnergyFactoryDemandMilli[country] + extraDemandMilli;
@@ -440,7 +441,7 @@ namespace GeoWar.Simulation
 
             if (produced >= capacity)
             {
-                return UpgradeGrid(definition, world, country);
+                return Outcome.Blocked;
             }
 
             int bestRecipe = WorldState.NoRecipe;
@@ -457,34 +458,6 @@ namespace GeoWar.Simulation
             }
 
             return Place(definition, world, country, bestRecipe, bestCity);
-        }
-
-        private static Outcome UpgradeGrid(EconomyDefinition definition, WorldState world, int country)
-        {
-            if (EnergyCommands.IsGridAtMax(definition, world, country))
-            {
-                return Outcome.Blocked;
-            }
-
-            if (EnergyCommands.TryUpgradeGrid(definition, world, country))
-            {
-                return Outcome.Built;
-            }
-
-            long budget = world.Money[country] - ReserveMilli(definition, world, country);
-            if (budget <= 0)
-            {
-                return Outcome.NoMoney;
-            }
-
-            bool waiting = false;
-            int next = world.GridLevel[country];
-            for (int i = definition.GridMaterialStart[next]; i < definition.GridMaterialStart[next + 1]; i++)
-            {
-                waiting |= BuyMaterial(definition, world, country, definition.GridMaterialResource[i], OrderCosts.GridMaterialMilli(definition, world, country, i), ref budget);
-            }
-
-            return waiting ? Outcome.Waiting : Outcome.Blocked;
         }
 
         // Tesis en çok üreteceği şehre kurulur; eşitlikte listede önce gelen kalır.
@@ -575,7 +548,7 @@ namespace GeoWar.Simulation
         }
 
         // Stokta ve yolda olandan fazlası alınır. Malzeme hâlâ eksik ama yoldaysa true döner.
-        private static bool BuyMaterial(EconomyDefinition definition, WorldState world, int country, int resource, long needMilli, ref long budget)
+        internal static bool BuyMaterial(EconomyDefinition definition, WorldState world, int country, int resource, long needMilli, ref long budget)
         {
             int index = country * world.ResourceCount + resource;
             long missing = needMilli - world.Stock[index] - world.InTransitMilli[index];
@@ -589,7 +562,7 @@ namespace GeoWar.Simulation
             return world.Stock[index] < needMilli && world.InTransitMilli[index] > 0;
         }
 
-        private static long ReserveMilli(EconomyDefinition definition, WorldState world, int country)
+        internal static long ReserveMilli(EconomyDefinition definition, WorldState world, int country)
         {
             return definition.Balance.AiReserveIncomeDays * world.CountryTaxIncomeMilli[country];
         }

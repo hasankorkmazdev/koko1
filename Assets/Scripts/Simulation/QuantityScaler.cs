@@ -68,6 +68,8 @@ namespace GeoWar.Simulation
                 {
                     CapacityUnits = level.CapacityUnits * factor,
                     LossPermille = level.LossPermille,
+                    DaysPermille = level.DaysPermille,
+                    Money = level.Money * factor,
                     Materials = Scaled(level.Materials, scales)
                 }),
                 Balance = Scaled(data.Balance, factor)

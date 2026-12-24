@@ -23,7 +23,7 @@
    4. Kurmadan önce bakılanlar:
       1. Tesis kâr etmeli: ürünün pazar değeri, girdisinin, yedek parçasının ve makinesinin günlük payından yüksek olmalı. Santralde aranmaz, enerji satılmaz.
       2. Girdisi ülkenin stoğunda, kendi üretiminde veya pazarda olmalı. Hiçbir yerde yoksa önce girdiyi üreten tesis kurulur.
-      3. Fabrika kurulmadan önce enerji yeni fabrikaya da yetmeli; yetmiyorsa önce santral kurulur. Santral şebekenin taşıyabileceğinden fazla üretiyorsa santral yerine şebeke geliştirilir.
+      3. Fabrika kurulmadan önce enerji yeni fabrikaya da yetmeli; yetmiyorsa önce santral kurulur. Üretim şebekenin kapasitesini doldurmuşsa santral kurulmaz, şebekenin gelişmesi beklenir (2.8).
       4. Kurulumdan ve malzeme alımından sonra hazinede en az 90 günlük vergi geliri kalmalı.
       5. Malzemesi eksikse pazardan alınır; tesis malzeme geldikten sonraki kararda kurulur.
       6. Tesis en çok üreteceği şehre kurulur: yatağın yoğunluğu, entegre bağlantısı ve memnuniyet belirler.
@@ -39,6 +39,11 @@
       4. Santrallerin enerjisi stoğa girmediği için santraller durdurulmaz.
       5. Durdurma ve başlatma oyuncununkiyle aynı kuraldır (`MECHANICS.md` 13.7).
    7. Sayılar economy.json dosyasının `Balance` bölümündedir.
+   8. Şebeke:
+      1. Santrallerin üretimi, inşaattakilerle birlikte kapasitenin %80'ine gelince şebeke geliştirmesi başlatılır; iş uzun sürdüğü için kapasitenin dolması beklenmez.
+      2. Bedel ve süre oyuncununkiyle aynıdır (`ENERGY.md` 6.3).
+      3. Sırası yaklaşan şehirlerin (iki karar aralığı) malzemesi önden alınır ve pazarda satılmaz.
+      4. İşi başlatırken ve malzeme alırken hazinede en az 90 günlük vergi geliri kalır. Başlayan işte sırası gelen şehir, elde para ve malzeme oldukça ödenir.
 3. AI ülkesi ekonomik olaylarda cevabını otomatik seçer (`ECONOMY.md` 4).
 4. İsyan (`MECHANICS.md` 11):
    1. AI ülkesi isyana hemen cevap verir: parası yetiyorsa yardım paketi, yetmiyorsa taviz.

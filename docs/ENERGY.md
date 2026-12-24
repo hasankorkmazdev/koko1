@@ -15,13 +15,19 @@
 6. Elektrik şebekesi:
    1. Şebeke hatları oyun başında hazırdır.
    2. Şebekenin ülke genelinde tek bir seviyesi vardır; seviye yükselince tüm hatlar birlikte gelişir.
-   3. Geliştirme için çelik kullanılır; malzeme genel stoktan düşer ve şebeke hemen gelişir. Miktarlar veri dosyasındadır.
+   3. Geliştirme şehir şehir ilerler; oyuncu tek kararla bütün ülke için başlatır:
+      1. Süre: (180 gün + şehir başına 3 gün) × seviyenin süre çarpanı. Şehirler bu süreye eşit dağılır.
+      2. Bedel şehir başınadır: nakit, çelik, çimento, demir, kimyasal ve krom. Her şehrin bedeli sırası gelince hazineden ve genel stoktan düşer.
+      3. Sıradaki şehrin bedeli yetmiyorsa iş bekler, yetince kaldığı yerden sürer.
+      4. Kapasite ve kayıp, biten şehirlerin oranında yeni seviyeye yaklaşır; son şehir bitince seviye çıkar.
+      5. Aynı anda tek geliştirme yapılır. Şehir sayısı işin başındaki sayıdır, sonradan değişmez.
+      6. İsyancı devlet ana ülkenin bitmiş seviyesiyle başlar, süren geliştirme ona geçmez.
    4. Şebeke seviyeleri (sayılar denge aşamasında ayarlanır):
-      1. Seviye 1: kapasite 1.000, kayıp %20
-      2. Seviye 2: kapasite 2.000, kayıp %15
-      3. Seviye 3: kapasite 4.000, kayıp %10
-      4. Seviye 4: kapasite 8.000, kayıp %7
-      5. Seviye 5: kapasite 16.000, kayıp %5
+      1. Seviye 1: kapasite 1.000, kayıp %20. Her ülke buradan başlar.
+      2. Seviye 2: kapasite 2.000, kayıp %15; süre ×1; şehir başına 500 nakit, 20 çelik, 20 çimento, 10 demir, 6 kimyasal, 3 krom
+      3. Seviye 3: kapasite 4.000, kayıp %10; süre ×1,5; bedel 2. seviyenin 2 katı
+      4. Seviye 4: kapasite 8.000, kayıp %7; süre ×2; bedel 4 katı
+      5. Seviye 5: kapasite 16.000, kayıp %5; süre ×3; bedel 8 katı
    5. Önce kapasitenin üstündeki enerji boşa gider, sonra kalanından kayıp düşülür.
    6. 5. kuraldaki enerji yeterliliği, halka ve fabrikalara ulaşan enerjiye göre hesaplanır.
 7. Enerji dağıtımı:
@@ -32,3 +38,4 @@
       2. Önce fabrika: Fabrikalar tam alır, kalanı halka gider.
       3. Önce halk: Halk tam alır, kalanı fabrikalara gider.
    4. Oyun eşit ayarla başlar.
+8. Birim: oyunda görünen 1 enerji 1 MW'tır, 1.000 MW'tan sonrası GW yazılır. Bu dosyadaki sayılar 1'liktir, oyun 20 ile çarpar ([RESOURCES.md](RESOURCES.md) 11): kömür santrali 80 MW, fabrika 34 MW.
