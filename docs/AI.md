@@ -26,7 +26,7 @@
       3. Fabrika kurulmadan önce enerji yeni fabrikaya da yetmeli; yetmiyorsa önce santral kurulur. Santral şebekenin taşıyabileceğinden fazla üretiyorsa santral yerine şebeke geliştirilir.
       4. Kurulumdan ve malzeme alımından sonra hazinede en az 90 günlük vergi geliri kalmalı.
       5. Malzemesi eksikse pazardan alınır; tesis malzeme geldikten sonraki kararda kurulur.
-      6. Tesis en çok üreteceği şehre kurulur: yatağın yoğunluğu, kombina bağlantısı ve memnuniyet belirler.
+      6. Tesis en çok üreteceği şehre kurulur: yatağın yoğunluğu, entegre bağlantısı ve memnuniyet belirler.
       7. Bir kararda en çok 1 tesis kurulur.
    5. Pazar için üretim:
       1. Yalnızca pazarda karşılanmayan talep varsa kurulur: son gün AI ülkelerinin isteyip alamadığı miktar. Fiyatın yüksek olması yetmez.

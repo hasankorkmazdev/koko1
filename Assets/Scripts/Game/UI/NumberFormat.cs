@@ -85,6 +85,22 @@ namespace GeoWar.Game
             return whole >= groupedFrom ? Grouped(whole) : Amount(milli);
         }
 
+        // Enerji: oyundaki 1 enerji 1 MW'tır, 1.000 MW'tan sonrası GW yazılır.
+        public static string Power(long milli)
+        {
+            return Power(milli, milli);
+        }
+
+        // Yan yana duran sayılar karşılaştırılabilsin diye birimi, içlerinden en büyüğü (referenceMilli) belirler.
+        public static string Power(long milli, long referenceMilli)
+        {
+            const long gigawattMilli = 1000000;
+            const long megawattPerGigawatt = 1000;
+            return System.Math.Abs(referenceMilli) >= gigawattMilli
+                ? Amount(milli / megawattPerGigawatt) + " GW"
+                : Amount(milli) + " MW";
+        }
+
         // Günlük değişim: işaretiyle yazılır, artı da görünür.
         public static string SignedAmount(long milli)
         {

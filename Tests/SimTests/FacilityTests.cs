@@ -25,6 +25,7 @@ namespace GeoWar.Tests
             PortNeedsCoast();
             KombinaFollowsFinishedFactories();
             KombinaFollowsTheChosenProduct();
+            KombinaCountsEveryFeedingFacility();
             MinesBoostFactoriesInTheSameCity();
             ExperienceFollowsWorkAndWaitsWhenFull();
             UpgradeCostsTakesTimeAndStopsProduction();
@@ -181,8 +182,8 @@ namespace GeoWar.Tests
             int machineFactory = _definition.BuildingIndex("machine_factory");
             int linkPermille = _definition.Balance.KombinaPermillePerLink;
 
-            _check("kombina: tablo reçetelerden çıkar", Linked("steel", "machine"));
-            _check("kombina: tablo iki yönlüdür", Linked("machine", "steel"));
+            _check("kombina: tablo reçetelerden çıkar", Linked("machine", "steel"));
+            _check("kombina: girdiyi veren bonus almaz", !Linked("steel", "machine"));
             _check("kombina: ilgisiz fabrika bağlanmaz", !Linked("cement", "machine"));
 
             int a = FacilityCommands.TryBuild(_definition, world, 0, 0, steelFactory);
@@ -194,11 +195,11 @@ namespace GeoWar.Tests
                 EconomySimulator.AdvanceCountry(_definition, world, 0);
             }
 
-            _check("kombina: inşaat bitince bağlanır", world.FacilityKombinaPermille[a] == linkPermille && world.FacilityKombinaPermille[b] == linkPermille);
-            _check("kombina: önizleme sayar", FacilityCommands.LinkCount(_definition, world, 0, _definition.RecipeIndex("steel")) == 1);
+            _check("kombina: inşaat bitince bağlanır", world.FacilityKombinaPermille[a] == 0 && world.FacilityKombinaPermille[b] == linkPermille);
+            _check("kombina: önizleme sayar", FacilityCommands.LinkCount(_definition, world, 0, _definition.RecipeIndex("spare")) == 1);
 
-            FacilityCommands.TryClose(_definition, world, b);
-            _check("kombina: yıkım başlayınca bağlantı gider", world.FacilityKombinaPermille[a] == 0);
+            FacilityCommands.TryClose(_definition, world, a);
+            _check("kombina: yıkım başlayınca bağlantı gider", world.FacilityKombinaPermille[b] == 0);
         }
 
         private static bool Linked(string recipe, string other)
@@ -220,10 +221,42 @@ namespace GeoWar.Tests
             _check("kombina: mühimmat makine fabrikasından bonus almaz", world.FacilityKombinaPermille[0] == 0 && world.FacilityKombinaPermille[1] == 0);
 
             FacilityCommands.TrySetRecipe(_definition, world, 0, _definition.RecipeIndex("rifle"));
-            _check("kombina: tüfeğe geçince iki fabrika da bonus alır", world.FacilityKombinaPermille[0] == link && world.FacilityKombinaPermille[1] == link);
+            _check("kombina: tüfeğe geçince yalnızca silah fabrikası bonus alır", world.FacilityKombinaPermille[0] == link && world.FacilityKombinaPermille[1] == 0);
 
             FacilityCommands.TrySetRecipe(_definition, world, 1, _definition.RecipeIndex("machine"));
             _check("kombina: diğer fabrikanın ürünü değişince de gider", world.FacilityKombinaPermille[0] == 0 && world.FacilityKombinaPermille[1] == 0);
+        }
+
+        // docs/MECHANICS.md, kombina bonusu
+        private static void KombinaCountsEveryFeedingFacility()
+        {
+            int link = _definition.Balance.KombinaPermillePerLink;
+            _check("kombina: 1 kimya", Bonus("rifle", "chemical") == 0 && Bonus("ammunition", "chemical") == link && Bonus("infantryKit", "chemical") == link);
+            _check("kombina: 1 kimya ve 1 çelik", Bonus("rifle", "chemical", "steel") == link && Bonus("ammunition", "chemical", "steel") == 2 * link);
+            _check("kombina: aynı girdinin ikinci tesisi de sayılır", Bonus("rifle", "chemical", "steel", "steel") == 2 * link && Bonus("ammunition", "chemical", "steel", "steel") == 3 * link);
+            _check("kombina: yedek parça yapan makine fabrikası makine yapana bonus verir", Bonus("machine", "spare") == link && Bonus("spare", "machine") == 0);
+
+            string[] many = new string[10];
+            Array.Fill(many, "steel");
+            _check("kombina: bonus üst sınırı aşmaz", _definition.Balance.KombinaMaxPermille == 150 && Bonus("rifle", many) == 150);
+        }
+
+        // Aynı şehirde diğer ürünleri yapan tesisler varken ilk ürünün fabrikasının bonusu.
+        private static int Bonus(string recipe, params string[] others)
+        {
+            int count = others.Length + 1;
+            var world = new WorldState(1, 1, count, _definition.ResourceCount);
+            world.CitySlotStart[1] = count;
+            for (int slot = 0; slot < count; slot++)
+            {
+                int made = _definition.RecipeIndex(slot == 0 ? recipe : others[slot - 1]);
+                world.FacilityBuilding[slot] = _definition.RecipeBuilding[made];
+                world.FacilityRecipe[slot] = made;
+                world.FacilityLevel[slot] = 1;
+            }
+
+            FacilityCommands.RecomputeKombina(_definition, world, 0);
+            return world.FacilityKombinaPermille[0];
         }
 
         private static void MinesBoostFactoriesInTheSameCity()

@@ -85,13 +85,16 @@
     4. Fabrikalar makine dışında yan malzemelere de ihtiyaç duyar.
        1. Her fabrika, ne üretirse üretsin, çalıştığı her gün yedek parça harcar.
     5. Birden fazla ürün üretebilen binada oyuncu ne üretileceğini seçer; ürün sonradan bedelsiz değiştirilir, seviye ve deneyim kalır.
-    6. Kombina bonusu:
-       1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır. Fabrikaların o an ürettiği ürüne bakılır: tüfek yapan silah fabrikası yedek parça yapan makine fabrikasıyla bağlanır, mühimmat yapan bağlanmaz.
-       2. Fabrika, girdisini çıkaran maden veya kuyu aynı şehirde kuruluysa da +%2,5 verim kazanır (ör. petrol kuyusu olan şehirde rafineri). Yatağın bulunması yetmez; maden ve santral bu bonusu almaz.
-       3. Bağlantılar reçetelerden otomatik çıkar; ürün değişince yeniden hesaplanır.
+    6. Entegre bonusu:
+       1. Fabrika, o an yaptığı ürünün girdisini üreten aynı şehirdeki her tesis için +%2,5 verim kazanır. Toplam bonus en çok %15'tir (`economy.json`, `KombinaMaxPermille`).
+       2. Bonus tek yönlüdür: girdiyi kullanan fabrika alır, girdiyi veren almaz.
+       3. Ürüne göredir. Örnek: şehirde 1 kimya tesisi ve 2 çelik fabrikası varsa silah fabrikası mühimmat ve piyade teçhizatında %7,5, tüfekte %5 kazanır; tüfek kimyasal kullanmaz.
+       4. Girdiyi veren fabrika, maden veya kuyu olabilir; inşaatı bitmiş olmalıdır. Yatağın bulunması yetmez; maden ve santral bu bonusu almaz.
+       5. Girdiyi veren fabrika aynı türden de olabilir: yedek parça yapan makine fabrikası, aynı şehirde makine yapan makine fabrikasına bonus verir; kendisi bonus almaz.
+       6. Hangi tesisin hangisine bonus vereceğini reçeteler belirler: bir tesisin ürettiği, diğerinin reçetesinde girdi olarak geçiyorsa bonus verir (ör. çelik fabrikası tüfek yapan fabrikaya verir). Oyuncu bir tesisin ürününü değiştirince şehirdeki bonuslar hemen yeni ürüne göre değişir.
     7. Oyuncu tesisinin üretimini durdurup yeniden başlatabilir; bedelsizdir.
        1. Durdurulan tesis üretmez; girdi, enerji ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez.
-       2. Süren yükseltme ve kombina bağlantısı devam eder.
+       2. Süren yükseltme ve entegre bağlantısı devam eder.
        3. Şehir el değiştirince durdurulan tesisler yeniden çalışır.
     8. Oyuncu tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
        1. Yıkım her tesiste 30 gün sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.

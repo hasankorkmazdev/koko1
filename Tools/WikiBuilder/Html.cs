@@ -21,6 +21,13 @@ namespace GeoWar.Tools.Wiki
             return value.ToString("#,0.##", Turkish);
         }
 
+        // Oyundaki 1 enerji 1 MW'tır; 1.000 MW'tan sonrası GW yazılır.
+        public static string Power(double megawatts)
+        {
+            const double megawattPerGigawatt = 1000;
+            return megawatts >= megawattPerGigawatt ? Number(megawatts / megawattPerGigawatt) + " GW" : Number(megawatts) + " MW";
+        }
+
         public static string Percent(double permille)
         {
             return "%" + Number(permille / 10);

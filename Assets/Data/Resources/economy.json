@@ -108,6 +108,7 @@
     "BuildDays": 120,
     "DemolishDays": 30,
     "KombinaPermillePerLink": 25,
+    "KombinaMaxPermille": 150,
     "MaxFacilityLevel": 5,
     "ExperienceBaseDays": 120,
     "ExperienceGrowthPermille": 1500,

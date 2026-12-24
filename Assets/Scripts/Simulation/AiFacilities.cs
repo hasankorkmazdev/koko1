@@ -524,7 +524,7 @@ namespace GeoWar.Simulation
             BalanceData balance = definition.Balance;
             int work = EconomySimulator.WorkPermille(balance, world, city, kind, Permille);
             int speed = EconomySimulator.InputSpeedPermille(definition, world, city, building, FirstLevel, work);
-            int kombina = kind == RecipeKind.Factory ? FacilityCommands.LinkCount(definition, world, city, recipe) * balance.KombinaPermillePerLink : 0;
+            int kombina = FacilityCommands.KombinaPermille(definition, FacilityCommands.LinkCount(definition, world, city, recipe));
             int output = ProductionReport.FindOutput(definition, recipe, resource);
             return definition.OutputMilliPerDay[output] * EconomySimulator.OutputSpeedPermille(kind, speed, kombina) / Permille;
         }

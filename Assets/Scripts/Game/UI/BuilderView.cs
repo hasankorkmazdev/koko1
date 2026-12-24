@@ -63,6 +63,7 @@ namespace GeoWar.Game
         // Çok ürünlü tesiste kurulunca üretilecek ürün; diğerlerinde tesisin tek reçetesi.
         private int _recipe = WorldState.NoRecipe;
         private readonly List<MetalPanel> _productViews = new List<MetalPanel>();
+        private readonly List<VisualElement> _productInnerFrames = new List<VisualElement>();
 
         // Üretim satırının gösterdiği tesis: reçete değişmez, satır yalnızca seçim veya şehir değişince kurulur.
         private int _recipeBuilding = WorldState.NoBuilding;
@@ -286,12 +287,16 @@ namespace GeoWar.Game
                 UiBuilder.Text(item, lockText, "gw-builder-item-lock");
             }
 
-            VisualElement innerFrame = UiBuilder.Passive(item, "gw-builder-item-frame");
-            UiBuilder.SetBorder(innerFrame, UiColors.FrameBlue);
-
             _itemViews.Add(item);
             _itemBuildings.Add(building);
-            _itemInnerFrames.Add(innerFrame);
+            _itemInnerFrames.Add(AddInnerFrame(item));
+        }
+
+        private static VisualElement AddInnerFrame(VisualElement parent)
+        {
+            VisualElement frame = UiBuilder.Passive(parent, "gw-builder-item-frame");
+            UiBuilder.SetBorder(frame, UiColors.FrameBlue);
+            return frame;
         }
 
         private static void FillLastRow(VisualElement row, int count)
@@ -356,14 +361,13 @@ namespace GeoWar.Game
             }
         }
 
-        // Kart tesisin bütün ürünlerini temsil eder: birinin bağlantısı olması yeter. Alttaki satır yalnızca seçili ürününkini yazar.
+        // Mavi çerçeve: tesisin ürünlerinden en az birinin girdisi bu şehirde üretiliyor. Hangisi olduğunu ürün düğmesinin çerçevesi gösterir.
         private bool HasKombina(int building)
         {
             EconomyDefinition definition = _session.Definition;
             for (int i = definition.BuildingRecipeStart[building]; i < definition.BuildingRecipeStart[building + 1]; i++)
             {
-                int recipe = definition.BuildingRecipes[i];
-                if (KombinaLinks(recipe) > 0 || BoostedNames(recipe).Count > 0)
+                if (KombinaLinks(definition.BuildingRecipes[i]) > 0)
                 {
                     return true;
                 }
@@ -450,6 +454,7 @@ namespace GeoWar.Game
         {
             _products.Clear();
             _productViews.Clear();
+            _productInnerFrames.Clear();
             EconomyDefinition definition = _session.Definition;
             bool hasChoice = definition.HasProductChoice(_picked);
             _products.style.display = hasChoice ? DisplayStyle.Flex : DisplayStyle.None;
@@ -478,6 +483,7 @@ namespace GeoWar.Game
             product.Add(icon);
             UiBuilder.Text(product, view.Name, "gw-builder-product-name", "gw-f-600");
             UiBuilder.Text(product, _text.RateAmount(_picked, recipe, FirstLevel), "gw-stat-caption");
+            _productInnerFrames.Add(AddInnerFrame(product));
         }
 
         // Üretim ve kombina satırları seçili ürününkidir.
@@ -489,9 +495,11 @@ namespace GeoWar.Game
             for (int i = 0; i < _productViews.Count; i++)
             {
                 bool selected = definition.BuildingRecipes[first + i] == recipe;
+                bool hasKombina = KombinaLinks(definition.BuildingRecipes[first + i]) > 0;
                 Color fill = selected ? SelectedFill : UiColors.Well;
                 _productViews[i].WithGradient(fill, fill);
-                UiBuilder.SetBorder(_productViews[i], selected ? SelectedBorder : ItemBorder);
+                UiBuilder.SetBorder(_productViews[i], selected ? SelectedBorder : hasKombina ? UiColors.FrameBlue : ItemBorder);
+                _productInnerFrames[i].style.display = selected && hasKombina ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             ShowFlow();
@@ -520,7 +528,7 @@ namespace GeoWar.Game
             int links = KombinaLinks(_recipe);
             if (links > 0)
             {
-                _detailKombina.text = LinkedNames() + " " + KombinaPercent(links) + " verim " + _text.ProductName(_recipe) + " için";
+                _detailKombina.text = "Entegre: " + LinkedNames() + " sayesinde " + ProductGain(links);
                 _detailKombina.style.color = UiColors.Good;
                 return;
             }
@@ -528,7 +536,7 @@ namespace GeoWar.Game
             List<string> boosted = BoostedNames(_recipe);
             if (boosted.Count > 0)
             {
-                _detailKombina.text = "Kombina: " + string.Join(", ", boosted) + " " + KombinaPercent(1) + " verim kazanır";
+                _detailKombina.text = "Entegre: " + string.Join(", ", boosted) + " +" + KombinaPercent(1) + " verim kazanır";
                 _detailKombina.style.color = UiColors.Good;
                 return;
             }
@@ -536,34 +544,57 @@ namespace GeoWar.Game
             // Hammaddenin yatağı var ama madeni bitmemiş: bonusun nasıl alınacağı yazar.
             List<string> mines = LocalMineNames();
             _detailKombina.text = mines.Count > 0
-                ? string.Join(", ", mines) + " kurulunca " + KombinaPercent(mines.Count) + " verim"
-                : "Bu şehirde kombina bağlantısı yok";
+                ? "Bu şehirde " + string.Join(", ", mines) + " çalışırsa " + ProductGain(mines.Count)
+                : "Bu şehirde entegre tesis yok";
             _detailKombina.style.color = Muted;
+        }
+
+        // Bonusu kurulacak tesisin ürünü alır; madenin kendisi değil. Ürünün adı bu yüzden yazılır.
+        private string ProductGain(int links)
+        {
+            return _text.ProductName(_recipe) + " üretimi " + KombinaPercent(links) + " artar";
         }
 
         private string KombinaPercent(int links)
         {
-            float percent = links * _session.Definition.Balance.KombinaPermillePerLink / KombinaPercentDivisor;
-            return "+%" + percent.ToString("0.#").Replace('.', ',');
+            float percent = FacilityCommands.KombinaPermille(_session.Definition, links) / KombinaPercentDivisor;
+            return "%" + percent.ToString("0.#").Replace('.', ',');
         }
 
+        // Aynı türden birden çok tesis tek yazılır, başında sayısı durur: "2 Çelik fabrikası".
         private string LinkedNames()
         {
             EconomyDefinition definition = _session.Definition;
             WorldState world = _session.World;
             var names = new List<string>();
+            var counts = new List<int>();
             for (int slot = world.CitySlotStart[_city]; slot < world.CitySlotStart[_city + 1]; slot++)
             {
                 if (FacilityCommands.IsInService(world, slot) && definition.IsLinked(_recipe, world.FacilityRecipe[slot]))
                 {
-                    names.Add(_session.BuildingViews[world.FacilityBuilding[slot]].Name);
+                    string name = _session.BuildingViews[world.FacilityBuilding[slot]].Name;
+                    int index = names.IndexOf(name);
+                    if (index < 0)
+                    {
+                        names.Add(name);
+                        counts.Add(1);
+                    }
+                    else
+                    {
+                        counts[index]++;
+                    }
                 }
+            }
+
+            for (int i = 0; i < names.Count; i++)
+            {
+                names[i] = counts[i] > 1 ? counts[i] + " " + names[i] : names[i];
             }
 
             return string.Join(", ", names);
         }
 
-        // Bu ürünü yapan tesis kurulunca şehirde bonus kazanacak fabrikalar; maden bonusu kendisi almaz, yalnızca verir.
+        // Bu ürünü yapan tesis kurulunca şehirde bonusu artacak fabrikalar; üst sınıra varan sayılmaz.
         private List<string> BoostedNames(int recipe)
         {
             EconomyDefinition definition = _session.Definition;
@@ -571,7 +602,7 @@ namespace GeoWar.Game
             var names = new List<string>();
             for (int slot = world.CitySlotStart[_city]; slot < world.CitySlotStart[_city + 1]; slot++)
             {
-                if (definition.IsLinked(world.FacilityRecipe[slot], recipe))
+                if (definition.IsLinked(world.FacilityRecipe[slot], recipe) && world.FacilityKombinaPermille[slot] < definition.Balance.KombinaMaxPermille)
                 {
                     string name = _session.BuildingViews[world.FacilityBuilding[slot]].Name;
                     if (!names.Contains(name))

@@ -214,7 +214,8 @@ namespace GeoWar.Game
             int level = world.FacilityLevel[slot];
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[slot], _building);
             _rateCaption.text = _text.RateCaption(recipe);
-            _rate.text = _text.DailyAmount(recipe, level, deposit) + ChangeArrow + _text.DailyAmount(recipe, level + 1, deposit);
+            int kombina = world.FacilityKombinaPermille[slot];
+            _rate.text = _text.DailyAmount(recipe, level, deposit, kombina) + ChangeArrow + _text.DailyAmount(recipe, level + 1, deposit, kombina);
         }
 
         private void BuildRateIcon(int slot)

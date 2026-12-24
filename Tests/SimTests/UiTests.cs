@@ -59,6 +59,9 @@ namespace GeoWar.Tests
         {
             check("sayı: 999 kısalmaz", NumberFormat.Compact(999) == "999");
             check("sayı: 1000", NumberFormat.Compact(1000) == "1 B");
+            check("enerji: bin altı MW", NumberFormat.Power(816000) == "816 MW");
+            check("enerji: binden sonrası GW", NumberFormat.Power(1000000) == "1 GW" && NumberFormat.Power(2446000) == "2,44 GW");
+            check("enerji: yan yana sayılar aynı birimde", NumberFormat.Power(363000, 2420000) == "0,36 GW");
             check("sayı: yuvarlamaz, keser", NumberFormat.Compact(1999) == "1,99 B");
             check("sayı: sondaki sıfır yazılmaz", NumberFormat.Compact(1200) == "1,2 B");
             check("sayı: ondalıktaki sıfır korunur", NumberFormat.Compact(1050) == "1,05 B");

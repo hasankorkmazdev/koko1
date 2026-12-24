@@ -5,13 +5,13 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Üretimin akışı; reçete gösteren her ekran bunu kullanır.
-    // Her tesiste iki satırdır, çıktının yeri değişmez: üstte "x300 Demir + x200 Kömür + x100 Krom", altta "→ x300 Çelik / gün".
+    // Girdiler alt alta durur; çıktı sağlarındadır ve onlara göre dikeyde ortalanır: "→ x300 Çelik / gün".
     // Miktarlar reçeteden gelir; günlüktür ve verilen seviyenindir.
     public sealed class RecipeLine
     {
         private const float IconStroke = 2f;
-        private const string InputSeparator = "+";
         private const string Arrow = "→";
+        private const string CountSign = "x";
 
         private readonly GameSession _session;
         private readonly FacilityText _text;
@@ -24,13 +24,13 @@ namespace GeoWar.Game
             _session = session;
             _text = text;
             _root = UiBuilder.Passive(parent, "gw-builder-flow");
-            _inputs = UiBuilder.Passive(_root, "gw-builder-flow-row");
-            _output = UiBuilder.Passive(_root, "gw-builder-flow-row");
+            _inputs = UiBuilder.Passive(_root, "gw-builder-flow-inputs");
+            _output = UiBuilder.Passive(_root, "gw-builder-flow-output");
         }
 
-        // Madenin üretimi şehirdeki yatağın yoğunluğuna bağlıdır.
+        // Madenin üretimi şehirdeki yatağın yoğunluğuna, kurulu fabrikanınki entegre bonusuna bağlıdır.
         // chooseProduct verilirse üretilen ürün düğme olur ve dokununca çağrılır.
-        public void ShowRecipe(int building, int recipe, int level, int depositPermille, Action chooseProduct = null)
+        public void ShowRecipe(int building, int recipe, int level, int depositPermille, Action chooseProduct = null, int kombinaPermille = 0)
         {
             Clear();
             EconomyDefinition definition = _session.Definition;
@@ -41,7 +41,7 @@ namespace GeoWar.Game
                 ResourceViewData view = _session.ResourceViews[definition.InputResource[input]];
                 AddItem(
                     _inputs,
-                    input > first ? InputSeparator : null,
+                    null,
                     _session.Icons.CreateResourceIcon(view, IconStroke),
                     _text.InputAmount(input, level),
                     view.Name);
@@ -61,11 +61,17 @@ namespace GeoWar.Game
                 _output,
                 Arrow,
                 icon,
-                _text.DailyAmount(recipe, level, depositPermille),
+                _text.DailyAmount(recipe, level, depositPermille, kombinaPermille),
                 isEnergy ? "Enerji" : _session.ResourceViews[product].Name,
-                chooseProduct);
+                chooseProduct,
+                isEnergy ? "" : CountSign);
 
-            UiBuilder.Text(made, "/ gün", "gw-builder-flow-sign");
+            // MW zaten bir hızdır; güne bölünmez.
+            if (!isEnergy)
+            {
+                UiBuilder.Text(made, "/ gün", "gw-builder-flow-sign");
+            }
+
             _root.style.display = DisplayStyle.Flex;
         }
 
@@ -98,8 +104,7 @@ namespace GeoWar.Game
             return UiBuilder.Passive(row, "gw-builder-flow-item");
         }
 
-        // İşaret kaynağın parçasıdır: girdiler sığmazsa artı, kaynağıyla birlikte alta iner.
-        private static VisualElement AddItem(VisualElement row, string sign, VisualElement icon, string amount, string name, Action click = null)
+        private static VisualElement AddItem(VisualElement row, string sign, VisualElement icon, string amount, string name, Action click = null, string countSign = CountSign)
         {
             VisualElement item = AddItem(row);
             if (sign != null)
@@ -123,7 +128,7 @@ namespace GeoWar.Game
 
             if (amount != null)
             {
-                UiBuilder.Text(item, "x" + amount, "gw-builder-flow-amount", "gw-f-700");
+                UiBuilder.Text(item, countSign + amount, "gw-builder-flow-amount", "gw-f-700");
             }
 
             UiBuilder.Text(item, name, "gw-builder-flow-name");

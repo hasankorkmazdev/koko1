@@ -92,9 +92,6 @@ namespace GeoWar.Game
             VisualElement text = UiBuilder.Passive(row, "gw-product-row-text");
             UiBuilder.Text(text, view.Name, "gw-product-row-name", "gw-f-700");
             new RecipeLine(text, _session, _text).ShowRecipe(building, recipe, level, EconomyDefinition.Permille);
-
-            Label rate = UiBuilder.Text(row, _text.RateAmount(building, recipe, level), "gw-product-row-rate", "gw-f-700");
-            rate.style.color = isCurrent ? UiColors.Gold : UiColors.Text;
         }
 
         private void Choose(int recipe)

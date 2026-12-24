@@ -424,7 +424,8 @@
     border-top-color: #A88A3A;
 }
 
-.gw-province-panel { height: 422px; }
+/* Üç girdili fabrikanın kartı da sığar. */
+.gw-province-panel { height: 442px; }
 .gw-country-panel { height: 350px; }
 
 /* Bütün pencerelerin ortak başlığı (WindowBase.cs): geri oku, bayrak veya simge, ad, alt yazı, kapatma düğmesi. */
@@ -1365,13 +1366,17 @@
 }
 
 /* Üretim: üst satırda girdiler, alt satırda ok ve ürün. */
-.gw-builder-flow { margin-top: 1px; }
-
-.gw-builder-flow-row {
+.gw-builder-flow {
     flex-direction: row;
-    flex-wrap: wrap;
     align-items: center;
-    margin-top: 3px;
+    margin-top: 4px;
+}
+
+.gw-builder-flow-inputs { flex-shrink: 0; }
+
+.gw-builder-flow-output {
+    flex-shrink: 0;
+    margin-left: 4px;
 }
 
 .gw-builder-flow-item {

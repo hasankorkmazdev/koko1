@@ -259,7 +259,7 @@ namespace GeoWar.Tools.Wiki
                 yield return "Günde " + Milli(balance.FactoryEnergyNeedMilli) + " enerji ve " + Milli(balance.FactorySpareMilli) + " yedek parça harcar.";
                 yield return "Bir makineyle çalışır; " + balance.MachineLifeDays + " çalışma gününde bir yenisini stoktan alır.";
                 yield return "Girdisi, makinesi veya yedek parçası yoksa durur ve alarm verir.";
-                yield return "O an ürettiği ürünün girdisini sağlayan tesis aynı şehirdeyse bağlantı başına " + Html.Percent(balance.KombinaPermillePerLink) + " fazla ürün verir.";
+                yield return "Entegre bonusu: o an ürettiği ürünün girdisini üreten aynı şehirdeki her tesis için " + Html.Percent(balance.KombinaPermillePerLink) + " fazla ürün verir; en çok " + Html.Percent(balance.KombinaMaxPermille) + ".";
             }
             else if (recipes.Count > 0)
             {

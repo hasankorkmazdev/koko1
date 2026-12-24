@@ -17,7 +17,7 @@ namespace GeoWar.Game
         private const float SecondTapSeconds = 0.3f;
         private const float HeaderHeight = 86f;
         private const float DockHeight = 52f;
-        private const float ProvincePanelHeight = 422f;
+        private const float ProvincePanelHeight = 442f;
 
         // Panelin boyu içeriğine göre değişir; bu, iki satır bilgisi ve yatağı olan şehirdeki boyudur.
         private const float ForeignPanelHeight = 166f;

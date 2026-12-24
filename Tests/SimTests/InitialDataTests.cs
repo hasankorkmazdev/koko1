@@ -294,8 +294,8 @@ namespace GeoWar.Tests
             _check("başlangıç: ilerleme yüzdeyle yazılır", world.FacilityExperience[slots[0]] == 0
                 && world.FacilityExperience[slots[3]] == FacilityCommands.ExperienceNeeded(_economy, 2) * 40 / 100);
             _check("başlangıç: tesis kurulmuş ve çalışır haldedir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && world.FacilityMachineDays[slot] > 0));
-            int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityRecipe[slots[0]]);
-            _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[0]] == links * _economy.Balance.KombinaPermillePerLink);
+            int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityRecipe[slots[1]]);
+            _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[1]] == links * _economy.Balance.KombinaPermillePerLink);
             _check("başlangıç: diğer ülkede de yalnızca kendi listesi kurulur", SlotsOf(world, Second).Count(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding) == 1);
         }
 

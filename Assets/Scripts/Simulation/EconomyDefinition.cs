@@ -75,7 +75,7 @@ namespace GeoWar.Simulation
         // AI ülkesinin inşaat için elinde tuttuğu malzeme, kaynak başına: docs/AI.md 1.2.5. Malzeme olmayan kaynakta 0.
         public long[] MaterialKeepMilli;
 
-        // a ürününü yapan tesise kombina bonusu veren b ürünü: [a * RecipeCount + b]. Bonusu yalnızca fabrika alır.
+        // b ürünü a'nın girdisiyse a'yı yapan fabrikaya kombina bonusu verir: [a * RecipeCount + b]. Tek yönlüdür: girdiyi veren bonus almaz.
         public bool[] RecipeLinked;
 
         // Sonraki seviyenin açılması için gereken deneyim; son seviyede 0.
@@ -402,14 +402,7 @@ namespace GeoWar.Simulation
             {
                 for (int b = 0; b < count; b++)
                 {
-                    if (definition.RecipeBuilding[a] == definition.RecipeBuilding[b] || definition.Kinds[a] != RecipeKind.Factory)
-                    {
-                        continue;
-                    }
-
-                    definition.RecipeLinked[a * count + b] = definition.Kinds[b] == RecipeKind.Factory
-                        ? definition.Feeds(a, b) || definition.Feeds(b, a)
-                        : definition.Kinds[b] == RecipeKind.Extraction && definition.Feeds(b, a);
+                    definition.RecipeLinked[a * count + b] = definition.Kinds[a] == RecipeKind.Factory && definition.Feeds(b, a);
                 }
             }
         }

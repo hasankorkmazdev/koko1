@@ -371,7 +371,7 @@ namespace GeoWar.Simulation
             return true;
         }
 
-        // Bu tür bu şehre kurulsa kaç kombina bağlantısı olur.
+        // Şehirde bu ürünün girdisini üreten kaç bitmiş tesis var.
         public static int LinkCount(EconomyDefinition definition, WorldState world, int city, int recipe)
         {
             int links = 0;
@@ -386,6 +386,11 @@ namespace GeoWar.Simulation
             return links;
         }
 
+        public static int KombinaPermille(EconomyDefinition definition, int links)
+        {
+            return Math.Min(links * definition.Balance.KombinaPermillePerLink, definition.Balance.KombinaMaxPermille);
+        }
+
         // Şehirdeki fabrikaların verimini bağlantı sayısına göre yeniden yazar; sadece kurulum, yıkım, ürün değişimi ve el değiştirmede çalışır.
         public static void RecomputeKombina(EconomyDefinition definition, WorldState world, int city)
         {
@@ -394,7 +399,7 @@ namespace GeoWar.Simulation
                 int building = world.FacilityBuilding[slot];
                 world.FacilityKombinaPermille[slot] = building == WorldState.NoBuilding || !IsInService(world, slot)
                     ? 0
-                    : LinkCount(definition, world, city, world.FacilityRecipe[slot]) * definition.Balance.KombinaPermillePerLink;
+                    : KombinaPermille(definition, LinkCount(definition, world, city, world.FacilityRecipe[slot]));
             }
         }
 

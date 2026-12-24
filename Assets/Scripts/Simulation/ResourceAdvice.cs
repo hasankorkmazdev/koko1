@@ -204,7 +204,7 @@ namespace GeoWar.Simulation
                         continue;
                     }
 
-                    int kombina = FacilityCommands.LinkCount(definition, world, city, recipe) * definition.Balance.KombinaPermillePerLink;
+                    int kombina = FacilityCommands.KombinaPermille(definition, FacilityCommands.LinkCount(definition, world, city, recipe));
                     long gain = RecipeNetMilli(definition, world, city, building, recipe, resource, FirstLevel, ratio, kombina);
                     if (gain > 0 && (best == null || gain > best.GainMilli))
                     {

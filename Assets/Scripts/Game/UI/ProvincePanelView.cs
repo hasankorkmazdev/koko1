@@ -62,7 +62,7 @@ namespace GeoWar.Game
         private readonly Label _detailName;
         private readonly Label _detailLevel;
         private readonly RecipeLine _flow;
-        private (int Building, int Recipe, int Level, int Deposit, bool HasProducts) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0, false);
+        private (int Building, int Recipe, int Level, int Deposit, int Kombina, bool HasProducts) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0, 0, false);
         private readonly VisualElement _experienceFill;
         private readonly VisualElement _energyBar;
         private readonly VisualElement _energyFill;
@@ -508,9 +508,9 @@ namespace GeoWar.Game
 
         // Üretim satırı yalnızca gösterdiği değerler değişince yeniden kurulur.
         // Birden çok ürünü olan tesiste ürünün kendisi düğmedir, ürün seçme penceresini açar.
-        private void ShowFlow(int building, int recipe, int level, int deposit, bool hasProducts)
+        private void ShowFlow(int building, int recipe, int level, int deposit, int kombina, bool hasProducts)
         {
-            var flow = (building, recipe, level, deposit, hasProducts);
+            var flow = (building, recipe, level, deposit, kombina, hasProducts);
             if (flow == _shownFlow)
             {
                 return;
@@ -524,7 +524,7 @@ namespace GeoWar.Game
             }
             else
             {
-                _flow.ShowRecipe(building, recipe, level, deposit, hasProducts ? () => _openProduct(_selectedSlot) : (Action)null);
+                _flow.ShowRecipe(building, recipe, level, deposit, hasProducts ? () => _openProduct(_selectedSlot) : (Action)null, kombina);
             }
         }
 
@@ -548,7 +548,7 @@ namespace GeoWar.Game
             _detailName.text = _session.BuildingViews[building].Name;
             _detailLevel.text = "Seviye " + level;
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
-            ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit, _session.CanChooseProduct(_selectedSlot));
+            ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit, world.FacilityKombinaPermille[_selectedSlot], _session.CanChooseProduct(_selectedSlot));
             _experienceFill.style.width = Length.Percent(_text.ResearchPercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;
             RefreshEnergy();

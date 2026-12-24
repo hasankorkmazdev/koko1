@@ -115,7 +115,9 @@ namespace GeoWar.Simulation
         public int BuildDays;
         public int DemolishDays;
 
+        // Fabrikaya, girdisini üreten aynı şehirdeki her tesis için bonus ve toplam bonusun üst sınırı.
         public int KombinaPermillePerLink;
+        public int KombinaMaxPermille;
         public int MaxFacilityLevel;
         public int ExperienceBaseDays;
         public int ExperienceGrowthPermille;

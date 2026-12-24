@@ -58,19 +58,21 @@ namespace GeoWar.Game
                 return _session.BuildingViews[building].Produces;
             }
 
-            string text = "Günde " + DailyAmount(recipe, level, EconomyDefinition.Permille);
-            return definition.Kinds[recipe] == RecipeKind.Energy ? text + " enerji" : text;
+            string amount = DailyAmount(recipe, level, EconomyDefinition.Permille);
+            return definition.Kinds[recipe] == RecipeKind.Energy ? amount : "Günde " + amount;
         }
 
-        // Bir günde çıkan miktar: 5 günde 1 tank "0,2" yazar. Çıkarma tesisinde yatağın yoğunluğuyla çarpılır.
-        public string DailyAmount(int recipe, int level, int depositPermille)
+        // Bir günde çıkan miktar: 5 günde 1 tank "0,2" yazar. Çıkarma tesisinde yatağın yoğunluğuyla çarpılır, fabrikada entegre bonusu eklenir.
+        public string DailyAmount(int recipe, int level, int depositPermille, int kombinaPermille = 0)
         {
             EconomyDefinition definition = _session.Definition;
-            int speed = EconomySimulator.LevelSpeedPermille(definition.Balance, level);
-            long amountMilli = definition.Kinds[recipe] == RecipeKind.Energy
+            int speed = EconomySimulator.OutputSpeedPermille(definition.Kinds[recipe], EconomySimulator.LevelSpeedPermille(definition.Balance, level), kombinaPermille);
+            bool isEnergy = definition.Kinds[recipe] == RecipeKind.Energy;
+            long amountMilli = isEnergy
                 ? definition.EnergyMilliPerDay[recipe]
                 : definition.OutputMilliPerDay[definition.OutputStart[recipe]];
-            return NumberFormat.Daily(amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille);
+            long milli = amountMilli * speed / EconomyDefinition.Permille * depositPermille / EconomyDefinition.Permille;
+            return isEnergy ? NumberFormat.Power(milli) : NumberFormat.Daily(milli);
         }
 
         // Girdinin bir günde harcanan miktarı; üretim gibi seviyeyle artar.
@@ -96,7 +98,7 @@ namespace GeoWar.Game
 
         public string RateCaption(int recipe)
         {
-            return _session.Definition.Kinds[recipe] == RecipeKind.Energy ? "Günlük enerji" : "Günlük üretim";
+            return _session.Definition.Kinds[recipe] == RecipeKind.Energy ? "Enerji üretimi" : "Günlük üretim";
         }
 
         public int ExperiencePercent(int slot)
