@@ -142,6 +142,7 @@
     "MarketKeepMaterialBuilds": 2,
     "MarketListIntervalDays": 7,
     "MarketMinOfferValue": 500,
+    "MarketMaxPricePermille": 1500,
     "RoadFeeStepKm": 100,
     "RoadFeePermillePerStep": 10,
     "RoadKmPerDay": 100,

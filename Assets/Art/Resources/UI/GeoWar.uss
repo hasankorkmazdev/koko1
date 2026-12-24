@@ -1760,10 +1760,112 @@
     margin-right: 2px;
 }
 
-.gw-market-amounts {
+/* Pazarın iki kolonlu üst bölümü: listesi içeriği kadar yer kaplar, uzayınca kendi içinde kayar; altındaki listeye yer kalır. */
+.gw-market-pending {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #5F5C44;
+}
+
+.gw-market-columns {
     flex-direction: row;
     flex-shrink: 0;
 }
+
+.gw-market-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gw-market-pending-scroll {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    max-height: 172px;
+    padding-bottom: 6px;
+}
+
+/* Dar kolonda satır iki katlıdır: üstte simge, ad, miktar ve ücret; altta not. Başlık aynı sütunlara hizalanır. */
+.gw-table-row.gw-market-pending-row {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    padding: 4px 5px;
+}
+
+.gw-market-pending-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.gw-market-pending-header {
+    margin-bottom: 3px;
+    padding: 0 6px;
+}
+
+.gw-market-pending-name {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    font-size: 11px;
+    white-space: normal;
+}
+
+.gw-market-pending-line .gw-market-pending-value { width: 44px; }
+.gw-market-pending-line .gw-table-icon { width: 18px; height: 18px; margin-right: 4px; }
+
+/* Fiyat ve miktar çubukları alt alta durur; her birinin üstünde seçilen değer yazar. */
+.gw-market-slider { margin-bottom: 6px; flex-shrink: 0; }
+.gw-market-slider .gw-market-prices { margin-top: 0; }
+
+/* Kaydırma çubuğu (SliderBar.cs). Kutunun tamamı dokunma alanıdır; düğme uçlarda kutudan taşmasın diye ray içeridedir. */
+.gw-slider {
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 16px;
+}
+
+.gw-slider-rail {
+    height: 8px;
+    margin-top: 12px;
+    background-color: #5A563C;
+    border-top-width: 1px;
+    border-top-color: #000000;
+}
+
+.gw-slider-fill {
+    height: 100%;
+    background-color: #CFAB52;
+}
+
+.gw-slider-knob {
+    position: absolute;
+    top: -9px;
+    width: 18px;
+    height: 24px;
+    margin-left: -9px;
+    background-color: #E3C878;
+    border-width: 1px;
+    border-color: #4E3F12;
+}
+
+.gw-slider-mark {
+    position: absolute;
+    top: 7px;
+    width: 60px;
+    margin-left: -30px;
+    align-items: center;
+}
+
+.gw-slider-tick {
+    width: 1px;
+    height: 7px;
+    background-color: #B5AE92;
+}
+
+.gw-slider-text { font-size: 10px; }
 
 /* Pencere içindeki tablonun başlığı: kaydırma boşluğu burada yoktur, yalnızca satır boşluğu hizalanır. */
 .gw-table-header-inner {
@@ -1782,8 +1884,8 @@
     flex-shrink: 0;
 }
 
-/* Satış penceresinin içeriği kısadır: pencere içeriği kadar yer kaplar. */
-.gw-info.gw-market-sell { bottom: auto; }
+/* Satış penceresinin içeriği kısadır: pencere içeriği kadar yer kaplar ve altta durur. */
+.gw-info.gw-market-sell { top: auto; }
 
 .gw-market-sell .gw-resource-scroll {
     flex-grow: 0;

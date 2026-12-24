@@ -46,7 +46,13 @@ namespace GeoWar.Game
         public List<ResourceGroupData> ResourceGroups;
         public List<TabViewData> Tabs;
         public List<string> BuildMaterials;
-        public List<int> MarketAmounts;
+
+        // Alım satım miktarı: stoğun veya alınabilecek en çok miktarın bindesi; pencere başlangıç değeriyle açılır.
+        public StepRange MarketAmount;
+        public int MarketAmountStartPermille;
+
+        // Satış fiyatı aralığı: piyasa fiyatının bindesi.
+        public StepRange MarketPrice;
         public int MarketWarningDays;
 
         // Üst bardaki kutu, kaynağı bu kadar gün içinde bitecekse kırmızı çerçeveyle yanıp söner.

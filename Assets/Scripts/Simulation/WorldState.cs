@@ -252,6 +252,9 @@ namespace GeoWar.Simulation
         // Pazardaki satılmamış mallar: [satıcı * kaynak sayısı + kaynak]. Teklif sahibinin stoğundan çıkmıştır.
         public readonly long[] OfferMilli;
 
+        // Teklifin sabit birim fiyatı, OfferMilli ile aynı sırada. 0 ise teklif o günkü piyasa fiyatındandır.
+        public readonly long[] OfferPriceMilli;
+
         // Kaynak başına toplam teklif; pazar kapanırken hesaplanır, boş kaynakta satıcı aranmasın diye.
         public readonly long[] MarketOfferTotal;
 
@@ -372,6 +375,7 @@ namespace GeoWar.Simulation
             MarketSupply = new long[resourceCount];
             MarketDemand = new long[resourceCount];
             OfferMilli = new long[countryCount * resourceCount];
+            OfferPriceMilli = new long[countryCount * resourceCount];
             MarketOfferTotal = new long[resourceCount];
             MarketUnmetMilli = new long[resourceCount];
             ShipmentList = new Shipment[Math.Max(MinShipmentCapacity, countryCount * resourceCount * ShipmentsPerStock)];
@@ -439,6 +443,7 @@ namespace GeoWar.Simulation
             hash = Mix(hash, Money);
             hash = Mix(hash, Stock);
             hash = Mix(hash, OfferMilli);
+            hash = Mix(hash, OfferPriceMilli);
             hash = Mix(hash, InTransitMilli);
             hash = Mix(hash, Population);
             hash = Mix(hash, PriceMilli);

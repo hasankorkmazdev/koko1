@@ -6,7 +6,7 @@
    2. Her kaynağın taban fiyatı veri dosyasındadır; alım fiyatı yükseltir, satış düşürür, fiyat zamanla tabana döner.
    3. Fabrika ürününün taban fiyatı, hammaddesinin taban fiyatla maliyetinin en az 1,5 katıdır. Pazar fiyatı arz ve taleple bunun altına inebilir.
    4. Satılan mal stoktan çıkıp o ülkenin teklifi olur; para alıcı çıkınca gelir, satılmayan mal geri çekilebilir.
-   5. Alıcı piyasa fiyatını ve yol ücretini öder; piyasa fiyatı satıcıya gider.
+   5. Alıcı satıcının fiyatını ve yol ücretini öder; satıcının fiyatı satıcıya gider. Oyuncu malını satarken fiyatı piyasa fiyatına göre seçer (%20 ucuzdan %50 pahalıya, %5'lik adımlarla). Fiyat o anda sabitlenir, piyasa oynasa da değişmez. Bir kaynakta tek fiyatı olur: yeni mal eklerse bekleyen mal da yeni fiyata geçer. AI ülkeleri o günkü piyasa fiyatından satar.
    6. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır; tükenmek üzere olan teklif listede görünmez.
    7. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
    8. Başkenti alınan ülkenin ticareti durmaz; yeni başkentiyle sürer (`MECHANICS.md` 1.2).

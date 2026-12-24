@@ -24,6 +24,7 @@
     <Compile Include="..\..\Assets\Scripts\Game\UI\UiData.cs" LinkBase="Ui" />
     <Compile Include="..\..\Assets\Scripts\Game\UI\ResourceBar.cs" LinkBase="Ui" />
     <Compile Include="..\..\Assets\Scripts\Game\UI\SlotOrder.cs" LinkBase="Ui" />
+    <Compile Include="..\..\Assets\Scripts\Game\UI\StepRange.cs" LinkBase="Ui" />
   </ItemGroup>
 
 </Project>

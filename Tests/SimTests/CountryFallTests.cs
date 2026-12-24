@@ -102,7 +102,7 @@ namespace GeoWar.Tests
             world.Stock[Enemy * world.ResourceCount + food] = 10 * Unit;
             world.OfferMilli[Enemy * world.ResourceCount + food] = 5 * Unit;
             CountryRoutes.SetLandNeighbors(world, Enemy, Other);
-            Shipments.Start(_definition, world, Enemy, Other, food, 3 * Unit);
+            Shipments.Start(_definition, world, Enemy, Other, food, 3 * Unit, Unit);
             world.CountryPlayerControlled[Enemy] = true;
             Rebellions.Start(_definition, world, Enemy, Middle);
             long people = world.CountryPopulation[Player] + world.CountryPopulation[Enemy];

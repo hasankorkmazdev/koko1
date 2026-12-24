@@ -555,7 +555,7 @@ namespace GeoWar.Simulation
             if (missing > 0 && budget > 0)
             {
                 long before = world.Money[country];
-                EconomySimulator.BuyNearest(definition, world, country, resource, missing, budget);
+                EconomySimulator.BuyCheapest(definition, world, country, resource, missing, budget);
                 budget -= before - world.Money[country];
             }
 
@@ -609,13 +609,15 @@ namespace GeoWar.Simulation
             return NoResource;
         }
 
+        // AI'ın alabileceği bir teklif var mı: yolu açık ve fiyatı kabul edilir.
         private static bool HasSeller(EconomyDefinition definition, WorldState world, int buyer, int resource)
         {
             for (int seller = 0; seller < world.CountryCount; seller++)
             {
                 if (seller != buyer
                     && world.OfferMilli[seller * world.ResourceCount + resource] > 0
-                    && CountryRoutes.Route(definition, world, buyer, seller) != CountryRoutes.NoRoute)
+                    && CountryRoutes.Route(definition, world, buyer, seller) != CountryRoutes.NoRoute
+                    && MarketCommands.AiAcceptsPrice(definition, world, seller, resource))
                 {
                     return true;
                 }

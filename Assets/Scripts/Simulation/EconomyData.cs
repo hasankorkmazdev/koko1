@@ -158,6 +158,9 @@ namespace GeoWar.Simulation
 
         // Taban fiyatla değeri bundan küçük teklif alıcıya gösterilmez.
         public int MarketMinOfferValue;
+
+        // AI ülkesi piyasa fiyatının en fazla bu kadarını öder, yol ücreti hariç: docs/AI.md 1.5.
+        public int MarketMaxPricePermille;
         public int RoadFeeStepKm;
         public int RoadFeePermillePerStep;
         public int RoadKmPerDay;

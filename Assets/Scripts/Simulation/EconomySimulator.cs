@@ -599,7 +599,7 @@ namespace GeoWar.Simulation
                 long available = stock + world.InTransitMilli[index];
                 if (available < target * balance.MarketReorderPermille / Permille)
                 {
-                    world.MarketUnmetMilli[resource] += BuyNearest(definition, world, country, resource, target - available, long.MaxValue);
+                    world.MarketUnmetMilli[resource] += BuyCheapest(definition, world, country, resource, target - available, long.MaxValue);
                     continue;
                 }
 
@@ -626,38 +626,67 @@ namespace GeoWar.Simulation
             }
         }
 
-        // En yakın tekliften başlayarak satın alır; harcama bütçeyi ve hazineyi aşmaz. Alınamayan miktarı döndürür.
-        internal static long BuyNearest(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted, long budgetMilli)
+        // En ucuz tekliften başlayarak satın alır; harcama bütçeyi ve hazineyi aşmaz. Alınamayan miktarı döndürür.
+        internal static long BuyCheapest(EconomyDefinition definition, WorldState world, int buyer, int resource, long wanted, long budgetMilli)
         {
-            int count = world.CountryCount;
-            int orderStart = buyer * count;
-            for (int i = 0; i < count && wanted > 0 && world.MarketOfferTotal[resource] > 0; i++)
+            while (wanted > 0 && world.MarketOfferTotal[resource] > 0)
             {
-                int seller = world.NearestCountries[orderStart + i];
-                long offer = world.OfferMilli[seller * world.ResourceCount + resource];
-                if (seller == buyer || offer <= 0 || CountryRoutes.Route(definition, world, buyer, seller) == CountryRoutes.NoRoute)
+                int seller = CheapestSeller(definition, world, buyer, resource, out long unitCost);
+                if (seller == WorldState.NoCountry)
                 {
-                    continue;
+                    break;
                 }
 
-                long unitCost = MarketCommands.UnitCostMilli(definition, world, buyer, seller, resource);
+                long wantedHere = Math.Min(wanted, MarketCommands.OfferMilli(world, seller, resource));
                 long affordable = unitCost == 0 ? 0 : Math.Max(0, Math.Min(world.Money[buyer], budgetMilli)) * OneUnit / unitCost;
-                long amount = Math.Min(Math.Min(wanted, offer), affordable);
-                if (amount <= 0)
+                long amount = Math.Min(wantedHere, affordable);
+                if (amount > 0)
                 {
-                    // Parası bu teklife yetmedi.
-                    continue;
+                    budgetMilli -= MarketCommands.BuyCostMilli(definition, world, buyer, seller, resource, amount);
+                    MarketCommands.Transfer(definition, world, buyer, seller, resource, amount);
+                    world.MarketOfferTotal[resource] -= amount;
+                    wanted -= amount;
                 }
 
-                budgetMilli -= MarketCommands.BuyCostMilli(definition, world, buyer, seller, resource, amount);
-                MarketCommands.Transfer(definition, world, buyer, seller, resource, amount);
-                world.MarketOfferTotal[resource] -= amount;
-                wanted -= amount;
+                if (amount < wantedHere)
+                {
+                    // Parası en ucuzuna yetmedi; öbürlerine hiç yetmez.
+                    break;
+                }
             }
 
             // Karşılanamayan talep de fiyatı yükseltir.
             world.MarketDemand[resource] += wanted;
             return wanted;
+        }
+
+        // Yolu açık ve fiyatı kabul edilen satıcılardan fiyat ve yol ücreti toplamı en düşük olan; eşitlikte en yakını. Yoksa NoCountry.
+        private static int CheapestSeller(EconomyDefinition definition, WorldState world, int buyer, int resource, out long bestCost)
+        {
+            int best = WorldState.NoCountry;
+            bestCost = long.MaxValue;
+            int count = world.CountryCount;
+            int orderStart = buyer * count;
+            for (int i = 0; i < count; i++)
+            {
+                int seller = world.NearestCountries[orderStart + i];
+                if (seller == buyer
+                    || MarketCommands.OfferMilli(world, seller, resource) <= 0
+                    || CountryRoutes.Route(definition, world, buyer, seller) == CountryRoutes.NoRoute
+                    || !MarketCommands.AiAcceptsPrice(definition, world, seller, resource))
+                {
+                    continue;
+                }
+
+                long cost = MarketCommands.UnitCostMilli(definition, world, buyer, seller, resource);
+                if (cost < bestCost)
+                {
+                    best = seller;
+                    bestCost = cost;
+                }
+            }
+
+            return best;
         }
     }
 }

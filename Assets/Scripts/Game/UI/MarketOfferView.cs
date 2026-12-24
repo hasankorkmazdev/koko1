@@ -11,12 +11,14 @@ namespace GeoWar.Game
     // Satın alınan mal yola çıkar: pencere ulaşım türünü, süreyi ve yoldaki malları gösterir.
     public sealed class MarketOfferView : WindowBase
     {
-        private const float AmountGap = 3f;
+        private const int MarketPricePermille = EconomyDefinition.Permille;
+        private const int PermillePerPercent = 10;
         private const float ActionGap = 6f;
         private const int NoResource = -1;
         private const int NoSeller = -1;
         private const int PermilleToMilliPercent = 100;
         private const string NoValue = "—";
+        private const string PickAmountText = "MİKTAR SEÇ";
 
         private static readonly Color Muted = UiColors.Hex("#B5AE92");
         private static readonly Color RowFill = UiColors.Hex("#14130C");
@@ -57,8 +59,12 @@ namespace GeoWar.Game
         private readonly Label _noOffers;
         private readonly VisualElement _ownBox;
         private readonly Label _ownText;
-        private readonly MetalPanel[] _amountButtons;
-        private readonly Label[] _amountLabels;
+        private readonly Label _amount;
+        private readonly SliderBar _amountSlider;
+        private readonly VisualElement _pricePart;
+        private readonly Label _ownPrice;
+        private readonly Label _priceChange;
+        private readonly SliderBar _priceSlider;
         private readonly GameButton _buyButton;
         private readonly GameButton _sellButton;
         private readonly Label _buyLabel;
@@ -72,7 +78,6 @@ namespace GeoWar.Game
 
         private int _resource = NoResource;
         private int _seller = NoSeller;
-        private int _amountIndex;
         private bool _isSelling;
 
         public MarketOfferView(VisualElement frame, GameSession session, ResourceDetailView detail, Action traded)
@@ -111,20 +116,27 @@ namespace GeoWar.Game
             footer.AddToClassList("gw-builder-footer");
             Root.Add(footer);
 
-            VisualElement amounts = UiBuilder.Passive(footer, "gw-market-amounts");
-            int amountCount = session.Ui.MarketAmounts.Count;
-            _amountButtons = new MetalPanel[amountCount];
-            _amountLabels = new Label[amountCount];
-            for (int i = 0; i < amountCount; i++)
-            {
-                int index = i;
-                MetalPanel button = new MetalPanel().WithHitOutset(0f, UiBuilder.SmallButtonHitOutset).WithClick(() => PickAmount(index));
-                button.AddToClassList("gw-builder-tab");
-                button.style.marginLeft = i == 0 ? 0f : AmountGap;
-                amounts.Add(button);
-                _amountButtons[i] = button;
-                _amountLabels[i] = UiBuilder.Text(button, NumberFormat.Compact(session.Ui.MarketAmounts[i]), "gw-f-700");
-            }
+            _pricePart = UiBuilder.Passive(footer, "gw-market-slider");
+            VisualElement ownPrice = UiBuilder.Passive(_pricePart, "gw-market-prices");
+            _ownPrice = AddPrice(ownPrice, "Birim fiyatın");
+            _priceChange = UiBuilder.Text(ownPrice, "", "gw-market-price-text", "gw-f-courier-700");
+            StepRange range = session.Ui.MarketPrice;
+            _priceSlider = new SliderBar(range, value => RefreshSell());
+            _priceSlider.AddMark(range.Min, PriceText(range.Min));
+            _priceSlider.AddMark(MarketPricePermille, PriceText(MarketPricePermille));
+            _priceSlider.AddMark(range.Max, PriceText(range.Max));
+            _pricePart.Add(_priceSlider);
+
+            VisualElement amountPart = UiBuilder.Passive(footer, "gw-market-slider");
+            VisualElement amountLine = UiBuilder.Passive(amountPart, "gw-market-prices");
+            _amount = UiBuilder.Text(amountLine, "", "gw-market-price-text", "gw-f-courier-700");
+            StepRange share = session.Ui.MarketAmount;
+            int half = (share.Min + share.Max) / 2;
+            _amountSlider = new SliderBar(share, value => RefreshActions());
+            _amountSlider.AddMark(share.Min, PercentText(share.Min));
+            _amountSlider.AddMark(half, PercentText(half));
+            _amountSlider.AddMark(share.Max, "Tümü");
+            amountPart.Add(_amountSlider);
 
             VisualElement actions = UiBuilder.Passive(footer, "gw-builder-actions");
 
@@ -143,6 +155,18 @@ namespace GeoWar.Game
             _buyButton.AddToClassList("gw-btn-fill");
             _buyLabel = _buyButton.AddText("");
             actions.Add(_buyButton);
+        }
+
+        private static string PercentText(int permille)
+        {
+            return "%" + permille / PermillePerPercent;
+        }
+
+        // Piyasaya göre fark: "-%20", "Piyasa", "+%20".
+        private static string PriceText(int permille)
+        {
+            int percent = (permille - MarketPricePermille) / PermillePerPercent;
+            return percent == 0 ? "Piyasa" : (percent > 0 ? "+%" : "-%") + Math.Abs(percent);
         }
 
         private Label AddPrice(VisualElement parent, string caption)
@@ -172,6 +196,9 @@ namespace GeoWar.Game
             SetShown(_buyPart, !isSelling);
             SetShown(_buyButton, !isSelling);
             SetShown(_sellPart, isSelling);
+            SetShown(_pricePart, isSelling);
+            _priceSlider.SetValue(MarketPricePermille);
+            _amountSlider.SetValue(_session.Ui.MarketAmountStartPermille);
             SetShown(_sellButton, isSelling);
             _seller = NoSeller;
             Show();
@@ -217,20 +244,25 @@ namespace GeoWar.Game
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private long AmountMilli
-        {
-            get { return _session.Ui.MarketAmounts[_amountIndex] * (long)EconomyDefinition.MilliPerUnit; }
-        }
-
-        // Seçilen miktar teklifi aşarsa teklifin tamamı alınır; başka teklifle tamamlanmaz.
+        // Çubuğun sağ ucu: teklifin tamamı, para yetmezse paranın yettiği kadarı.
         private long BuyAmountMilli
         {
-            get { return _seller == NoSeller ? 0 : Math.Min(AmountMilli, MarketCommands.OfferMilli(_session.World, _seller, _resource)); }
+            get
+            {
+                return _seller == NoSeller
+                    ? 0
+                    : MarketCommands.ShareMilli(MarketCommands.MaxBuyMilli(_session.Definition, _session.World, _session.Player, _seller, _resource), _amountSlider.Value);
+            }
         }
 
         private long SellAmountMilli
         {
-            get { return Math.Min(AmountMilli, _session.PlayerStockMilli(_resource)); }
+            get { return MarketCommands.ShareMilli(_session.PlayerStockMilli(_resource), _amountSlider.Value); }
+        }
+
+        private int PricePermille
+        {
+            get { return _priceSlider.Value; }
         }
 
         private void RefreshOffers()
@@ -322,7 +354,12 @@ namespace GeoWar.Game
             _ownBox.style.display = own > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (own > 0)
             {
-                _ownText.text = "Pazardaki teklifin: " + NumberFormat.Amount(own);
+                WorldState world = _session.World;
+                bool accepted = MarketCommands.AiAcceptsPrice(_session.Definition, world, _session.Player, _resource);
+                _ownText.text = "Pazardaki teklifin: " + NumberFormat.Amount(own)
+                    + "\nBirim fiyatı: " + NumberFormat.Amount(MarketCommands.SellerPriceMilli(world, _session.Player, _resource))
+                    + (accepted ? "" : " · Pahalı, alıcı yok");
+                _ownText.style.color = accepted ? UiColors.Text : UiColors.Warn;
             }
         }
 
@@ -382,10 +419,8 @@ namespace GeoWar.Game
 
         private void RefreshActions()
         {
-            for (int i = 0; i < _amountButtons.Length; i++)
-            {
-                UiBuilder.StyleChoice(_amountButtons[i], _amountLabels[i], i == _amountIndex);
-            }
+            long amount = _isSelling ? SellAmountMilli : BuyAmountMilli;
+            _amount.text = "Miktar " + NumberFormat.Amount(amount) + " · " + PercentText(_amountSlider.Value);
 
             if (_isSelling)
             {
@@ -399,19 +434,18 @@ namespace GeoWar.Game
 
         private void RefreshSell()
         {
+            _ownPrice.text = NumberFormat.Amount(MarketCommands.ListPriceMilli(_session.World, _resource, PricePermille));
+            _priceChange.text = "· " + PriceText(PricePermille);
             long sell = SellAmountMilli;
             _sellButton.SetAvailable(sell > 0);
-            _sellLabel.text = sell > 0 ? "SAT " + NumberFormat.Amount(sell) : "STOK YOK";
+            _sellLabel.text = sell > 0 ? "SAT " + NumberFormat.Amount(sell) : _session.PlayerStockMilli(_resource) > 0 ? PickAmountText : "STOK YOK";
         }
 
         private void RefreshBuy()
         {
             WorldState world = _session.World;
             long amount = BuyAmountMilli;
-            TradeBlock block = _seller == NoSeller
-                ? TradeBlock.NoOffer
-                : MarketCommands.CheckBuy(_session.Definition, world, _session.Player, _seller, _resource, amount);
-            bool canBuy = block == TradeBlock.None;
+            bool canBuy = amount > 0;
 
             _buyButton.SetAvailable(canBuy);
             if (canBuy)
@@ -421,8 +455,21 @@ namespace GeoWar.Game
             }
             else
             {
-                _buyLabel.text = BuyBlockText(block);
+                _buyLabel.text = BuyBlockText(BuyBlock());
             }
+        }
+
+        // Alınacak miktar sıfırken nedeni: tek birim bile alınamıyorsa engel, alınabiliyorsa çubuk sıfırdadır.
+        private TradeBlock BuyBlock()
+        {
+            if (_seller == NoSeller)
+            {
+                return TradeBlock.NoOffer;
+            }
+
+            long least = Math.Min(EconomyDefinition.MilliPerUnit, MarketCommands.OfferMilli(_session.World, _seller, _resource));
+            TradeBlock block = MarketCommands.CheckBuy(_session.Definition, _session.World, _session.Player, _seller, _resource, least);
+            return block == TradeBlock.None ? TradeBlock.NoAmount : block;
         }
 
         private static string BuyBlockText(TradeBlock block)
@@ -431,6 +478,7 @@ namespace GeoWar.Game
             {
                 case TradeBlock.AtWar: return "SAVAŞTASINIZ";
                 case TradeBlock.NoRoute: return "YOL YOK";
+                case TradeBlock.NoAmount: return PickAmountText;
                 case TradeBlock.NoMoney: return "NAKİT YETMİYOR";
                 default: return "TEKLİF YOK";
             }
@@ -440,12 +488,6 @@ namespace GeoWar.Game
         {
             _seller = seller;
             Refresh();
-        }
-
-        private void PickAmount(int index)
-        {
-            _amountIndex = index;
-            RefreshActions();
         }
 
         private void OpenDetail()
@@ -466,9 +508,9 @@ namespace GeoWar.Game
         private void OnSell()
         {
             long amount = SellAmountMilli;
-            if (_session.ListForSale(_resource, amount))
+            if (_session.ListForSale(_resource, amount, PricePermille))
             {
-                Debug.Log("GeoWarUi market list=" + _session.Definition.ResourceKeys[_resource] + " amount=" + amount);
+                Debug.Log("GeoWarUi market list=" + _session.Definition.ResourceKeys[_resource] + " amount=" + amount + " price=" + PricePermille);
                 _traded();
             }
         }

@@ -20,6 +20,8 @@ namespace GeoWar.Tests
         // 3 günlük tarifin günlük miktarı tam sayıya yuvarlanır; sınır binde birkaç kayar.
         private const int BasePriceRounding = 5;
         private const int MinBasePricePermille = 1500;
+        private const int CheapPermille = 800;
+        private const int DearPermille = 1200;
 
         private static Action<string, bool> _check;
 
@@ -49,11 +51,20 @@ namespace GeoWar.Tests
             FamineRaisesPriceOverTime();
             FactoryShortageCountsAsNeed();
             PlayerOfferIsSoldToAi();
+            ListingFixesThePrice();
+            RelistingRepricesTheWaitingOffer();
+            ListingWithoutPriceIsRejected();
+            AiBuysFromCheapestTotalCost();
+            NearSellerWinsWhenRoadCostsMore();
+            AiRefusesPriceOverTheLimit();
+            SoldOutOfferForgetsItsPrice();
             DaysLeftFollowsNet();
             RunsOutWithinWarnsBeforeStockEnds();
             ShrinkingListIsSortedBySoonestEnd();
             TotalValueUsesMarketPrice();
-            MarketAmountsAreListedInUiData();
+            MarketSlidersAreValidInUiData();
+            MaxBuyFollowsOfferAndMoney();
+            ShareRoundsToWholeUnits();
             BasePricesCoverTheInputs();
         }
 
@@ -88,7 +99,7 @@ namespace GeoWar.Tests
             int steel = _definition.ResourceIndex("steel");
             SetStock(world, 0, steel, 30);
 
-            bool listed = MarketCommands.TryList(world, 0, steel, 10 * Unit);
+            bool listed = MarketCommands.TryList(world, 0, steel, 10 * Unit, Permille);
 
             _check("teklif: pazara çıkar", listed);
             _check("teklif: stoktan düşer", Stock(world, 0, steel) == 20 * Unit);
@@ -103,8 +114,8 @@ namespace GeoWar.Tests
             int steel = _definition.ResourceIndex("steel");
             SetStock(world, 0, steel, 5);
 
-            _check("teklif: stok yetmezse çıkmaz", !MarketCommands.TryList(world, 0, steel, 10 * Unit));
-            _check("teklif: stok yetmezse sebep yazılır", MarketCommands.CheckList(world, 0, steel, 10 * Unit) == TradeBlock.NoStock);
+            _check("teklif: stok yetmezse çıkmaz", !MarketCommands.TryList(world, 0, steel, 10 * Unit, Permille));
+            _check("teklif: stok yetmezse sebep yazılır", MarketCommands.CheckList(world, 0, steel, 10 * Unit, Permille) == TradeBlock.NoStock);
             _check("teklif: stok yetmezse değişmez", Stock(world, 0, steel) == 5 * Unit && MarketCommands.OfferMilli(world, 0, steel) == 0);
         }
 
@@ -166,7 +177,7 @@ namespace GeoWar.Tests
             int steel = _definition.ResourceIndex("steel");
 
             _check("pazar: sıfır alınmaz", MarketCommands.CheckBuy(_definition, world, 0, 1, steel, 0) == TradeBlock.NoAmount);
-            _check("pazar: sıfır satılmaz", !MarketCommands.TryList(world, 0, steel, 0));
+            _check("pazar: sıfır satılmaz", !MarketCommands.TryList(world, 0, steel, 0, Permille));
         }
 
         private static void OffersAreListedNearestFirst()
@@ -201,7 +212,7 @@ namespace GeoWar.Tests
             WorldState world = MakeWorld(2);
             int steel = _definition.ResourceIndex("steel");
             SetStock(world, 0, steel, 30);
-            MarketCommands.TryList(world, 0, steel, 10 * Unit);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, Permille);
 
             _check("geri çekme: yapılır", MarketCommands.TryWithdraw(world, 0, steel));
             _check("geri çekme: stok döner", Stock(world, 0, steel) == 30 * Unit);
@@ -222,7 +233,7 @@ namespace GeoWar.Tests
             long cementPrice = world.PriceMilli[cement];
 
             MarketCommands.TryBuy(_definition, world, 0, 1, steel, 10 * Unit);
-            MarketCommands.TryList(world, 0, cement, 10 * Unit);
+            MarketCommands.TryList(world, 0, cement, 10 * Unit, Permille);
 
             _check("pazar: fiyat gün içinde değişmez", world.PriceMilli[steel] == steelPrice && world.PriceMilli[cement] == cementPrice);
 
@@ -397,13 +408,114 @@ namespace GeoWar.Tests
             world.Population[1] = 10 * EconomyDefinition.Million;
             SetStock(world, 1, food, 100);
             SetStock(world, 0, food, 100000);
-            MarketCommands.TryList(world, 0, food, 50000 * Unit);
+            MarketCommands.TryList(world, 0, food, 50000 * Unit, Permille);
             long moneyBeforeSale = world.Money[0];
 
             EconomySimulator.AdvanceDay(_definition, world);
 
             _check("teklif: alıcı çıkınca para gelir", world.Money[0] > moneyBeforeSale);
             _check("teklif: alıcı çıkınca azalır", MarketCommands.OfferMilli(world, 0, food) < 50000 * Unit);
+        }
+
+        private static void ListingFixesThePrice()
+        {
+            WorldState world = MakeWorld(2);
+            int steel = _definition.ResourceIndex("steel");
+            long market = world.PriceMilli[steel];
+            SetStock(world, 0, steel, 10);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, CheapPermille);
+            long expected = market * CheapPermille / Permille;
+            _check("fiyat: piyasanın seçilen oranı", MarketCommands.SellerPriceMilli(world, 0, steel) == expected);
+
+            world.PriceMilli[steel] = market * 2;
+            _check("fiyat: piyasa oynayınca değişmez", MarketCommands.SellerPriceMilli(world, 0, steel) == expected);
+            _check("fiyat: teklifi olmayan ülke piyasadan satar", MarketCommands.SellerPriceMilli(world, 1, steel) == market * 2);
+
+            MarketCommands.TryBuy(_definition, world, 1, 0, steel, 1 * Unit);
+            _check("fiyat: satıcı kendi fiyatını alır", world.Money[0] == StartMoney + expected);
+        }
+
+        private static void RelistingRepricesTheWaitingOffer()
+        {
+            WorldState world = MakeWorld(2);
+            int steel = _definition.ResourceIndex("steel");
+            SetStock(world, 0, steel, 20);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, CheapPermille);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, DearPermille);
+            _check("fiyat: yeni mal bekleyeni de yeni fiyata geçirir", MarketCommands.OfferMilli(world, 0, steel) == 20 * Unit
+                && MarketCommands.SellerPriceMilli(world, 0, steel) == world.PriceMilli[steel] * DearPermille / Permille);
+        }
+
+        private static void ListingWithoutPriceIsRejected()
+        {
+            WorldState world = MakeWorld(1);
+            int steel = _definition.ResourceIndex("steel");
+            SetStock(world, 0, steel, 10);
+            _check("fiyat: sıfır fiyatla satılmaz", !MarketCommands.TryList(world, 0, steel, 10 * Unit, 0) && Stock(world, 0, steel) == 10 * Unit);
+        }
+
+        // 0 alıcıdır; 1 yakın, 2 uzak satıcıdır.
+        private static WorldState MakeHungryBuyer(int food, int nearPermille, int farPermille)
+        {
+            WorldState world = MakeWorld(3);
+            world.CountryManualTrade[1] = true;
+            world.CountryManualTrade[2] = true;
+            world.Population[0] = 10 * EconomyDefinition.Million;
+            SetStock(world, 0, food, 100);
+            SetStock(world, 1, food, 100000);
+            SetStock(world, 2, food, 100000);
+            MarketCommands.TryList(world, 1, food, 100000 * Unit, nearPermille);
+            MarketCommands.TryList(world, 2, food, 100000 * Unit, farPermille);
+            return world;
+        }
+
+        private static void AiBuysFromCheapestTotalCost()
+        {
+            int food = _definition.ResourceIndex("food");
+            WorldState world = MakeHungryBuyer(food, Permille, CheapPermille / 2);
+            EconomySimulator.AdvanceDay(_definition, world);
+            _check("AI: uzaktaki daha ucuzsa ondan alır", MarketCommands.OfferMilli(world, 2, food) < 100000 * Unit
+                && MarketCommands.OfferMilli(world, 1, food) == 100000 * Unit);
+        }
+
+        private static void NearSellerWinsWhenRoadCostsMore()
+        {
+            int food = _definition.ResourceIndex("food");
+            WorldState world = MakeHungryBuyer(food, Permille, Permille - 1);
+            EconomySimulator.AdvanceDay(_definition, world);
+            _check("AI: yol ücreti farkı kapatırsa yakından alır", MarketCommands.OfferMilli(world, 1, food) < 100000 * Unit
+                && MarketCommands.OfferMilli(world, 2, food) == 100000 * Unit);
+        }
+
+        private static void AiRefusesPriceOverTheLimit()
+        {
+            int food = _definition.ResourceIndex("food");
+            int limit = _definition.Balance.MarketMaxPricePermille;
+            WorldState world = MakeHungryBuyer(food, limit + Permille, limit + Permille);
+            EconomySimulator.AdvanceDay(_definition, world);
+            _check("AI: sınırı aşan fiyata almaz", MarketCommands.OfferMilli(world, 1, food) == 100000 * Unit && world.InTransitMilli[food] == 0);
+            _check("AI: alınmayan ihtiyaç talep sayılır", world.MarketUnmetMilli[food] > 0);
+
+            world = MakeHungryBuyer(food, limit, limit + Permille);
+            EconomySimulator.AdvanceDay(_definition, world);
+            _check("AI: tam sınırdaki fiyata alır", MarketCommands.OfferMilli(world, 1, food) < 100000 * Unit);
+        }
+
+        private static void SoldOutOfferForgetsItsPrice()
+        {
+            WorldState world = MakeWorld(2);
+            int steel = _definition.ResourceIndex("steel");
+            SetStock(world, 0, steel, 10);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, CheapPermille);
+            MarketCommands.TryBuy(_definition, world, 1, 0, steel, 10 * Unit);
+            _check("fiyat: teklif bitince silinir", world.OfferPriceMilli[steel] == 0);
+            _check("yolda: ücret fiyat ve yol masrafıdır", world.ShipmentList[0].CostMilli == StartMoney - world.Money[1]
+                && world.ShipmentList[0].CostMilli > world.Money[0] - StartMoney);
+
+            SetStock(world, 0, steel, 10);
+            MarketCommands.TryList(world, 0, steel, 10 * Unit, CheapPermille);
+            MarketCommands.TryWithdraw(world, 0, steel);
+            _check("fiyat: geri çekince silinir", world.OfferPriceMilli[steel] == 0);
         }
 
         private static void DaysLeftFollowsNet()
@@ -485,7 +597,40 @@ namespace GeoWar.Tests
             _check("stok: toplam değer piyasa fiyatıyla", StockReport.TotalValueMilli(world, 0) == expected);
         }
 
-        private static void MarketAmountsAreListedInUiData()
+        private static void MaxBuyFollowsOfferAndMoney()
+        {
+            WorldState world = MakeWorld(2);
+            int steel = _definition.ResourceIndex("steel");
+            SetOffer(world, 1, steel, 100);
+            long unitCost = MarketCommands.UnitCostMilli(_definition, world, 0, 1, steel);
+
+            world.Money[0] = unitCost * 1000;
+            _check("en çok alım: para yeterse teklifin tamamı", MarketCommands.MaxBuyMilli(_definition, world, 0, 1, steel) == 100 * Unit);
+
+            world.Money[0] = unitCost * 40 + unitCost / 2;
+            long most = MarketCommands.MaxBuyMilli(_definition, world, 0, 1, steel);
+            _check("en çok alım: paranın yettiği tam birim", most == 40 * Unit);
+            _check("en çok alım: bir birim fazlasına para yetmez",
+                MarketCommands.CheckBuy(_definition, world, 0, 1, steel, most + Unit) == TradeBlock.NoMoney);
+            _check("en çok alım: gerçekten alınır", MarketCommands.TryBuy(_definition, world, 0, 1, steel, most) && world.Money[0] >= 0);
+
+            world.Money[0] = -unitCost;
+            _check("en çok alım: borçluyken sıfır", MarketCommands.MaxBuyMilli(_definition, world, 0, 1, steel) == 0);
+
+            world.Money[0] = unitCost * 1000;
+            world.CountryAtWar[1] = true;
+            _check("en çok alım: savaşta sıfır", MarketCommands.MaxBuyMilli(_definition, world, 0, 1, steel) == 0);
+        }
+
+        private static void ShareRoundsToWholeUnits()
+        {
+            _check("pay: çeyrek", MarketCommands.ShareMilli(100 * Unit, 250) == 25 * Unit);
+            _check("pay: küçük stokta en az bir birim", MarketCommands.ShareMilli(3 * Unit, 50) == Unit);
+            _check("pay: tamamı küsuruyla", MarketCommands.ShareMilli(3 * Unit + 1, Permille) == 3 * Unit + 1);
+            _check("pay: sıfır", MarketCommands.ShareMilli(100 * Unit, 0) == 0);
+        }
+
+        private static void MarketSlidersAreValidInUiData()
         {
             string directory = AppContext.BaseDirectory;
             while (!System.IO.File.Exists(System.IO.Path.Combine(directory, UiFile)))
@@ -497,13 +642,19 @@ namespace GeoWar.Tests
             var options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
             UiData ui = System.Text.Json.JsonSerializer.Deserialize<UiData>(json, options);
 
-            bool ascending = ui.MarketAmounts != null && ui.MarketAmounts.Count > 0 && ui.MarketAmounts[0] > 0;
-            for (int i = 1; ascending && i < ui.MarketAmounts.Count; i++)
-            {
-                ascending = ui.MarketAmounts[i] > ui.MarketAmounts[i - 1];
-            }
+            StepRange amount = ui.MarketAmount;
+            _check("pazar: miktar çubuğu sıfırdan tamamına gider", amount != null && amount.Min == 0 && amount.Max == Permille
+                && amount.Step > 0 && amount.Max % amount.Step == 0);
+            _check("pazar: miktar çubuğu adımda açılır", ui.MarketAmountStartPermille > 0 && ui.MarketAmountStartPermille < Permille
+                && ui.MarketAmountStartPermille % amount.Step == 0);
+            StepRange price = ui.MarketPrice;
+            bool pricesValid = price != null && price.Min > 0 && price.Step > 0 && price.Min < Permille && price.Max > Permille
+                && price.Max <= _definition.Balance.MarketMaxPricePermille
+                && (Permille - price.Min) % price.Step == 0 && (price.Max - price.Min) % price.Step == 0;
+            _check("fiyat çubuğu: uçlar ve dışı sınırda kalır", price.ValueAt(-1f) == price.Min && price.ValueAt(2f) == price.Max);
+            _check("fiyat çubuğu: en yakın adıma oturur", price.ValueAt(price.FractionOf(Permille) + 0.01f) == Permille);
 
-            _check("pazar: miktar düğmeleri veride ve artan sırada", ascending);
+            _check("pazar: fiyat çubuğunun adımları piyasaya oturur, AI sınırını aşmaz", pricesValid);
             _check("pazar: uyarı süresi veride", ui.MarketWarningDays > 0);
             _check("bar: uyarı süresi veride", ui.BarWarningDays > 0);
         }

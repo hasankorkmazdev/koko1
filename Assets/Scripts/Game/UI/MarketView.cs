@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // Pazar ekranı iki sekmedir. Satın Al: kaynakların fiyatı ve pazardaki miktarı. Sat: oyuncunun stoğu ve satıştaki malı.
+    // Sekmelerin üstünde iki kolonda yoldaki alımlar ve bekleyen satışlar durur (MarketPendingView).
     // Satıra dokununca o kaynağın penceresi sekmenin işiyle açılır.
     public sealed class MarketView : WindowBase
     {
@@ -31,6 +32,7 @@ namespace GeoWar.Game
         private readonly Action _closed;
         private readonly Action _changed;
         private readonly MarketOfferView _offers;
+        private readonly MarketPendingView _pending;
         private readonly MetalPanel[] _tabs = new MetalPanel[TabNames.Length];
         private readonly Label[] _tabLabels = new Label[TabNames.Length];
         private readonly VisualElement[] _headers = new VisualElement[TabNames.Length];
@@ -50,6 +52,7 @@ namespace GeoWar.Game
             _changed = changed;
             SetIcon("chart");
             _offers = new MarketOfferView(frame, session, detail, OnTraded);
+            _pending = new MarketPendingView(Root, session, _offers.OpenSell, _offers.OpenBuy);
 
             VisualElement tabs = UiBuilder.Passive(Root, "gw-builder-tabs");
             for (int i = 0; i < TabNames.Length; i++)
@@ -141,6 +144,7 @@ namespace GeoWar.Game
                 _pages[i].style.display = display;
             }
 
+            _pending.Refresh();
             _offers.Refresh();
         }
 

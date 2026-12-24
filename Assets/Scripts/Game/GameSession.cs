@@ -747,9 +747,9 @@ namespace GeoWar.Game
             return MarketCommands.TryBuy(Definition, World, Player, seller, resource, amountMilli);
         }
 
-        public bool ListForSale(int resource, long amountMilli)
+        public bool ListForSale(int resource, long amountMilli, int pricePermille)
         {
-            return MarketCommands.TryList(World, Player, resource, amountMilli);
+            return MarketCommands.TryList(World, Player, resource, amountMilli, pricePermille);
         }
 
         public bool WithdrawOffer(int resource)

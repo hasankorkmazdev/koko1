@@ -12,6 +12,15 @@ namespace GeoWar.Simulation
         public int Transport;
         public int ArrivalDay;
         public long RemainingMilli;
+
+        // Satın alınırken ödenen birim ücret: fiyat ve yol masrafı.
+        public long UnitCostMilli;
+
+        // Yolda kalan mal için ödenen ücret.
+        public long CostMilli
+        {
+            get { return RemainingMilli * UnitCostMilli / EconomyDefinition.MilliPerUnit; }
+        }
     }
 
     public static class Shipments
@@ -19,7 +28,7 @@ namespace GeoWar.Simulation
         private const int GrowthFactor = 2;
 
         // Malı yola çıkarır. Rotanın var olduğunu çağıran doğrular.
-        public static void Start(EconomyDefinition definition, WorldState world, int buyer, int seller, int resource, long amountMilli)
+        public static void Start(EconomyDefinition definition, WorldState world, int buyer, int seller, int resource, long amountMilli, long unitCostMilli)
         {
             int transport = CountryRoutes.Route(definition, world, buyer, seller);
             if (world.ShipmentCount == world.ShipmentList.Length)
@@ -34,7 +43,8 @@ namespace GeoWar.Simulation
                 Resource = resource,
                 Transport = transport,
                 ArrivalDay = world.Day + CountryRoutes.TransitDays(definition, world, buyer, seller, transport),
-                RemainingMilli = amountMilli
+                RemainingMilli = amountMilli,
+                UnitCostMilli = unitCostMilli
             };
             world.InTransitMilli[buyer * world.ResourceCount + resource] += amountMilli;
         }
@@ -94,7 +104,32 @@ namespace GeoWar.Simulation
                 }
             }
 
-            shipments.Sort((a, b) => a.ArrivalDay != b.ArrivalDay ? a.ArrivalDay.CompareTo(b.ArrivalDay) : a.Seller.CompareTo(b.Seller));
+            shipments.Sort(CompareArrival);
+        }
+
+        // Alıcının bütün sevkiyatları, en önce gelen başta.
+        public static void CollectAll(WorldState world, int buyer, List<Shipment> shipments)
+        {
+            shipments.Clear();
+            for (int i = 0; i < world.ShipmentCount; i++)
+            {
+                if (world.ShipmentList[i].Buyer == buyer)
+                {
+                    shipments.Add(world.ShipmentList[i]);
+                }
+            }
+
+            shipments.Sort(CompareArrival);
+        }
+
+        private static int CompareArrival(Shipment a, Shipment b)
+        {
+            if (a.ArrivalDay != b.ArrivalDay)
+            {
+                return a.ArrivalDay.CompareTo(b.ArrivalDay);
+            }
+
+            return a.Resource != b.Resource ? a.Resource.CompareTo(b.Resource) : a.Seller.CompareTo(b.Seller);
         }
 
         public static int CountFor(WorldState world, int buyer)

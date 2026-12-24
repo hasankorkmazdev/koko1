@@ -1,5 +1,5 @@
 1. Pazar (`ECONOMY.md` 2):
-   1. AI otomatik alıp satar, en yakın tekliften başlar.
+   1. AI otomatik alıp satar, fiyat ve yol ücreti toplamı en düşük tekliften başlar; eşitlikte en yakını seçer.
    2. AI ülkesi yalnızca elinde tutacağından fazlasını satar; stoğu bunun altına inerse satılmamış malını geri çeker. Tuttuğu miktar:
       1. Gıda ve yakıt: barışta 1 yıllık, savaşta 2 yıllık tüketimi.
       2. Mühimmat: barışta bütün ordusunun 60 günlük savaş sarfı; savaşta hiç satmaz.
@@ -8,6 +8,7 @@
       5. İnşaat malzemeleri (çelik, çimento, makine): her malzemeden, onu en çok isteyen tesisi 2 kez kuracak kadarı; 4'teki miktar daha büyükse o.
    3. AI ülkesi barışta 30, savaşta 90 günlük ihtiyacına kadar satın alır.
    4. AI satış listesini haftada bir günceller; ülkeler farklı günlere dağılır. O gün elinde tutacağından fazlasının tamamını satışa koyar, stoğu bunun altına inmişse satılmamış malını geri çeker. Satın alma her gün sürer.
+   5. AI ülkesi piyasa fiyatının en fazla 1,5 katını öder, yol ücreti hariç. Daha pahalı teklif satılmadan bekler.
 2. Tesisler:
    1. AI ülkesi tesis kararlarını 10 günde bir verir; ülkeler farklı günlere dağılır. Oyuncunun kurallarıyla kurar: para, malzeme, boş slot, yatak ve 120 gün.
    2. Eksik:

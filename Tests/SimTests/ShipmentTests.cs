@@ -325,6 +325,11 @@ namespace GeoWar.Tests
             _check("yolda: yalnızca bu kaynak", list.Count == 2);
             _check("yolda: en önce gelen başta", list[0].Seller == 1 && list[1].Seller == 2);
             _check("yolda: ülkenin sevkiyat sayısı", Shipments.CountFor(world, 0) == 3 && Shipments.CountFor(world, 1) == 0);
+
+            Shipments.CollectAll(world, 0, list);
+            _check("yolda: bütün kaynaklar, en geç gelen sonda", list.Count == 3 && list[2].Seller == 2);
+            Shipments.CollectAll(world, 1, list);
+            _check("yolda: başka ülkenin malı girmez", list.Count == 0);
         }
 
         private static void DeliveryDoesNotAllocate()

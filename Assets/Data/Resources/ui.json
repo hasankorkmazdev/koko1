@@ -105,7 +105,9 @@
     { "Label": "Ulaşım", "Groups": [{ "Key": "transport", "Label": "", "Hint": "", "Note": "" }] }
   ],
   "BuildMaterials": ["steel", "cement", "machine"],
-  "MarketAmounts": [100, 1000, 5000, 20000],
+  "MarketAmount": { "Min": 0, "Max": 1000, "Step": 50 },
+  "MarketAmountStartPermille": 250,
+  "MarketPrice": { "Min": 800, "Max": 1500, "Step": 50 },
   "MarketWarningDays": 90,
   "BarWarningDays": 90,
   "MapViews": [
