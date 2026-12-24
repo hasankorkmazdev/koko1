@@ -16,6 +16,10 @@ namespace GeoWar.Simulation
 
         public long Money = NotSet;
 
+        // Ülkenin bütün şehirleri bu vergi ve memnuniyetle başlar.
+        public int TaxPercent = (int)NotSet;
+        public int SatisfactionPercent = (int)NotSet;
+
         // Stok ülkenin nüfusuna göredir: milyon kişi başına miktar. Yazılmayan kaynağın stoğu yoktur.
         public List<InitialStock> StockPerMillion;
 
@@ -72,9 +76,9 @@ namespace GeoWar.Simulation
                 throw Error(SharedName, "dosya yok");
             }
 
-            if (shared.Money < 0 || !IsWritten(shared.StockPerMillion))
+            if (shared.Money < 0 || shared.TaxPercent < 0 || shared.SatisfactionPercent < 0 || !IsWritten(shared.StockPerMillion))
             {
-                throw Error(SharedName, "Money ve StockPerMillion yazılmalı");
+                throw Error(SharedName, "Money, TaxPercent, SatisfactionPercent ve StockPerMillion yazılmalı");
             }
 
             foreach (string name in files.Keys)
@@ -106,6 +110,8 @@ namespace GeoWar.Simulation
             {
                 Core = IsWritten(own.Core) ? own.Core : shared.Core,
                 Money = own.Money >= 0 ? own.Money : shared.Money,
+                TaxPercent = own.TaxPercent != InitialCountryData.NotSet ? own.TaxPercent : shared.TaxPercent,
+                SatisfactionPercent = own.SatisfactionPercent != InitialCountryData.NotSet ? own.SatisfactionPercent : shared.SatisfactionPercent,
                 StockPerMillion = Overlaid(shared.StockPerMillion, own.StockPerMillion, stock => stock.Key),
                 Stock = Overlaid(shared.Stock, own.Stock, stock => stock.Key),
                 Templates = Overlaid(shared.Templates, own.Templates, template => template.Name),
@@ -126,6 +132,7 @@ namespace GeoWar.Simulation
             for (int country = 0; country < countries.Length; country++)
             {
                 SetCore(world, countries, country, cityById, data[country]);
+                SetTaxAndSatisfaction(economy, world, countries, country, data[country]);
                 SetMoneyAndStock(economy, world, countries, country, data[country]);
                 UnitTemplateCommands.AddStarting(military, world, country, data[country].Templates);
                 AddUnits(military, world, countries, country, cityById, data[country]);
@@ -154,6 +161,28 @@ namespace GeoWar.Simulation
                 }
 
                 world.CoreCities[country * world.CityCount + city] = true;
+            }
+        }
+
+        private static void SetTaxAndSatisfaction(EconomyDefinition economy, WorldState world, string[] countries, int country, InitialCountryData data)
+        {
+            BalanceData balance = economy.Balance;
+            if (data.TaxPercent < 0 || data.TaxPercent > balance.TaxMaxPercent || data.TaxPercent % balance.TaxStepPercent != 0)
+            {
+                throw Error(countries[country], "vergi geçersiz: " + data.TaxPercent);
+            }
+
+            if (data.SatisfactionPercent < 0 || data.SatisfactionPercent > FullPercent)
+            {
+                throw Error(countries[country], "memnuniyet geçersiz: " + data.SatisfactionPercent);
+            }
+
+            for (int i = world.CountryCityStart[country]; i < world.CountryCityStart[country + 1]; i++)
+            {
+                int city = world.CountryCities[i];
+                world.CityTaxPercent[city] = data.TaxPercent;
+                world.CityNextTaxPercent[city] = data.TaxPercent;
+                world.Satisfaction[city] = data.SatisfactionPercent * EconomyDefinition.Permille / FullPercent;
             }
         }
 

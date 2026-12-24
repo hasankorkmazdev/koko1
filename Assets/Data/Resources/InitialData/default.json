@@ -1,5 +1,7 @@
 {
   "Money": 500000,
+  "TaxPercent": 20,
+  "SatisfactionPercent": 70,
   "StockPerMillion": [
     { "Key": "food", "Units": 600 }, { "Key": "medicine", "Units": 180 }, { "Key": "fuel", "Units": 200 }, { "Key": "gas", "Units": 30 }, { "Key": "oil", "Units": 30 }, { "Key": "coal", "Units": 25 },
     { "Key": "steel", "Units": 100 }, { "Key": "spare", "Units": 60 }, { "Key": "iron", "Units": 80 }, { "Key": "cement", "Units": 40 }, { "Key": "limestone", "Units": 40 }, { "Key": "chemical", "Units": 30 },

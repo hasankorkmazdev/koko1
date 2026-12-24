@@ -141,7 +141,7 @@ namespace GeoWar.Simulation
         public long TaxIncomePerMillionPerPercent;
         public int TaxMaxPercent;
         public int TaxStepPercent;
-        public long GrowthPerMillionPerDay;
+        public long GrowthSpeedPermille;
         public long StarvationPerMillionPerDay;
         public int MarketTargetDays;
         public int MarketWarTargetDays;

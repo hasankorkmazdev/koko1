@@ -480,8 +480,9 @@ namespace GeoWar.Simulation
                 world.Satisfaction[city] = Math.Max(0, Math.Min(Permille, satisfaction));
 
                 long people = world.Population[city];
-                long growth = foodRatio >= Permille ? balance.GrowthPerMillionPerDay : -balance.StarvationPerMillionPerDay;
-                world.Population[city] = people + people * growth / Million;
+                world.Population[city] = people + (foodRatio >= Permille
+                    ? PopulationTable.DailyGrowth(people, world.CountryGrowthPerMillionPerYear[country], balance.GrowthSpeedPermille)
+                    : -people * balance.StarvationPerMillionPerDay / Million);
                 income += TaxCommands.DailyIncomeMilli(balance, people, taxPercent);
             }
 

@@ -137,6 +137,9 @@ namespace GeoWar.Simulation
         // İsyana kendisi cevap veren ülke: oyuncu. AI ülkeleri hemen cevap verir.
         public readonly bool[] CountryPlayerControlled;
 
+        // Gıda yettiğinde yıllık nüfus artışı; nüfusu azalan ülkede eksidir.
+        public readonly int[] CountryGrowthPerMillionPerYear;
+
         // İsyancı devletin çıktığı ülke ve ülkeden çıkan isyancı devlet. Yoksa NoCountry.
         public readonly int[] RebelParent;
         public readonly int[] RebelStateOf;
@@ -285,6 +288,7 @@ namespace GeoWar.Simulation
             CountryCities = new int[cityCount];
             CountrySlots = new int[facilityCount];
             CountryPlayerControlled = new bool[countryCount];
+            CountryGrowthPerMillionPerYear = new int[countryCount];
             RebelParent = new int[countryCount];
             RebelStateOf = new int[countryCount];
             CountryCapital = new int[countryCount];

@@ -7,6 +7,7 @@ namespace GeoWar.Simulation
     [Serializable]
     public sealed class PopulationData
     {
+        public string GrowthSource;
         public List<PopulationSourceData> Sources;
         public List<CityPopulationData> Cities;
     }
@@ -15,6 +16,7 @@ namespace GeoWar.Simulation
     public sealed class PopulationSourceData
     {
         public string Country;
+        public int GrowthPerMillionPerYear;
         public string Date;
         public string Source;
         public string Note;
@@ -31,6 +33,16 @@ namespace GeoWar.Simulation
 
     public static class PopulationTable
     {
+        private const long DaysPerYear = 365;
+
+        // En yakın kişiye yuvarlanır; aşağı yuvarlansaydı küçük şehirler ülkesinin oranından yavaş büyürdü.
+        public static long DailyGrowth(long people, long perMillionPerYear, long speedPermille)
+        {
+            const long Whole = EconomyDefinition.Million * EconomyDefinition.Permille * DaysPerYear;
+            long change = people * perMillionPerYear * speedPermille;
+            return (change + (change < 0 ? -Whole : Whole) / 2) / Whole;
+        }
+
         // Nüfuslar şehir sırasıyla döner: haritadaki il sırası şehir sırasıdır.
         // Verisi eksik şehir hata verir; oyun sessizce yanlış sayıyla açılmaz.
         public static long[] ForCities(PopulationData data, string[] provinceIds, int cityCount)
@@ -51,6 +63,21 @@ namespace GeoWar.Simulation
             }
 
             return populations;
+        }
+
+        // Ülkelerin yıllık nüfus artışı, ülke sırasıyla; nüfusu azalan ülkede eksidir. Verisi eksik ülke hata verir.
+        public static int[] GrowthForCountries(PopulationData data, string[] countries)
+        {
+            return Array.ConvertAll(countries, country =>
+            {
+                PopulationSourceData source = data.Sources.Find(item => item.Country == country);
+                if (source == null || source.GrowthPerMillionPerYear == 0)
+                {
+                    throw new InvalidOperationException("Nüfus artış verisi eksik: " + country);
+                }
+
+                return source.GrowthPerMillionPerYear;
+            });
         }
     }
 }

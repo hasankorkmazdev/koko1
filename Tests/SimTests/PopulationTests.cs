@@ -22,6 +22,7 @@ namespace GeoWar.Tests
             CountryTotalsMatchTheirSources(check, data, map);
             EverySourceIsNamed(check, data, map);
             MissingCityIsAnError(check, data);
+            GrowthFollowsTheCountry(check, data, map, definition);
             GeneratorUsesTheList(check, definition);
             GeneratorStaysRandomWithoutAList(check, definition);
         }
@@ -108,6 +109,45 @@ namespace GeoWar.Tests
             }
 
             check("nüfus: eksik şehir hata verir", failed);
+        }
+
+        private static void GrowthFollowsTheCountry(Action<string, bool> check, PopulationData data, MapData map, EconomyDefinition definition)
+        {
+            int[] growth = PopulationTable.GrowthForCountries(data, map.Countries);
+            check("artış: Türkiye yılda %1,27", growth[Array.IndexOf(map.Countries, "TR")] == 12700);
+            check("artış: Rusya azalır", growth[Array.IndexOf(map.Countries, "RU")] < 0);
+
+            bool failed = false;
+            try
+            {
+                PopulationTable.GrowthForCountries(data, new[] { "XX" });
+            }
+            catch (InvalidOperationException)
+            {
+                failed = true;
+            }
+
+            check("artış: eksik ülke hata verir", failed);
+            check("artış: hız çarpanı oranı büyütür", PopulationTable.DailyGrowth(3650000, 10000, 1000) == 100 && PopulationTable.DailyGrowth(3650000, 10000, 2000) == 200);
+            check("artış: eksi oran aynı ölçüde azaltır", PopulationTable.DailyGrowth(3650000, -10000, 1000) == -100);
+
+            var settings = new WorldGeneratorSettings
+            {
+                CitiesPerCountry = new[] { 1, 1, 1 },
+                CityPopulations = new long[] { 3650000, 3650000, 3650000 },
+                CountryGrowthPerMillionPerYear = new[] { 10000, 30000, -10000 },
+                FacilitiesPerCity = 1,
+                Seed = 4
+            };
+            WorldState world = WorldGenerator.Create(definition, settings);
+            world.Stock[2 * world.ResourceCount + definition.Food] = 0;
+            for (int country = 0; country < 3; country++)
+            {
+                EconomySimulator.AdvanceCountry(definition, world, country);
+            }
+
+            check("artış: her ülke kendi oranıyla büyür", world.Population[0] == 3650100 && world.Population[1] == 3650300);
+            check("artış: gıda yoksa oran değil açlık geçerlidir", world.Population[2] == 3650000 - 3650000 * definition.Balance.StarvationPerMillionPerDay / EconomyDefinition.Million);
         }
 
         private static void GeneratorUsesTheList(Action<string, bool> check, EconomyDefinition definition)

@@ -130,7 +130,7 @@
     "TaxIncomePerMillionPerPercent": 700,
     "TaxMaxPercent": 100,
     "TaxStepPercent": 5,
-    "GrowthPerMillionPerDay": 40,
+    "GrowthSpeedPermille": 1000,
     "StarvationPerMillionPerDay": 200,
     "MarketTargetDays": 30,
     "MarketWarTargetDays": 90,

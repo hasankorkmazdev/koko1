@@ -9,6 +9,7 @@
    5. Units: birlikler (Template, City, Count). City il kodudur (ör. `TR-06`) veya `capital`.
    6. Facilities: tesisler (City, Building, Recipe, Level, Progress). Recipe yazılmazsa tesisin ilk ürünü, Level yazılmazsa 1. seviye geçerlidir. Progress sonraki seviyeye ilerlemedir, yüzdedir; yazılmazsa 0'dır.
    7. Core: ülkenin çekirdek toprağı, il kodlarıyla. Yazılmazsa ülkenin başladığı şehirlerdir. Ülkenin başlangıçta elinde olmayan bir şehir de yazılabilir.
+   8. TaxPercent ve SatisfactionPercent: ülkenin bütün şehirlerinin başlangıç vergisi ve memnuniyeti, yüzdeyle. Bütün ülkeler %20 vergi ve %70 memnuniyetle başlar. Vergi 5'in katı olmalıdır. Memnuniyet sonra şehrin koşullarına göre değişir.
 5. Ülkenin yazdığı stok ve şemalar ortak olanların üstüne biner: aynı kaynak veya aynı adlı şema değişir, yenisi eklenir.
 6. Units ve Facilities yazılmışsa listenin tamamı ülkenin dosyasından gelir. Birliksiz başlayacak ülkede Count 0 yazılır.
 7. Oyundaki her ülkenin tesis listesi kendi dosyasındadır. Liste şarttır: Facilities boş bırakılırsa oyun açılışta hata verir, rastgele tesis dağıtılmaz.

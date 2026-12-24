@@ -281,6 +281,8 @@ namespace GeoWar.Simulation
                 world.RebelParent[slot] = parent;
                 world.RebelStateOf[parent] = slot;
                 world.CountryCapital[slot] = city;
+                world.CountryGrowthPerMillionPerYear[slot] = world.CountryGrowthPerMillionPerYear[parent];
+
                 // Ana ülkenin süren geliştirmesi geçmez; devlet biten seviyeyle başlar.
                 EnergyCommands.SetGridLevel(definition, world, slot, world.GridLevel[parent]);
                 UnitTemplate garrison = CityGarrisons.TemplateOf(world, parent);

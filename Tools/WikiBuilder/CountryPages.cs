@@ -52,6 +52,7 @@ namespace GeoWar.Tools.Wiki
             body.Append(Html.Facts(
                 ("Başkent", Html.Text(_data.Map.ProvinceNames[capital])),
                 ("Nüfus", Html.Number(Population(country))),
+                ("Yıllık nüfus artışı", GrowthText(view.Key)),
                 ("Şehir", _data.Cities(country).Count().ToString()),
                 ("Hazine", Html.Number(initial.Money * _data.Economy.QuantityBase))));
             List<string> enemies = _data.Ui.StartingWars.Where(war => war.A == view.Key || war.B == view.Key).Select(war => _site.CountryLink(war.A == view.Key ? war.B : war.A)).ToList();
@@ -206,6 +207,13 @@ namespace GeoWar.Tools.Wiki
         {
             string code = id == InitialData.CapitalCity ? _data.Country(country).Capital : id;
             return _data.Map.ProvinceNames[Array.IndexOf(_data.Map.ProvinceIds, code)];
+        }
+
+        private string GrowthText(string country)
+        {
+            const double PerPercent = Million / 100;
+            int growth = PopulationTable.GrowthForCountries(_data.Population, new[] { country })[0];
+            return "%" + Html.Number(growth / PerPercent);
         }
 
         private long Population(int country)

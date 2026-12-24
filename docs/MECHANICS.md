@@ -67,10 +67,11 @@
     1. Şehirler nüfuslarına göre gıda tüketir.
     2. Gıda yetmezse memnuniyet düşer.
     3. Nüfus artış oranı:
-       1. Her ülkenin taban artış oranı gerçek veriden gelir; ülkeler arasındaki fark korunur.
-       2. Taban oran bir oyun çarpanıyla hızlandırılır; çarpan denge aşamasında belirlenir.
-       3. Gıda fazlası artışı hızlandırır, gıda açığı nüfusu azaltır.
-       4. Savaşın nüfusa etkisi: `WAR.md` 8.
+       1. Her ülkenin yıllık artış oranı gerçek veriden gelir (1999-2002 ortalaması, `population.json`). Oranı eksi olan ülkenin nüfusu gıda yetse de azalır (ör. Rusya).
+       2. Oran bir oyun çarpanıyla hızlandırılabilir; çarpan şimdilik 1'dir (`economy.json`, `GrowthSpeedPermille`).
+       3. Gıda yetmezse nüfus günde milyonda 200 azalır. Gıda fazlasının artışı hızlandırması henüz oyunda yok.
+       4. Şehir el değiştirince yeni sahibinin oranıyla büyür. İsyancı devlet ana ülkenin oranını alır.
+       5. Savaşın nüfusa etkisi: `WAR.md` 8.
     4. Nüfus arttıkça vergi geliri artar.
     5. Halk tüketimi:
        1. Nüfus gıda dışında ilaç ve yakıt da tüketir.

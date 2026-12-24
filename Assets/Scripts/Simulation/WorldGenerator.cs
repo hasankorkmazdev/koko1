@@ -14,6 +14,10 @@ namespace GeoWar.Simulation
         // Doluysa şehirler bu nüfuslarla başlar. Boşsa örnek dünya için aralıktan rastgele seçilir.
         public long[] CityPopulations;
 
+        // Ülkelerin yıllık nüfus artışı. Verilmezse hepsi SampleGrowthPerMillionPerYear ile büyür.
+        public int[] CountryGrowthPerMillionPerYear;
+        public int SampleGrowthPerMillionPerYear = 14600;
+
         // Doluysa yataklar bu yoğunluklardan gelir: [şehir * tesis türü sayısı + tesis türü], binde; 0 yatak yok demektir.
         // Boşsa örnek dünya için her şehre rastgele yatak seçilir.
         public int[] DepositPermille;
@@ -33,6 +37,8 @@ namespace GeoWar.Simulation
         public int MaxStartingLevel = 3;
         public int MinDeposits = 1;
         public int MaxDeposits = 3;
+
+        // Örnek dünyanın vergisi ve memnuniyeti. Oyunda ikisi de InitialData dosyalarından gelir.
         public int TaxPercent = 20;
         public int StartingSatisfactionPermille = 700;
     }
@@ -95,6 +101,9 @@ namespace GeoWar.Simulation
             {
                 world.CountryCityStart[country] = nextCity;
                 world.CountryFacilityStart[country] = nextSlot;
+                world.CountryGrowthPerMillionPerYear[country] = settings.CountryGrowthPerMillionPerYear != null
+                    ? settings.CountryGrowthPerMillionPerYear[country]
+                    : settings.SampleGrowthPerMillionPerYear;
                 world.RandomState[country] = DeterministicRandom.Next(ref random);
                 world.Money[country] = settings.StartingMoney * definition.QuantityBase;
                 EnergyCommands.SetGridLevel(definition, world, country, EnergyCommands.FirstGridLevel);

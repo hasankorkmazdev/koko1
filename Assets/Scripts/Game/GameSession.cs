@@ -106,6 +106,7 @@ namespace GeoWar.Game
             {
                 CitiesPerCountry = citiesPerCountry,
                 CityPopulations = PopulationTable.ForCities(population, map.ProvinceIds, cityCount),
+                CountryGrowthPerMillionPerYear = PopulationTable.GrowthForCountries(population, map.Countries),
                 DepositPermille = DepositTable.ForCities(definition, deposits, map.Countries, map.ProvinceCountry, map.ProvinceIds, cityCount),
                 Seed = WorldSeed,
                 FacilitiesPerCity = 0

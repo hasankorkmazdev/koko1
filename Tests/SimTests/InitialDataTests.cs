@@ -33,6 +33,7 @@ namespace GeoWar.Tests
 
             FilesFitTheMap();
             MoneyAndStockFollowTheCountry();
+            TaxAndSatisfactionFollowTheCountry();
             OnlyWrittenValuesChange();
             UnitsStartReady();
             CoreCitiesAreWrittenByCode();
@@ -50,6 +51,7 @@ namespace GeoWar.Tests
             {
                 CitiesPerCountry = cities,
                 CityPopulations = PopulationTable.ForCities(PopulationTests.LoadData(), map.ProvinceIds, cities.Sum()),
+                CountryGrowthPerMillionPerYear = PopulationTable.GrowthForCountries(PopulationTests.LoadData(), map.Countries),
                 DepositPermille = DepositTable.ForCities(_economy, DepositTests.LoadData(), map.Countries, map.ProvinceCountry, map.ProvinceIds, cities.Sum()),
                 FacilitiesPerCity = 0
             });
@@ -65,6 +67,7 @@ namespace GeoWar.Tests
             InitialData.Apply(_economy, _military, world, map.Countries, map.ProvinceIds, data);
 
             IEnumerable<int> countries = Enumerable.Range(0, map.Countries.Length);
+            _check("başlangıç: her şehir %20 vergi ve %70 memnuniyetle başlar", world.CityTaxPercent.All(tax => tax == 20) && world.Satisfaction.All(value => value == 700));
             _check("başlangıç: her ülkenin parası ve stoğu var", countries.All(country => world.Money[country] > 0 && Stock(world, country, "food") > 0));
             IEnumerable<int> withoutStock = countries.Where(country => data[country].Stock.Count == 0);
             _check("başlangıç: stok yazmayan ülkenin askeri ürünü yok", withoutStock.All(country => Stock(world, country, "rifle") == 0 && Stock(world, country, "tank") == 0));
@@ -231,6 +234,17 @@ namespace GeoWar.Tests
             _check("başlangıç: askeri ürün yazılmadıysa boştur", Stock(world, First, "rifle") == 0 && Stock(world, Second, "tank") == 0);
         }
 
+        private static void TaxAndSatisfactionFollowTheCountry()
+        {
+            WorldState world = Applied(new InitialCountryData { TaxPercent = 0, SatisfactionPercent = 45 });
+            int own = world.CountryCities[world.CountryCityStart[First]];
+            int other = world.CountryCities[world.CountryCityStart[Second]];
+            _check("başlangıç: vergi ve memnuniyet ülkenin dosyasından gelir", world.CityTaxPercent[own] == 0 && world.CityNextTaxPercent[own] == 0 && world.Satisfaction[own] == 450);
+            _check("başlangıç: yazmayan ülke ortak vergi ve memnuniyetle başlar", world.CityTaxPercent[other] == 30 && world.CityNextTaxPercent[other] == 30 && world.Satisfaction[other] == 600);
+            _check("başlangıç: adıma uymayan vergi hatadır", Fails(() => Applied(new InitialCountryData { TaxPercent = 23 })));
+            _check("başlangıç: %100'ü aşan memnuniyet hatadır", Fails(() => Applied(new InitialCountryData { SatisfactionPercent = 101 })));
+        }
+
         private static void OnlyWrittenValuesChange()
         {
             InitialCountryData shared = Shared();
@@ -388,6 +402,8 @@ namespace GeoWar.Tests
             return new InitialCountryData
             {
                 Money = 50,
+                TaxPercent = 30,
+                SatisfactionPercent = 60,
                 StockPerMillion = new List<InitialStock> { new InitialStock { Key = "steel", Units = 5 }, new InitialStock { Key = "machine", Units = 3 } },
                 Templates = new List<UnitTemplateData> { Template("Garnizon", true, 300), Template("Piyade", false, 1000) },
                 Units = new List<InitialUnit> { Units("Piyade", InitialData.CapitalCity, 3) }
