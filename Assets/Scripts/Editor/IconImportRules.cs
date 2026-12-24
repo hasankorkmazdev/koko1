@@ -10,6 +10,8 @@ namespace GeoWar.EditorTools
     {
         private const string IconRoot = "Assets/Art/Resources/Icons/";
         private const string UnitIconRoot = IconRoot + "Military/";
+        private const string StatusIconRoot = IconRoot + "Status/";
+        private const string ActionIconRoot = IconRoot + "Actions/";
         private const uint RulesVersion = 1;
 
         // Kural değişince artırılır; görseller kendiliğinden yeniden içe aktarılır.
@@ -32,10 +34,12 @@ namespace GeoWar.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
         }
 
-        // Birlik simgeleri tek renklidir ve oyunda oyuncunun seçtiği renge boyanır: oyuna beyaz girer, dosyanın kendisi değişmez.
+        // Birlik, tesis durumu ve düğme simgeleri tek renklidir, oyunda boyanır: oyuna beyaz girer, dosyanın kendisi değişmez.
         private void OnPostprocessTexture(Texture2D texture)
         {
-            if (!assetPath.StartsWith(UnitIconRoot, StringComparison.Ordinal))
+            if (!assetPath.StartsWith(UnitIconRoot, StringComparison.Ordinal)
+                && !assetPath.StartsWith(StatusIconRoot, StringComparison.Ordinal)
+                && !assetPath.StartsWith(ActionIconRoot, StringComparison.Ordinal))
             {
                 return;
             }

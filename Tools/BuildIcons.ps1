@@ -1,13 +1,21 @@
 # IconSources altindaki orijinal gorsellerden oyunun kaynak ikonlarini uretir:
 # seffaf boslugu kirpar, 128x128'e kucultur, koyu ikonlara acik kenar ekler.
-# Kullanim: powershell -ExecutionPolicy Bypass -File Tools/BuildIcons.ps1
+# Kullanim: powershell -ExecutionPolicy Bypass -File Tools/BuildIcons.ps1 [-Only Status]
+# -Only verilirse yalnizca IconSources altindaki o klasor islenir.
+param([string]$Only = '')
 
 $ErrorActionPreference = 'Stop'
 
 $Roots = @(
     @{ Source = 'IconSources\Economy'; Target = 'Assets\Art\Resources\Icons\Economy' },
-    @{ Source = 'IconSources\Facilities'; Target = 'Assets\Art\Resources\Icons\Facilities' }
+    @{ Source = 'IconSources\Facilities'; Target = 'Assets\Art\Resources\Icons\Facilities' },
+    @{ Source = 'IconSources\Status'; Target = 'Assets\Art\Resources\Icons\Status' },
+    @{ Source = 'IconSources\Actions'; Target = 'Assets\Art\Resources\Icons\Actions' }
 )
+if ($Only) {
+    $Roots = @($Roots | Where-Object { (Split-Path $_.Source -Leaf) -eq $Only })
+    if ($Roots.Count -eq 0) { throw "Klasor yok: $Only" }
+}
 $IconSize = 128
 $MarginPixels = 4
 $RimPixels = 3
