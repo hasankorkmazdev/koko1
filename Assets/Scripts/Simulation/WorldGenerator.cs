@@ -17,6 +17,8 @@ namespace GeoWar.Simulation
         // Doluysa yataklar bu yoğunluklardan gelir: [şehir * tesis türü sayısı + tesis türü], binde; 0 yatak yok demektir.
         // Boşsa örnek dünya için her şehre rastgele yatak seçilir.
         public int[] DepositPermille;
+
+        // Örnek dünyada şehir başına rastgele kurulan tesis. Oyunda 0'dır: tesisler InitialData dosyalarından gelir.
         public int FacilitiesPerCity = 4;
         public ulong Seed = 1;
         public int ExtractionPercent = 35;

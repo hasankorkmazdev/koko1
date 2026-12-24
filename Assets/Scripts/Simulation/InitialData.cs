@@ -24,7 +24,7 @@ namespace GeoWar.Simulation
         public List<UnitTemplateData> Templates;
         public List<InitialUnit> Units;
 
-        // Boşsa ülkenin tesisleri WorldGenerator'ın rastgele dağıttığı gibi kalır.
+        // Her ülke için şarttır; yazılmazsa oyun açılmaz.
         public List<InitialFacility> Facilities;
     }
 
@@ -88,7 +88,13 @@ namespace GeoWar.Simulation
             return Array.ConvertAll(countries, country =>
             {
                 InitialCountryData own;
-                return Merge(shared, files.TryGetValue(country, out own) ? own : new InitialCountryData());
+                InitialCountryData merged = Merge(shared, files.TryGetValue(country, out own) ? own : new InitialCountryData());
+                if (!IsWritten(merged.Facilities))
+                {
+                    throw Error(country, "Facilities yazılmalı");
+                }
+
+                return merged;
             });
         }
 
@@ -212,16 +218,6 @@ namespace GeoWar.Simulation
 
         private static void SetFacilities(EconomyDefinition economy, WorldState world, string[] countries, int country, Dictionary<string, int> cityById, InitialCountryData data)
         {
-            if (!IsWritten(data.Facilities))
-            {
-                return;
-            }
-
-            for (int i = world.CountryFacilityStart[country]; i < world.CountryFacilityStart[country + 1]; i++)
-            {
-                FacilityCommands.ClearSlot(economy, world, world.CountrySlots[i]);
-            }
-
             foreach (InitialFacility facility in data.Facilities)
             {
                 int city = CityOf(world, countries, country, cityById, facility.City);

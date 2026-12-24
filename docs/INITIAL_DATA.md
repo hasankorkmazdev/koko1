@@ -11,7 +11,7 @@
    7. Core: ülkenin çekirdek toprağı, il kodlarıyla. Yazılmazsa ülkenin başladığı şehirlerdir. Ülkenin başlangıçta elinde olmayan bir şehir de yazılabilir.
 5. Ülkenin yazdığı stok ve şemalar ortak olanların üstüne biner: aynı kaynak veya aynı adlı şema değişir, yenisi eklenir.
 6. Units ve Facilities yazılmışsa listenin tamamı ülkenin dosyasından gelir. Birliksiz başlayacak ülkede Count 0 yazılır.
-7. Oyundaki her ülkenin tesis listesi kendi dosyasındadır. Facilities boş bırakılırsa ülkenin tesisleri rastgele dağıtılır.
+7. Oyundaki her ülkenin tesis listesi kendi dosyasındadır. Liste şarttır: Facilities boş bırakılırsa oyun açılışta hata verir, rastgele tesis dağıtılmaz.
 8. Para ve stok 1'lik yazılır; oyun çarpanla büyütür (`RESOURCES.md` 12).
 9. Başlangıç birliğinin eğitimi bitmiş, ekipmanı tamdır; askerleri nüfustan, ekipmanı stoktan düşmez.
 10. Başlangıç tesisi kurulmuş ve çalışır haldedir; şehrin slotu, yatağı ve kıyısı uymalıdır.

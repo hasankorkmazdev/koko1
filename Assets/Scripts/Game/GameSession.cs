@@ -21,8 +21,6 @@ namespace GeoWar.Game
         private const string InitialDataFolder = "InitialData";
         private const int PercentDivisor = 10;
         private const int WorldSeed = 1;
-        private const int SampleFacilitiesPerCity = 2;
-        private const int SampleMaxStartingLevel = 2;
         private const int ShortMonthLength = 3;
 
         public readonly MapData Map;
@@ -110,8 +108,7 @@ namespace GeoWar.Game
                 CityPopulations = PopulationTable.ForCities(population, map.ProvinceIds, cityCount),
                 DepositPermille = DepositTable.ForCities(definition, deposits, map.Countries, map.ProvinceCountry, map.ProvinceIds, cityCount),
                 Seed = WorldSeed,
-                FacilitiesPerCity = SampleFacilitiesPerCity,
-                MaxStartingLevel = SampleMaxStartingLevel
+                FacilitiesPerCity = 0
             });
             MarkCoastalCities();
 

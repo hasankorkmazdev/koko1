@@ -36,7 +36,7 @@ namespace GeoWar.Tests
             OnlyWrittenValuesChange();
             UnitsStartReady();
             CoreCitiesAreWrittenByCode();
-            WrittenFacilitiesReplaceTheRandomOnes();
+            OnlyWrittenFacilitiesAreBuilt();
             PortsCanBeWritten();
             WrongDataIsAnError();
         }
@@ -51,7 +51,7 @@ namespace GeoWar.Tests
                 CitiesPerCountry = cities,
                 CityPopulations = PopulationTable.ForCities(PopulationTests.LoadData(), map.ProvinceIds, cities.Sum()),
                 DepositPermille = DepositTable.ForCities(_economy, DepositTests.LoadData(), map.Countries, map.ProvinceCountry, map.ProvinceIds, cities.Sum()),
-                FacilitiesPerCity = 2
+                FacilitiesPerCity = 0
             });
             for (int country = 0; country < map.Countries.Length; country++)
             {
@@ -274,9 +274,8 @@ namespace GeoWar.Tests
             _check("çekirdek: bilinmeyen şehir hatadır", Fails(() => Applied(new InitialCountryData { Core = new List<string> { "AA-99" } })));
         }
 
-        private static void WrittenFacilitiesReplaceTheRandomOnes()
+        private static void OnlyWrittenFacilitiesAreBuilt()
         {
-            WorldState plain = NewWorld();
             WorldState world = Applied(new InitialCountryData
             {
                 Facilities = new List<InitialFacility>
@@ -297,8 +296,7 @@ namespace GeoWar.Tests
             _check("başlangıç: tesis kurulmuş ve çalışır haldedir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && world.FacilityMachineDays[slot] > 0));
             int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityRecipe[slots[0]]);
             _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[0]] == links * _economy.Balance.KombinaPermillePerLink);
-            _check("başlangıç: listesi olmayan ülkenin tesisleri değişmez", SlotsOf(world, Second)
-                .All(slot => world.FacilityBuilding[slot] == plain.FacilityBuilding[slot] && world.FacilityLevel[slot] == plain.FacilityLevel[slot]));
+            _check("başlangıç: diğer ülkede de yalnızca kendi listesi kurulur", SlotsOf(world, Second).Count(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding) == 1);
         }
 
         private static void PortsCanBeWritten()
@@ -315,8 +313,15 @@ namespace GeoWar.Tests
 
         private static void WrongDataIsAnError()
         {
-            _check("başlangıç: bilinmeyen ülke dosyası hatadır", Fails(() => InitialData.ForCountries(
-                new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { "XX", new InitialCountryData() } }, Countries)));
+            Dictionary<string, InitialCountryData> unknown = FilesWith(new InitialCountryData());
+            unknown.Add("XX", new InitialCountryData());
+            _check("başlangıç: bilinmeyen ülke dosyası hatadır", Fails(() => InitialData.ForCountries(unknown, Countries)));
+            Dictionary<string, InitialCountryData> unlisted = FilesWith(new InitialCountryData());
+            _check("başlangıç: her ülkenin listesi varsa hata yok", !Fails(() => InitialData.ForCountries(unlisted, Countries)));
+            unlisted[Countries[Second]].Facilities = new List<InitialFacility>();
+            _check("başlangıç: tesis listesi boş ülke hatadır", Fails(() => InitialData.ForCountries(unlisted, Countries)));
+            unlisted.Remove(Countries[Second]);
+            _check("başlangıç: dosyası olmayan ülke hatadır", Fails(() => InitialData.ForCountries(unlisted, Countries)));
             _check("başlangıç: ortak dosya şarttır", Fails(() => InitialData.ForCountries(new Dictionary<string, InitialCountryData>(), Countries)));
             _check("başlangıç: yabancı şehir hatadır", Fails(() => Applied(new InitialCountryData { Units = new List<InitialUnit> { Units("Piyade", "BB-1", 1) } })));
             _check("başlangıç: garnizon birlik olmaz", Fails(() => Applied(new InitialCountryData { Units = new List<InitialUnit> { Units("Garnizon", "AA-1", 1) } })));
@@ -343,8 +348,15 @@ namespace GeoWar.Tests
 
         private static void ApplyTo(WorldState world, InitialCountryData own)
         {
-            var files = new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { Countries[First], own } };
-            InitialData.Apply(_economy, _military, world, Countries, CityIds(), InitialData.ForCountries(files, Countries));
+            InitialData.Apply(_economy, _military, world, Countries, CityIds(), InitialData.ForCountries(FilesWith(own), Countries));
+        }
+
+        // Tesis listesi şarttır: testin yazmadığı ülkeye tek fabrika verilir.
+        private static Dictionary<string, InitialCountryData> FilesWith(InitialCountryData own)
+        {
+            own.Facilities = own.Facilities ?? new List<InitialFacility> { Facility("AA-1", "steel_factory", null, 1) };
+            var other = new InitialCountryData { Facilities = new List<InitialFacility> { Facility("BB-1", "steel_factory", null, 1) } };
+            return new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { Countries[First], own }, { Countries[Second], other } };
         }
 
         // Yatak verisi yalnızca ikinci şehirde altın tanır.
@@ -357,7 +369,7 @@ namespace GeoWar.Tests
                 CountryCount = Countries.Length,
                 CityCount = Countries.Length * CitiesPerCountry,
                 DepositPermille = deposits,
-                FacilitiesPerCity = 2
+                FacilitiesPerCity = 0
             });
         }
 
