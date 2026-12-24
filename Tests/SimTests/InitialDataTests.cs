@@ -97,7 +97,7 @@ namespace GeoWar.Tests
             _check("başlangıç: Suriye'nin sınır birlikleri araçlı ve hazır", units.Where(unit => border.Contains(unit.City))
                 .All(unit => unit.Template.Counts[vehicle] > 0 && unit.TrainingDays == 0 && _military.FillPermille(unit) == EconomyDefinition.Permille));
             _check("başlangıç: Suriye'nin yedek ekipmanı var", Enumerable.Range(0, _economy.ResourceCount)
-                .Where(resource => _economy.ResourceStartsEmpty[resource]).All(resource => world.Stock[syria * world.ResourceCount + resource] > 0));
+                .Where(_economy.IsDefenseProduct).All(resource => world.Stock[syria * world.ResourceCount + resource] > 0));
         }
 
         private static void SyriaStartsWithItsOwnFacilities(WorldState world, int syria, InitialCountryData file)
@@ -157,7 +157,6 @@ namespace GeoWar.Tests
                 && slots.All(slot => !FacilityCommands.IsReadyToUpgrade(_economy, world, slot)));
             _check("başlangıç: Türkiye'nin 15 tugayı hazır", world.CountryUnits[turkey].Count == 15
                 && world.CountryUnits[turkey].All(unit => unit.TrainingDays == 0 && _military.FillPermille(unit) == EconomyDefinition.Permille));
-            _check("başlangıç: Türkiye'nin tesisleri devletindir", slots.All(slot => !world.FacilityPrivate[slot]));
 
             // Kurulumda kalan boş yer oyuncunundur: ülkenin en az üçte biri boş. 2000'de Türkiye tank üretmiyordu; öbür ürünlerin hepsinin fabrikası var.
             // Santraller sayılmaz: 2000'de güneş ve rüzgar santrali yoktu.
@@ -256,8 +255,8 @@ namespace GeoWar.Tests
                 && slots.Select(slot => _economy.RecipeKeys[world.FacilityRecipe[slot]]).SequenceEqual(new[] { "steel", "machine", "gold_mine", "ammunition" }));
             _check("başlangıç: ilerleme yüzdeyle yazılır", world.FacilityExperience[slots[0]] == 0
                 && world.FacilityExperience[slots[3]] == FacilityCommands.ExperienceNeeded(_economy, 2) * 40 / 100);
-            _check("başlangıç: tesis kurulmuş ve devletindir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && !world.FacilityPrivate[slot] && world.FacilityMachineDays[slot] > 0));
-            int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityBuilding[slots[0]]);
+            _check("başlangıç: tesis kurulmuş ve çalışır haldedir", slots.All(slot => world.FacilityBuildDays[slot] == 0 && world.FacilityMachineDays[slot] > 0));
+            int links = FacilityCommands.LinkCount(_economy, world, 0, world.FacilityRecipe[slots[0]]);
             _check("başlangıç: kombina hesaplanır", links > 0 && world.FacilityKombinaPermille[slots[0]] == links * _economy.Balance.KombinaPermillePerLink);
             _check("başlangıç: listesi olmayan ülkenin tesisleri değişmez", SlotsOf(world, Second)
                 .All(slot => world.FacilityBuilding[slot] == plain.FacilityBuilding[slot] && world.FacilityLevel[slot] == plain.FacilityLevel[slot]));

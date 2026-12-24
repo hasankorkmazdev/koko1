@@ -44,6 +44,11 @@ namespace GeoWar.Tests
             WarCommands.TryDeclare(world, Player, Target);
 
             _check("savaş ilanı: ticaret yolu kapanır", openBefore && CountryRoutes.Route(_definition, world, Player, Target) == CountryRoutes.NoRoute);
+            int steel = _definition.ResourceIndex("steel");
+            long amount = EconomyDefinition.MilliPerUnit;
+            world.OfferMilli[Target * world.ResourceCount + steel] = amount;
+            _check("savaş ilanı: alım engelinin sebebi savaştır", MarketCommands.CheckBuy(_definition, world, Player, Target, steel, amount) == TradeBlock.AtWar
+                && !MarketCommands.TryBuy(_definition, world, Player, Target, steel, amount));
         }
 
         private static void BadDeclarationsAreRejected()

@@ -95,13 +95,13 @@ $r = Tap 75 49; Check 'stock cell hits a button' ($r -eq 'button') $r
 Check 'window opened on cell 1' ((Call 'state').resourceCell -eq 1) (Call 'state').resourceCell
 $over = CallRaw 'labels?overflow=1'
 "  overflow labels with window open: $over"
-$r = TapText 'Gübre'; Check 'tap a card' ($r -like 'button*') $r
+$r = TapText 'İlaç'; Check 'tap a card' ($r -like 'button*') $r
 $labels = (CallRaw 'labels') | ConvertFrom-Json
-$fertilizer = $labels | Where-Object { $_.text -eq 'Gübre' } | Select-Object -First 1
+$medicine = $labels | Where-Object { $_.text -eq 'İlaç' } | Select-Object -First 1
 $cardWidth = ($st.viewWidth - 20 - 6) / 3
-$pinX = $fertilizer.x - 25 + $cardWidth - 15
-$r = Tap $pinX ($fertilizer.y + 8); Check 'pin hits a button' ($r -eq 'button') $r
-$pinLog = (Call "logs?since=$sequence").lines | Where-Object { $_.text -like '*resource pin=fertilizer cell=1*' }
+$pinX = $medicine.x - 25 + $cardWidth - 15
+$r = Tap $pinX ($medicine.y + 8); Check 'pin hits a button' ($r -eq 'button') $r
+$pinLog = (Call "logs?since=$sequence").lines | Where-Object { $_.text -like '*resource pin=medicine cell=1*' }
 Check 'pin moved the resource to the open cell' ([bool]$pinLog) 'no pin log'
 $r = Tap ($st.viewWidth / 2) ($st.viewHeight - 20); Check 'outside tap closes the window' ($r -eq 'button' -and (Call 'state').resourceCell -eq -1) "$r $((Call 'state').resourceCell)"
 

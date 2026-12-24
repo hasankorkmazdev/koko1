@@ -116,8 +116,8 @@ namespace GeoWar.Tests
             WorldState low = MakeWorld();
             WorldState high = MakeWorld();
             EnergyCommands.SetGridLevel(_definition, high, Player, 3);
-            Place(low, 0, "wind_plant");
-            Place(high, 0, "wind_plant");
+            Place(low, 0, "dam");
+            Place(high, 0, "dam");
 
             EconomySimulator.AdvanceCountry(_definition, low, Player);
             EconomySimulator.AdvanceCountry(_definition, high, Player);
@@ -194,7 +194,7 @@ namespace GeoWar.Tests
             WorldState world = MakeWorld();
             world.GridCapacityMilli[Player] = Unit;
             world.GridLossPermille[Player] = 200;
-            Place(world, 0, "wind_plant");
+            Place(world, 0, "dam");
             Place(world, 1, "steel_factory");
 
             EconomySimulator.AdvanceCountry(_definition, world, Player);
@@ -212,7 +212,7 @@ namespace GeoWar.Tests
             int coal = _definition.ResourceIndex("coal");
             int solar = Place(world, 0, "solar_plant");
             int coalPlant = Place(world, 1, "coal_plant");
-            int building = Place(world, 2, "wind_plant");
+            int building = Place(world, 2, "dam");
             world.FacilityBuildDays[building] = 5;
             world.Stock[coal] = 0;
             world.FacilityLevel[solar] = 2;
@@ -225,10 +225,10 @@ namespace GeoWar.Tests
 
             _check("santral: beş tür listelenir", buildings.Length == 5);
             EnergyPlantRow solarRow = Row(rows, "solar_plant");
-            _check("santral: çalışan ve üretimi", solarRow.Working == 1 && solarRow.ProducedMilli == 3 * Unit / 2 * (Permille + _definition.Balance.LevelBonusPermille) / Permille);
+            _check("santral: çalışan ve üretimi", solarRow.Working == 1 && solarRow.ProducedMilli == Unit * (Permille + _definition.Balance.LevelBonusPermille) / Permille);
             EnergyPlantRow coalRow = Row(rows, "coal_plant");
             _check("santral: yakıtsız duran sayılır", coalRow.Stopped == 1 && coalRow.Working == 0 && coalRow.ProducedMilli == 0 && world.FacilityAlarm[coalPlant] != WorldState.AlarmNone);
-            _check("santral: inşaattaki ayrı sayılır", Row(rows, "wind_plant").UnderConstruction == 1);
+            _check("santral: inşaattaki ayrı sayılır", Row(rows, "dam").UnderConstruction == 1);
 
             FacilityCommands.TryClose(_definition, world, solar);
             EnergyReport.CollectPlants(_definition, world, Player, buildings, rows);
@@ -264,7 +264,7 @@ namespace GeoWar.Tests
             world.CountryPopulation[Player] = 1000000;
             world.Satisfaction[0] = _definition.Balance.BaseSatisfactionPermille;
             world.CountryEnergyPriority[Player] = priority;
-            Place(world, 0, "wind_plant");
+            Place(world, 0, "dam");
             Place(world, 1, "steel_factory");
             foreach (string key in new[] { "iron", "coal", "chrome", "spare", "food", "medicine", "fuel" })
             {

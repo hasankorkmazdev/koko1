@@ -348,7 +348,7 @@ namespace GeoWar.Game
             {
                 bool selected = _itemBuildings[i] == _picked;
                 bool fitsCity = FacilityCommands.CheckPlacement(_session.Definition, _session.World, _city, _itemBuildings[i]) == BuildBlock.None
-                    && (KombinaLinks(_itemBuildings[i]) > 0 || BoostedNames(_itemBuildings[i]).Count > 0);
+                    && HasKombina(_itemBuildings[i]);
                 Color fill = selected ? SelectedFill : UiColors.Well;
                 _itemViews[i].WithGradient(fill, fill);
                 UiBuilder.SetBorder(_itemViews[i], selected ? SelectedBorder : fitsCity ? UiColors.FrameBlue : ItemBorder);
@@ -356,10 +356,26 @@ namespace GeoWar.Game
             }
         }
 
-        // Bonusu veren bağlantı sayısı; yalnızca şehirde kurulu ve bitmiş tesisler sayılır.
-        private int KombinaLinks(int building)
+        // Kart tesisin bütün ürünlerini temsil eder: birinin bağlantısı olması yeter. Alttaki satır yalnızca seçili ürününkini yazar.
+        private bool HasKombina(int building)
         {
-            return FacilityCommands.LinkCount(_session.Definition, _session.World, _city, building);
+            EconomyDefinition definition = _session.Definition;
+            for (int i = definition.BuildingRecipeStart[building]; i < definition.BuildingRecipeStart[building + 1]; i++)
+            {
+                int recipe = definition.BuildingRecipes[i];
+                if (KombinaLinks(recipe) > 0 || BoostedNames(recipe).Count > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Bonusu veren bağlantı sayısı; yalnızca şehirde kurulu ve bitmiş tesisler sayılır.
+        private int KombinaLinks(int recipe)
+        {
+            return FacilityCommands.LinkCount(_session.Definition, _session.World, _city, recipe);
         }
 
         private void RefreshDetail()
@@ -465,7 +481,7 @@ namespace GeoWar.Game
             UiBuilder.Text(product, _text.RateAmount(_picked, recipe, FirstLevel), "gw-stat-caption");
         }
 
-        // Üretim satırı seçili ürününkidir.
+        // Üretim ve kombina satırları seçili ürününkidir.
         private void PickProduct(int recipe)
         {
             _recipe = recipe;
@@ -480,6 +496,7 @@ namespace GeoWar.Game
             }
 
             ShowFlow();
+            RefreshKombina();
         }
 
         private void ShowNothingToBuild()
@@ -501,15 +518,15 @@ namespace GeoWar.Game
 
         private void RefreshKombina()
         {
-            int links = KombinaLinks(_picked);
+            int links = KombinaLinks(_recipe);
             if (links > 0)
             {
-                _detailKombina.text = "Kombina: " + KombinaPercent(links) + " verim (" + LinkedNames() + ")";
+                _detailKombina.text = LinkedNames() + " " + KombinaPercent(links) + " verim " + _text.ProductName(_recipe) + " için";
                 _detailKombina.style.color = UiColors.Good;
                 return;
             }
 
-            List<string> boosted = BoostedNames(_picked);
+            List<string> boosted = BoostedNames(_recipe);
             if (boosted.Count > 0)
             {
                 _detailKombina.text = "Kombina: " + string.Join(", ", boosted) + " " + KombinaPercent(1) + " verim kazanır";
@@ -538,30 +555,26 @@ namespace GeoWar.Game
             var names = new List<string>();
             for (int slot = world.CitySlotStart[_city]; slot < world.CitySlotStart[_city + 1]; slot++)
             {
-                int other = world.FacilityBuilding[slot];
-                if (other != WorldState.NoBuilding
-                    && FacilityCommands.IsInService(world, slot)
-                    && definition.BuildingLinked[_picked * definition.BuildingCount + other])
+                if (FacilityCommands.IsInService(world, slot) && definition.IsLinked(_recipe, world.FacilityRecipe[slot]))
                 {
-                    names.Add(_session.BuildingViews[other].Name);
+                    names.Add(_session.BuildingViews[world.FacilityBuilding[slot]].Name);
                 }
             }
 
             return string.Join(", ", names);
         }
 
-        // Bu tesis kurulunca şehirde bonus kazanacak fabrikalar; maden bonusu kendisi almaz, yalnızca verir.
-        private List<string> BoostedNames(int building)
+        // Bu ürünü yapan tesis kurulunca şehirde bonus kazanacak fabrikalar; maden bonusu kendisi almaz, yalnızca verir.
+        private List<string> BoostedNames(int recipe)
         {
             EconomyDefinition definition = _session.Definition;
             WorldState world = _session.World;
             var names = new List<string>();
             for (int slot = world.CitySlotStart[_city]; slot < world.CitySlotStart[_city + 1]; slot++)
             {
-                int other = world.FacilityBuilding[slot];
-                if (other != WorldState.NoBuilding && definition.BuildingLinked[other * definition.BuildingCount + building])
+                if (definition.IsLinked(world.FacilityRecipe[slot], recipe))
                 {
-                    string name = _session.BuildingViews[other].Name;
+                    string name = _session.BuildingViews[world.FacilityBuilding[slot]].Name;
                     if (!names.Contains(name))
                     {
                         names.Add(name);
@@ -572,14 +585,14 @@ namespace GeoWar.Game
             return names;
         }
 
-        // Şehrin yataklarından, seçili fabrikaya bonus verebilecek madenler.
+        // Şehrin yataklarından, seçili ürüne bonus verebilecek madenler.
         private List<string> LocalMineNames()
         {
             EconomyDefinition definition = _session.Definition;
             var names = new List<string>();
             foreach (int deposit in _cityDeposits)
             {
-                if (definition.BuildingLinked[_picked * definition.BuildingCount + deposit])
+                if (definition.IsLinked(_recipe, definition.BuildingDefaultRecipe(deposit)))
                 {
                     names.Add(_session.BuildingViews[deposit].Name);
                 }

@@ -99,17 +99,6 @@ namespace GeoWar.Game
             return _session.Definition.Kinds[recipe] == RecipeKind.Energy ? "Günlük enerji" : "Günlük üretim";
         }
 
-        public string Owner(int slot)
-        {
-            WorldState world = _session.World;
-            if (!world.FacilityPrivate[slot])
-            {
-                return "Devlet";
-            }
-
-            return "Şirket · devlet payı %" + world.FacilityStateSharePermille[slot] / 10;
-        }
-
         public int ExperiencePercent(int slot)
         {
             WorldState world = _session.World;
@@ -142,11 +131,13 @@ namespace GeoWar.Game
             return FacilityCommands.IsReadyToUpgrade(_session.Definition, _session.World, slot) ? UiColors.FrameBlue : WorkingBar;
         }
 
-        // Enerji harcayan tesis yalnızca fabrikadır: maden enerji kullanmaz, santral üretir.
+        // Enerji harcayan tesis yalnızca fabrikadır: maden enerji kullanmaz, santral üretir. AR-GE'deki fabrika da harcamaz.
         public bool UsesEnergy(int slot)
         {
             int recipe = _session.World.FacilityRecipe[slot];
-            return recipe != WorldState.NoRecipe && _session.Definition.Kinds[recipe] == RecipeKind.Factory;
+            return recipe != WorldState.NoRecipe
+                && _session.Definition.Kinds[recipe] == RecipeKind.Factory
+                && !FacilityCommands.IsUpgrading(_session.World, slot);
         }
 
         // Enerji tesis başına dağıtılmaz: fabrikaların tümü, talebin karşılanan oranı kadar hızlı çalışır.

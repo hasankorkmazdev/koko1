@@ -25,7 +25,6 @@ namespace GeoWar.Tests
             ConstructionIsCountedButProducesNothing();
             MissingInputsStopTheFacility();
             KombinaIsIncluded();
-            CompanyShowsOnlyTheStateShare();
             OtherResourcesDoNotLeak();
             ListMatchesCountryTotalInGeneratedWorld();
             MakersAndUsersComeFromRecipes();
@@ -91,7 +90,7 @@ namespace GeoWar.Tests
         {
             WorldState world = MakeWorld(1);
             Place(world, 0, 0, "steel_factory", 1);
-            Place(world, 0, 1, "wind_plant", 1);
+            Place(world, 0, 1, "dam", 1);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
 
             List<CityProduction> rows = Cities(world, "steel");
@@ -115,7 +114,7 @@ namespace GeoWar.Tests
         {
             WorldState world = MakeWorld(1);
             int slot = Place(world, 0, 0, "steel_factory", 1);
-            Place(world, 0, 1, "wind_plant", 1);
+            Place(world, 0, 1, "dam", 1);
             int kombina = _definition.Balance.KombinaPermillePerLink;
             world.FacilityKombinaPermille[slot] = kombina;
             SetStock(world, "iron", 100);
@@ -129,21 +128,6 @@ namespace GeoWar.Tests
 
             _check("üretim listesi: kombina miktara girer", rows[0].ProducedMilli == expected);
             _check("üretim listesi: kombina toplamı ülkeyle aynı", rows[0].ProducedMilli == Produced(world, "steel"));
-        }
-
-        private static void CompanyShowsOnlyTheStateShare()
-        {
-            const int share = 250;
-            WorldState world = MakeWorld(1);
-            int slot = Place(world, 0, 0, "iron_mine", 1);
-            world.FacilityPrivate[slot] = true;
-            world.FacilityStateSharePermille[slot] = share;
-            EconomySimulator.AdvanceCountry(_definition, world, 0);
-
-            List<CityProduction> rows = Cities(world, "iron");
-
-            _check("üretim listesi: şirketin devlet payı yazılır", rows[0].ProducedMilli == 3 * Unit * share / Permille);
-            _check("üretim listesi: şirket toplamı ülkeyle aynı", rows[0].ProducedMilli == Produced(world, "iron"));
         }
 
         private static void OtherResourcesDoNotLeak()

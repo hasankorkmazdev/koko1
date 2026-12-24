@@ -212,6 +212,11 @@ namespace GeoWar.Game
                 parts.Add(production.Stopped + " durdu");
             }
 
+            if (production.Upgrading > 0)
+            {
+                parts.Add(production.Upgrading + " AR-GE'de");
+            }
+
             if (production.Building > 0)
             {
                 parts.Add(production.Building + " inşaatta");

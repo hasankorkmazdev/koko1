@@ -11,7 +11,7 @@
   "Stock": [
     { "Key": "food", "Units": 5000 }, { "Key": "medicine", "Units": 3600 }, { "Key": "fuel", "Units": 4000 }, { "Key": "steel", "Units": 3000 }, { "Key": "cement", "Units": 1500 }, { "Key": "spare", "Units": 1300 },
     { "Key": "oil", "Units": 2000 }, { "Key": "gas", "Units": 3000 }, { "Key": "coal", "Units": 2000 }, { "Key": "iron", "Units": 2000 }, { "Key": "chrome", "Units": 600 }, { "Key": "limestone", "Units": 1000 },
-    { "Key": "chemical", "Units": 600 }, { "Key": "fertilizer", "Units": 500 }, { "Key": "titanium", "Units": 100 }, { "Key": "gold", "Units": 100 }, { "Key": "machine", "Units": 300 }, { "Key": "rifle", "Units": 6000 },
+    { "Key": "chemical", "Units": 600 }, { "Key": "titanium", "Units": 100 }, { "Key": "gold", "Units": 100 }, { "Key": "machine", "Units": 300 }, { "Key": "rifle", "Units": 6000 },
     { "Key": "infantryKit", "Units": 6000 }, { "Key": "ammunition", "Units": 10000 }, { "Key": "tank", "Units": 40 }, { "Key": "artillery", "Units": 24 }, { "Key": "armoredVehicle", "Units": 40 }, { "Key": "supplyTruck", "Units": 40 }
   ],
   "Templates": [
@@ -59,7 +59,7 @@
     { "City": "TR-46", "Building": "coal_mine", "Level": 1, "Progress": 60 }, { "City": "TR-46", "Building": "coal_plant", "Level": 2, "Progress": 60 }, { "City": "TR-46", "Building": "dam", "Level": 1, "Progress": 40 },
     { "City": "TR-48", "Building": "coal_plant", "Level": 2, "Progress": 55 }, { "City": "TR-48", "Building": "coal_plant", "Level": 2, "Progress": 30 }, { "City": "TR-48", "Building": "chrome_mine", "Level": 1, "Progress": 75 },
     { "City": "TR-54", "Building": "wheeled_vehicle_factory", "Level": 1, "Progress": 15 },
-    { "City": "TR-55", "Building": "dam", "Level": 1, "Progress": 65 }, { "City": "TR-55", "Building": "chemical_plant", "Recipe": "fertilizer", "Level": 1, "Progress": 55 }, { "City": "TR-55", "Building": "farm", "Level": 2, "Progress": 65 },
+    { "City": "TR-55", "Building": "dam", "Level": 1, "Progress": 65 }, { "City": "TR-55", "Building": "farm", "Level": 2, "Progress": 65 },
     { "City": "TR-58", "Building": "iron_mine", "Level": 1, "Progress": 55 }, { "City": "TR-58", "Building": "coal_plant", "Level": 1, "Progress": 35 },
     { "City": "TR-59", "Building": "gas_plant", "Level": 1, "Progress": 10 }, { "City": "TR-59", "Building": "gas_plant", "Level": 1, "Progress": 5 }, { "City": "TR-59", "Building": "farm", "Level": 2, "Progress": 60 },
     { "City": "TR-63", "Building": "dam", "Level": 1, "Progress": 50 }, { "City": "TR-63", "Building": "farm", "Level": 2, "Progress": 30 },

@@ -40,7 +40,7 @@ namespace GeoWar.Simulation
         // Kaynak başına: bugünkü üretim, inşaatı süren ve durdurulmuş tesislerin üretimi.
         private static long[] _supply = new long[0];
 
-        // Kaynak başına: o kaynağı yapan çalışan ve durdurulmuş devlet tesislerinin günlük üretimi.
+        // Kaynak başına: o kaynağı yapan çalışan ve durdurulmuş tesislerin günlük üretimi.
         private static long[] _capacity = new long[0];
 
         // Kaynak başına: satmadan elinde tutacağı miktar (docs/AI.md 1.2).
@@ -100,12 +100,12 @@ namespace GeoWar.Simulation
                 _makers.Capacity = definition.RecipeCount;
             }
 
-            // Savunma sanayinin ürünleri ordunun eksiğidir; savunma sanayi devlete aittir (docs/ECONOMY.md 5.1).
+            // Savunma sanayinin ürünleri ordunun eksiğidir.
             Array.Clear(_armyGood, 0, count);
             for (int recipe = 0; recipe < definition.RecipeCount; recipe++)
             {
                 int building = definition.RecipeBuilding[recipe];
-                if (building == WorldState.NoBuilding || !definition.BuildingStateOnly[building])
+                if (building == WorldState.NoBuilding || !definition.BuildingIsDefense[building])
                 {
                     continue;
                 }
@@ -524,7 +524,7 @@ namespace GeoWar.Simulation
             BalanceData balance = definition.Balance;
             int work = EconomySimulator.WorkPermille(balance, world, city, kind, Permille);
             int speed = EconomySimulator.InputSpeedPermille(definition, world, city, building, FirstLevel, work);
-            int kombina = kind == RecipeKind.Factory ? FacilityCommands.LinkCount(definition, world, city, building) * balance.KombinaPermillePerLink : 0;
+            int kombina = kind == RecipeKind.Factory ? FacilityCommands.LinkCount(definition, world, city, recipe) * balance.KombinaPermillePerLink : 0;
             int output = ProductionReport.FindOutput(definition, recipe, resource);
             return definition.OutputMilliPerDay[output] * EconomySimulator.OutputSpeedPermille(kind, speed, kombina) / Permille;
         }

@@ -126,7 +126,7 @@ namespace GeoWar.Game
 
             // Hiç üretilmemiş askeri ürün eksik sayılmaz; kırmızı yalnızca ihtiyaç varken çıkar.
             bool isUnused = stock == 0
-                && _session.Definition.ResourceStartsEmpty[resource]
+                && _tab == TabMilitary
                 && world.DailyShortage[_session.Player * world.ResourceCount + resource] == 0;
             row.SetValue(ColumnStock, NumberFormat.Amount(stock), isUnused ? Muted : stock == 0 ? UiColors.Warn : UiColors.Text);
             row.SetValue(ColumnNet, NumberFormat.SignedAmount(net), net == 0 ? Muted : ResourceStats.NetColor(net));

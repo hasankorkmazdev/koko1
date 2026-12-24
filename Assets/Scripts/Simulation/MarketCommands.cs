@@ -10,7 +10,8 @@ namespace GeoWar.Simulation
         NoRoute,
         NoOffer,
         NoMoney,
-        NoStock
+        NoStock,
+        AtWar
     }
 
     // Pazar: satış teklifleri ve alım. Kurallar docs/ECONOMY.md 2'dedir.
@@ -106,6 +107,11 @@ namespace GeoWar.Simulation
             if (buyer == seller)
             {
                 return TradeBlock.OwnOffer;
+            }
+
+            if (world.CountryAtWar[buyer * world.CountryCount + seller])
+            {
+                return TradeBlock.AtWar;
             }
 
             if (CountryRoutes.Route(definition, world, buyer, seller) == CountryRoutes.NoRoute)

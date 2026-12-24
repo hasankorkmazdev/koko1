@@ -9,6 +9,7 @@ namespace GeoWar.Simulation
         public int City;
         public int Working;
         public int Stopped;
+        public int Upgrading;
         public int Building;
         public int Demolishing;
         public long ProducedMilli;
@@ -38,7 +39,7 @@ namespace GeoWar.Simulation
                     AddFacility(definition, world, slot, resource, ref row);
                 }
 
-                if (row.Working + row.Stopped + row.Building + row.Demolishing > 0)
+                if (row.Working + row.Stopped + row.Upgrading + row.Building + row.Demolishing > 0)
                 {
                     rows.Add(row);
                 }
@@ -89,7 +90,7 @@ namespace GeoWar.Simulation
                 for (int output = definition.OutputStart[recipe]; output < definition.OutputStart[recipe + 1]; output++)
                 {
                     long amount = definition.OutputMilliPerDay[output] * world.FacilityOutputSpeedPermille[slot] / Permille;
-                    producedMilli[definition.OutputResource[output]] += EconomySimulator.StockShareMilli(world, slot, amount);
+                    producedMilli[definition.OutputResource[output]] += amount;
                 }
             }
         }
@@ -182,7 +183,11 @@ namespace GeoWar.Simulation
                 return;
             }
 
-            if (world.FacilityAlarm[slot] != WorldState.AlarmNone || world.FacilityPaused[slot])
+            if (FacilityCommands.IsUpgrading(world, slot))
+            {
+                row.Upgrading++;
+            }
+            else if (world.FacilityAlarm[slot] != WorldState.AlarmNone || world.FacilityPaused[slot])
             {
                 row.Stopped++;
             }
@@ -192,7 +197,7 @@ namespace GeoWar.Simulation
             }
 
             long amount = definition.OutputMilliPerDay[output] * world.FacilityOutputSpeedPermille[slot] / Permille;
-            row.ProducedMilli += EconomySimulator.StockShareMilli(world, slot, amount);
+            row.ProducedMilli += amount;
         }
 
         private static bool HasInput(EconomyDefinition definition, int recipe, int resource)

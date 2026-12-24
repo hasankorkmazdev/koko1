@@ -2,8 +2,8 @@
 2. Tesis türleri:
    1. Kömür santrali: 1 kömür → 4 enerji, 1 gün
    2. Doğalgaz santrali: 1 doğalgaz → 5 enerji, 1 gün
-   3. Güneş enerjisi santrali: 3 enerji, 2 gün (günde 1,5); yakıt gerektirmez
-   4. Rüzgar enerjisi santrali: 2 enerji, 1 gün; yakıt gerektirmez
+   3. Güneş enerjisi santrali: 1 enerji, 1 gün; yakıt gerektirmez
+   4. Rüzgar enerjisi santrali: 3 enerji, 2 gün (günde 1,5); yakıt gerektirmez. En zayıf akarsudaki barajdan az üretir
    5. Baraj: 2 enerji × akarsuyun gücü, 1 gün; yakıt gerektirmez. Yalnızca akarsuyu olan ile, il başına bir tane kurulur ([BALANCE.md](BALANCE.md) 12).
 3. Güneş ve rüzgar santrallerinin üretimi şehre göre değişmez.
 4. Enerjiyi halk ve fabrikalar tüketir:

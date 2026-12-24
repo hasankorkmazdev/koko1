@@ -150,7 +150,7 @@ namespace GeoWar.Tests
             check("arayüz: kaynak iki grupta olmaz", grouped.Count == grouped.Distinct().Count());
             check("arayüz: grupta bilinmeyen kaynak yok", grouped.All(resources.Contains));
             check("arayüz: stoğun Savunma sekmesinde yalnızca askeri ürünler var", data.ResourceGroups.Where(group => group.IsMilitary).SelectMany(group => group.Keys).OrderBy(key => key)
-                .SequenceEqual(resources.Where(key => definition.ResourceStartsEmpty[definition.ResourceIndex(key)]).OrderBy(key => key)));
+                .SequenceEqual(resources.Where(key => definition.IsDefenseProduct(definition.ResourceIndex(key))).OrderBy(key => key)));
             check("arayüz: her grubun ikon klasörü var", data.ResourceGroups.All(group =>
                 !string.IsNullOrEmpty(group.IconFolder) && Directory.Exists(Path.Combine(ArtResourcesRoot, group.IconFolder))));
             // Oyundan çıkan kaynağın görseli klasörde kalabilir; oyundaki kaynağın görseli başka grubun klasöründe olmaz.

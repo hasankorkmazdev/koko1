@@ -261,7 +261,7 @@ namespace GeoWar.Game
             int transport = CountryRoutes.Route(definition, world, buyer, seller);
             if (transport == CountryRoutes.NoRoute)
             {
-                row.Distance.text = km + " · Yol yok";
+                row.Distance.text = km + (world.CountryAtWar[buyer * world.CountryCount + seller] ? " · Savaştasınız" : " · Yol yok");
                 row.Distance.style.color = UiColors.Warn;
                 row.Fee.text = NoValue;
                 row.Cost.text = NoValue;
@@ -386,6 +386,7 @@ namespace GeoWar.Game
         {
             switch (block)
             {
+                case TradeBlock.AtWar: return "SAVAŞTASINIZ";
                 case TradeBlock.NoRoute: return "YOL YOK";
                 case TradeBlock.NoMoney: return "NAKİT YETMİYOR";
                 default: return "TEKLİF YOK";

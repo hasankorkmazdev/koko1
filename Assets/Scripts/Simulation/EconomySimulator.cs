@@ -72,10 +72,11 @@ namespace GeoWar.Simulation
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
             {
-                // Boş slot, inşaattaki, yıkılan, durdurulan ve üretimsiz tesis enerji işine karışmaz.
+                // Boş slot, inşaattaki, yıkılan, AR-GE'deki, durdurulan ve üretimsiz tesis enerji işine karışmaz.
                 int facility = world.CountrySlots[i];
                 int recipe = world.FacilityRecipe[facility];
-                if (recipe == WorldState.NoRecipe || !FacilityCommands.IsInService(world, facility) || world.FacilityPaused[facility])
+                if (recipe == WorldState.NoRecipe || !FacilityCommands.IsInService(world, facility)
+                    || FacilityCommands.IsUpgrading(world, facility) || world.FacilityPaused[facility])
                 {
                     continue;
                 }
@@ -156,7 +157,6 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                // Durdurulan tesisin yalnızca yükseltmesi ilerler.
                 int recipe = world.FacilityRecipe[facility];
                 if (recipe == WorldState.NoRecipe || world.FacilityPaused[facility])
                 {
@@ -178,10 +178,9 @@ namespace GeoWar.Simulation
                 int city = world.FacilityCity[facility];
                 int work = WorkPermille(balance, world, city, kind, energyRatio);
                 int speed = InputSpeedPermille(definition, world, city, world.FacilityBuilding[facility], world.FacilityLevel[facility], work);
-                bool isPrivate = world.FacilityPrivate[facility];
 
                 // Girdisi eksik tesis çalışmaz; makine ömrü ve yedek parça da harcamaz.
-                int missing = isPrivate ? NothingMissing : MissingInput(definition, world, stockBase, recipe, speed);
+                int missing = MissingInput(definition, world, stockBase, recipe, speed);
                 if (missing != NothingMissing)
                 {
                     RaiseAlarm(world, facility, missing);
@@ -189,27 +188,19 @@ namespace GeoWar.Simulation
                     continue;
                 }
 
-                if (kind == RecipeKind.Factory && !TryRunFactoryUpkeep(definition, world, facility, stockBase, isPrivate))
+                if (kind == RecipeKind.Factory && !TryRunFactoryUpkeep(definition, world, facility, stockBase))
                 {
                     RaiseAlarm(world, facility, world.FacilityMachineDays[facility] <= 0 ? definition.Machine : definition.Spare);
                     continue;
                 }
 
-                if (isPrivate)
-                {
-                    // Şirket girdisini pazardan alır, ülke stoğuna dokunmaz.
-                    BuyInputsFromMarket(definition, world, recipe, speed);
-                }
-                else
-                {
-                    ConsumeInputs(definition, world, stockBase, recipe, speed, definition.OutputResource[definition.OutputStart[recipe]]);
-                }
+                ConsumeInputs(definition, world, stockBase, recipe, speed, definition.OutputResource[definition.OutputStart[recipe]]);
 
                 world.FacilityAlarm[facility] = WorldState.AlarmNone;
                 AddExperience(definition, world, facility, work);
                 int outputSpeed = OutputSpeedPermille(kind, speed, world.FacilityKombinaPermille[facility]);
                 world.FacilityOutputSpeedPermille[facility] = outputSpeed;
-                DeliverOutputs(definition, world, facility, recipe, outputSpeed, stockBase, isPrivate);
+                DeliverOutputs(definition, world, recipe, outputSpeed, stockBase);
             }
         }
 
@@ -235,7 +226,7 @@ namespace GeoWar.Simulation
             }
         }
 
-        // İnşaat, yıkım ve yükseltme süresini işletir. Tesis inşaatta veya yıkılıyorsa true döner; yükseltilen tesis çalışmaya devam eder.
+        // İnşaat, yıkım ve yükseltme süresini işletir. Süre işlediyse true döner: tesis o gün çalışmaz.
         private static bool AdvanceTimers(EconomyDefinition definition, WorldState world, int facility)
         {
             int demolishDays = world.FacilityDemolishDays[facility];
@@ -272,6 +263,8 @@ namespace GeoWar.Simulation
                     world.FacilityLevel[facility]++;
                     world.FacilityExperience[facility] = 0;
                 }
+
+                return true;
             }
 
             return false;
@@ -327,18 +320,14 @@ namespace GeoWar.Simulation
         }
 
         // Fabrikalar makine ve yedek parça ister; ikisi yoksa üretim yapmaz.
-        private static bool TryRunFactoryUpkeep(EconomyDefinition definition, WorldState world, int facility, int stockBase, bool isPrivate)
+        private static bool TryRunFactoryUpkeep(EconomyDefinition definition, WorldState world, int facility, int stockBase)
         {
             BalanceData balance = definition.Balance;
 
             if (world.FacilityMachineDays[facility] <= 0)
             {
                 long oneMachine = OneUnit * definition.ResourceScale[definition.Machine];
-                if (isPrivate)
-                {
-                    world.MarketDemand[definition.Machine] += oneMachine;
-                }
-                else if (!TryTake(world, stockBase, definition.Machine, oneMachine))
+                if (!TryTake(world, stockBase, definition.Machine, oneMachine))
                 {
                     return false;
                 }
@@ -346,11 +335,7 @@ namespace GeoWar.Simulation
                 world.FacilityMachineDays[facility] = balance.MachineLifeDays;
             }
 
-            if (isPrivate)
-            {
-                world.MarketDemand[definition.Spare] += balance.FactorySpareMilli;
-            }
-            else if (!TryTake(world, stockBase, definition.Spare, balance.FactorySpareMilli))
+            if (!TryTake(world, stockBase, definition.Spare, balance.FactorySpareMilli))
             {
                 return false;
             }
@@ -425,40 +410,15 @@ namespace GeoWar.Simulation
             }
         }
 
-        private static void BuyInputsFromMarket(EconomyDefinition definition, WorldState world, int recipe, int speed)
-        {
-            int end = definition.InputStart[recipe + 1];
-            for (int i = definition.InputStart[recipe]; i < end; i++)
-            {
-                world.MarketDemand[definition.InputResource[i]] += definition.InputMilliPerDay[i] * speed / Permille;
-            }
-        }
-
-        // Üretimin genel stoğa giren kısmı: şirket tesisinde yalnızca devlet payı, kalanını şirket pazara satar.
-        public static long StockShareMilli(WorldState world, int facility, long amount)
-        {
-            return world.FacilityPrivate[facility]
-                ? amount * world.FacilityStateSharePermille[facility] / Permille
-                : amount;
-        }
-
-        private static void DeliverOutputs(EconomyDefinition definition, WorldState world, int facility, int recipe, int speed, int stockBase, bool isPrivate)
+        private static void DeliverOutputs(EconomyDefinition definition, WorldState world, int recipe, int speed, int stockBase)
         {
             int end = definition.OutputStart[recipe + 1];
             for (int i = definition.OutputStart[recipe]; i < end; i++)
             {
                 long amount = definition.OutputMilliPerDay[i] * speed / Permille;
-                int resource = definition.OutputResource[i];
-                long toStock = StockShareMilli(world, facility, amount);
-
-                if (isPrivate)
-                {
-                    world.MarketSupply[resource] += amount - toStock;
-                }
-
-                int index = stockBase + resource;
-                world.Stock[index] += toStock;
-                world.DailyProduced[index] += toStock;
+                int index = stockBase + definition.OutputResource[i];
+                world.Stock[index] += amount;
+                world.DailyProduced[index] += amount;
             }
         }
 

@@ -24,26 +24,29 @@ namespace GeoWar.Tests
             ExtractionNeedsDepositAndIsUniquePerCity();
             PortNeedsCoast();
             KombinaFollowsFinishedFactories();
+            KombinaFollowsTheChosenProduct();
             MinesBoostFactoriesInTheSameCity();
             ExperienceFollowsWorkAndWaitsWhenFull();
-            UpgradeCostsAndTakesTimeButKeepsWorking();
+            UpgradeCostsTakesTimeAndStopsProduction();
+            UpgradingFactoryUsesNothing();
+            UpgradingPlantMakesNoEnergy();
+            UpgradeClearsTheAlarm();
             BatchUpgradeStopsWhenMoneyRunsOut();
             BuildAndDemolishTimesAreTheSameForAll();
             DemolishingEmptiesTheSlotWhenTimeIsUp();
             DemolishedFacilityLeavesServiceAtOnce();
             DemolishingUnfinishedFacilityTakesFullTime();
             HandoverCancelsDemolition();
-            CompanyFacilityCannotBeClosedOrUpgraded();
             PausedFactoryUsesNothing();
             PausedFacilityGivesNoAlarm();
             PausedPlantMakesNoEnergy();
-            PauseIsOnlyForWorkingStateFacilities();
+            PauseIsOnlyForWorkingFacilities();
             PausedFacilityStillUpgrades();
             PauseEndsWithTheFacilityAndTheOwner();
             ProductIsChosenWhenBuilding();
             ProductCanBeChangedLater();
             DefenseFactoriesMakeMilitaryProducts();
-            MilitaryProductsStartEmptyAndStateOnly();
+            MilitaryProductsStartEmptyAndDefenseIsNotPlaced();
             GeneratedWorldRespectsRules();
             EmptySlotsCostNothingAndDoNotAllocate();
         }
@@ -53,7 +56,7 @@ namespace GeoWar.Tests
             int machineRecipe = _definition.RecipeIndex("machine");
             _check("reçete: günlük miktar kesilir", _definition.OutputMilliPerDay[_definition.OutputStart[machineRecipe]] == 333);
             _check("reçete: enerji miktarı saklanır", _definition.EnergyMilliPerDay[_definition.RecipeIndex("coal_plant")] == 4 * Unit);
-            _check("reçete: iki günde üretilen enerji güne bölünür", _definition.EnergyMilliPerDay[_definition.RecipeIndex("solar_plant")] == 3 * Unit / 2);
+            _check("reçete: iki günde üretilen enerji güne bölünür", _definition.EnergyMilliPerDay[_definition.RecipeIndex("wind_plant")] == 3 * Unit / 2);
 
             BalanceData balance = _definition.Balance;
             _check("slot: küçük şehir en az sınırında", FacilityCommands.CitySlots(balance, 100000) == balance.MinCitySlots);
@@ -87,6 +90,7 @@ namespace GeoWar.Tests
             WorldState world = EmptyWorld();
             SetStock(world, "steel", 100);
             SetStock(world, "cement", 100);
+            SetStock(world, "machine", 10);
             int building = _definition.BuildingIndex("iron_mine");
             world.CityDeposits[0] = 1L << building;
 
@@ -135,6 +139,7 @@ namespace GeoWar.Tests
             WorldState world = EmptyWorld();
             SetStock(world, "steel", 1000);
             SetStock(world, "cement", 1000);
+            SetStock(world, "machine", 10);
             int mine = _definition.BuildingIndex("iron_mine");
 
             _check("çıkarma: kaynak yoksa kurulmaz", FacilityCommands.CheckBuild(_definition, world, 0, 0, mine) == BuildBlock.NoDeposit);
@@ -149,6 +154,7 @@ namespace GeoWar.Tests
             WorldState world = EmptyWorld();
             SetStock(world, "steel", 1000);
             SetStock(world, "cement", 1000);
+            SetStock(world, "machine", 10);
             int port = _definition.BuildingIndex("port");
 
             _check("liman: kıyı ister", FacilityCommands.CheckBuild(_definition, world, 0, 0, port) == BuildBlock.NeedsCoast);
@@ -173,12 +179,11 @@ namespace GeoWar.Tests
             SetStock(world, "machine", 10);
             int steelFactory = _definition.BuildingIndex("steel_factory");
             int machineFactory = _definition.BuildingIndex("machine_factory");
-            int cementFactory = _definition.BuildingIndex("cement_factory");
             int linkPermille = _definition.Balance.KombinaPermillePerLink;
 
-            _check("kombina: tablo reçetelerden çıkar", _definition.BuildingLinked[steelFactory * _definition.BuildingCount + machineFactory]);
-            _check("kombina: tablo iki yönlüdür", _definition.BuildingLinked[machineFactory * _definition.BuildingCount + steelFactory]);
-            _check("kombina: ilgisiz fabrika bağlanmaz", !_definition.BuildingLinked[cementFactory * _definition.BuildingCount + machineFactory]);
+            _check("kombina: tablo reçetelerden çıkar", Linked("steel", "machine"));
+            _check("kombina: tablo iki yönlüdür", Linked("machine", "steel"));
+            _check("kombina: ilgisiz fabrika bağlanmaz", !Linked("cement", "machine"));
 
             int a = FacilityCommands.TryBuild(_definition, world, 0, 0, steelFactory);
             int b = FacilityCommands.TryBuild(_definition, world, 0, 0, machineFactory);
@@ -190,23 +195,46 @@ namespace GeoWar.Tests
             }
 
             _check("kombina: inşaat bitince bağlanır", world.FacilityKombinaPermille[a] == linkPermille && world.FacilityKombinaPermille[b] == linkPermille);
-            _check("kombina: önizleme sayar", FacilityCommands.LinkCount(_definition, world, 0, steelFactory) == 1);
+            _check("kombina: önizleme sayar", FacilityCommands.LinkCount(_definition, world, 0, _definition.RecipeIndex("steel")) == 1);
 
             FacilityCommands.TryClose(_definition, world, b);
             _check("kombina: yıkım başlayınca bağlantı gider", world.FacilityKombinaPermille[a] == 0);
         }
 
+        private static bool Linked(string recipe, string other)
+        {
+            return _definition.IsLinked(_definition.RecipeIndex(recipe), _definition.RecipeIndex(other));
+        }
+
+        // Yedek parçayı yalnızca tüfek kullanır; mühimmat yapan fabrika makine fabrikasına bağlanmaz.
+        private static void KombinaFollowsTheChosenProduct()
+        {
+            _check("kombina: tüfek yedek parçaya bağlı, mühimmat değil", Linked("rifle", "spare") && !Linked("ammunition", "spare"));
+            _check("kombina: tüfek makineye bağlı değil", !Linked("rifle", "machine"));
+            _check("kombina: ürünü olmayan tesis bağlanmaz", !_definition.IsLinked(WorldState.NoRecipe, 0) && !_definition.IsLinked(0, WorldState.NoRecipe));
+
+            WorldState world = WorldWith("weapon_equipment_factory", "machine_factory");
+            int link = _definition.Balance.KombinaPermillePerLink;
+            FacilityCommands.TrySetRecipe(_definition, world, 1, _definition.RecipeIndex("spare"));
+            FacilityCommands.TrySetRecipe(_definition, world, 0, _definition.RecipeIndex("ammunition"));
+            _check("kombina: mühimmat makine fabrikasından bonus almaz", world.FacilityKombinaPermille[0] == 0 && world.FacilityKombinaPermille[1] == 0);
+
+            FacilityCommands.TrySetRecipe(_definition, world, 0, _definition.RecipeIndex("rifle"));
+            _check("kombina: tüfeğe geçince iki fabrika da bonus alır", world.FacilityKombinaPermille[0] == link && world.FacilityKombinaPermille[1] == link);
+
+            FacilityCommands.TrySetRecipe(_definition, world, 1, _definition.RecipeIndex("machine"));
+            _check("kombina: diğer fabrikanın ürünü değişince de gider", world.FacilityKombinaPermille[0] == 0 && world.FacilityKombinaPermille[1] == 0);
+        }
+
         private static void MinesBoostFactoriesInTheSameCity()
         {
-            int count = _definition.BuildingCount;
             int well = _definition.BuildingIndex("oil_well");
             int refinery = _definition.BuildingIndex("refinery");
             int linkPermille = _definition.Balance.KombinaPermillePerLink;
-            _check("kombina: kuyu, petrolünü kullanan fabrikalara bağlanır", _definition.BuildingLinked[refinery * count + well]
-                && _definition.BuildingLinked[_definition.BuildingIndex("chemical_plant") * count + well]);
-            _check("kombina: ilgisiz maden bağlanmaz", !_definition.BuildingLinked[refinery * count + _definition.BuildingIndex("coal_mine")]);
-            _check("kombina: maden bonus almaz", !_definition.BuildingLinked[well * count + refinery]);
-            _check("kombina: santral bonus almaz", !_definition.BuildingLinked[_definition.BuildingIndex("coal_plant") * count + _definition.BuildingIndex("coal_mine")]);
+            _check("kombina: kuyu, petrolünü kullanan fabrikalara bağlanır", Linked("fuel", "oil_well") && Linked("chemical", "oil_well"));
+            _check("kombina: ilgisiz maden bağlanmaz", !Linked("fuel", "coal_mine"));
+            _check("kombina: maden bonus almaz", !Linked("oil_well", "fuel"));
+            _check("kombina: santral bonus almaz", !Linked("coal_plant", "coal_mine"));
 
             WorldState world = EmptyWorld();
             SetStock(world, "steel", 1000);
@@ -271,13 +299,14 @@ namespace GeoWar.Tests
             _check("deneyim: seviye arttıkça uzar", FacilityCommands.ExperienceNeeded(_definition, 2) > FacilityCommands.ExperienceNeeded(_definition, 1));
         }
 
-        private static void UpgradeCostsAndTakesTimeButKeepsWorking()
+        private static void UpgradeCostsTakesTimeAndStopsProduction()
         {
             WorldState world = WorldWith("iron_mine");
             int building = world.FacilityBuilding[0];
             world.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 1);
             SetStock(world, "steel", 1000);
             SetStock(world, "cement", 1000);
+            SetStock(world, "machine", 10);
             long money = world.Money[0];
             long cost = OrderCosts.UpgradeMoneyMilli(_definition, world, 0, building, 1);
             int days = OrderCosts.UpgradeDays(_definition, world, 0, building, 1);
@@ -292,7 +321,7 @@ namespace GeoWar.Tests
 
             long ironBefore = Stock(world, "iron");
             EconomySimulator.AdvanceCountry(_definition, world, 0);
-            _check("yükseltme: sürerken çalışır", Stock(world, "iron") > ironBefore);
+            _check("yükseltme: sürerken üretmez", Stock(world, "iron") == ironBefore && world.FacilityAlarm[0] == WorldState.AlarmNone);
             _check("yükseltme: seviye hemen artmaz", world.FacilityLevel[0] == 1);
 
             for (int day = 1; day < days; day++)
@@ -301,8 +330,66 @@ namespace GeoWar.Tests
             }
 
             _check("yükseltme: süre sonunda seviye artar", world.FacilityLevel[0] == 2);
-            // Tesis o gün de çalıştığı için yeni seviyeye bir günlük deneyimle başlar.
-            _check("yükseltme: deneyim yeni seviyeden başlar", world.FacilityExperience[0] == EconomyDefinition.Permille);
+            _check("yükseltme: deneyim sıfırdan başlar", world.FacilityExperience[0] == 0);
+            _check("yükseltme: bitene kadar üretmez", Stock(world, "iron") == ironBefore);
+
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("yükseltme: ertesi gün üretim döner", Stock(world, "iron") > ironBefore && world.FacilityExperience[0] == EconomyDefinition.Permille);
+        }
+
+        private static void UpgradingFactoryUsesNothing()
+        {
+            WorldState world = FedFactoryWorld();
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            long iron = Stock(world, "iron");
+            long spare = Stock(world, "spare");
+            int machineDays = world.FacilityMachineDays[0];
+
+            world.FacilityUpgradeDays[0] = 2;
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: girdi, yedek parça ve makine ömrü harcanmaz", Stock(world, "iron") == iron && Stock(world, "spare") == spare
+                && world.FacilityMachineDays[0] == machineDays);
+            _check("AR-GE: fabrika enerji istemez", world.EnergyFactoryDemandMilli[0] == 0);
+
+            var rows = new List<CityProduction>();
+            ProductionReport.CollectCities(_definition, world, 0, _definition.ResourceIndex("steel"), rows);
+            _check("AR-GE: raporda ayrı sayılır", rows.Count == 1 && rows[0].Upgrading == 1 && rows[0].Working == 0 && rows[0].Stopped == 0 && rows[0].ProducedMilli == 0);
+        }
+
+        private static void UpgradingPlantMakesNoEnergy()
+        {
+            WorldState world = WorldWith("coal_plant");
+            SetStock(world, "coal", 1000);
+            world.FacilityUpgradeDays[0] = 1;
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: santral enerji üretmez, yakıt harcamaz", world.EnergyProducedMilli[0] == 0 && Stock(world, "coal") == 1000 * Unit);
+
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: santral bitince yeni seviyeyle üretir", world.FacilityLevel[0] == 2 && world.EnergyProducedMilli[0] > 0);
+
+            world.FacilityUpgradeDays[0] = 1;
+            int[] buildings = EnergyReport.EnergyBuildings(_definition);
+            var rows = new EnergyPlantRow[buildings.Length];
+            EnergyReport.CollectPlants(_definition, world, 0, buildings, rows);
+            EnergyPlantRow row = Array.Find(rows, item => item.Building == world.FacilityBuilding[0]);
+            _check("AR-GE: santral raporda ayrı sayılır", row.Upgrading == 1 && row.Working == 0 && row.Stopped == 0 && row.ProducedMilli == 0);
+        }
+
+        private static void UpgradeClearsTheAlarm()
+        {
+            WorldState world = WorldWith("steel_factory", "dam");
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: girdisiz tesis önce alarm verir", world.FacilityAlarm[0] == WorldState.AlarmActive);
+
+            world.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 1);
+            foreach (string key in new[] { "steel", "cement", "machine" })
+            {
+                SetStock(world, key, 1000);
+            }
+
+            _check("AR-GE: duran tesiste de başlar, alarm kalkar", FacilityCommands.TryUpgrade(_definition, world, 0, 0) && world.FacilityAlarm[0] == WorldState.AlarmNone);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: sürerken alarm vermez", world.FacilityAlarm[0] == WorldState.AlarmNone);
         }
 
         private static long UpgradeMaterialCost(WorldState world, int building, string resource, int level)
@@ -331,6 +418,7 @@ namespace GeoWar.Tests
             world.FacilityExperience[2] = 0;
             SetStock(world, "steel", 1000);
             SetStock(world, "cement", 1000);
+            SetStock(world, "machine", 10);
             int building = world.FacilityBuilding[0];
 
             var ready = new List<int>();
@@ -346,6 +434,7 @@ namespace GeoWar.Tests
 
             SetStock(poor, "steel", 1000);
             SetStock(poor, "cement", 1000);
+            SetStock(poor, "machine", 10);
             poor.Money[0] = OrderCosts.UpgradeMoneyMilli(_definition, poor, 0, building, 1);
             long steel = Stock(poor, "steel");
             FacilityCommands.CollectReady(_definition, poor, 0, building, ready);
@@ -425,7 +514,7 @@ namespace GeoWar.Tests
             world.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 1);
             _check("yıkma: yükseltilemez", !FacilityCommands.IsReadyToUpgrade(_definition, world, 0));
 
-            WorldState powered = WorldWith("wind_plant");
+            WorldState powered = WorldWith("dam");
             FacilityCommands.TryClose(_definition, powered, 0);
             Advance(powered, 1);
             _check("yıkma: santral enerji üretmez", powered.EnergyProducedMilli[0] == 0);
@@ -473,16 +562,6 @@ namespace GeoWar.Tests
             }
         }
 
-        private static void CompanyFacilityCannotBeClosedOrUpgraded()
-        {
-            WorldState world = WorldWith("iron_mine");
-            world.FacilityPrivate[0] = true;
-            world.FacilityExperience[0] = FacilityCommands.ExperienceNeeded(_definition, 1);
-
-            _check("şirket: devlet kapatamaz", !FacilityCommands.TryClose(_definition, world, 0));
-            _check("şirket: devlet yükseltemez", !FacilityCommands.IsReadyToUpgrade(_definition, world, 0));
-        }
-
         private static void PausedFactoryUsesNothing()
         {
             WorldState world = FedFactoryWorld();
@@ -522,7 +601,7 @@ namespace GeoWar.Tests
 
         private static void PausedFacilityGivesNoAlarm()
         {
-            WorldState world = WorldWith("steel_factory", "wind_plant");
+            WorldState world = WorldWith("steel_factory", "dam");
             int iron = _definition.ResourceIndex("iron");
             EconomySimulator.AdvanceCountry(_definition, world, 0);
             _check("durdurma: girdisiz tesis önce alarm verir", world.FacilityAlarm[0] == WorldState.AlarmActive && world.DailyShortage[iron] > 0);
@@ -562,13 +641,11 @@ namespace GeoWar.Tests
             _check("durdurma: santral raporda duran sayılır", row.Stopped == 1 && row.Working == 0 && row.ProducedMilli == 0);
         }
 
-        private static void PauseIsOnlyForWorkingStateFacilities()
+        private static void PauseIsOnlyForWorkingFacilities()
         {
             WorldState world = WorldWith("iron_mine", "coal_mine", "port");
-            world.FacilityPrivate[0] = true;
             world.FacilityBuildDays[1] = 5;
 
-            _check("durdurma: şirketinki durmaz", !FacilityCommands.TrySetPaused(world, 0, true));
             _check("durdurma: inşaattaki durmaz", !FacilityCommands.TrySetPaused(world, 1, true));
             _check("durdurma: üretimi olmayan durmaz", !FacilityCommands.TrySetPaused(world, 2, true));
             _check("durdurma: boş slot durmaz", !FacilityCommands.TrySetPaused(world, 3, true));
@@ -604,7 +681,7 @@ namespace GeoWar.Tests
 
         private static WorldState FedFactoryWorld()
         {
-            WorldState world = WorldWith("steel_factory", "wind_plant");
+            WorldState world = WorldWith("steel_factory", "dam");
             foreach (string key in new[] { "iron", "coal", "chrome", "spare", "machine" })
             {
                 SetStock(world, key, 100000);
@@ -638,7 +715,7 @@ namespace GeoWar.Tests
 
         private static void ProductCanBeChangedLater()
         {
-            WorldState world = WorldWith("weapon_equipment_factory", "wind_plant");
+            WorldState world = WorldWith("weapon_equipment_factory", "dam");
             int ammunition = _definition.RecipeIndex("ammunition");
             SetStock(world, "steel", 100);
             SetStock(world, "spare", 100);
@@ -661,9 +738,6 @@ namespace GeoWar.Tests
             _check("ürün değiştirme: eski alarm kalkar", world.FacilityAlarm[0] == WorldState.AlarmNone);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
             _check("ürün değiştirme: yeni ürün stoğa girer", Stock(world, "rifle") > 0);
-
-            world.FacilityPrivate[0] = true;
-            _check("ürün değiştirme: şirketinki değişmez", !FacilityCommands.TrySetRecipe(_definition, world, 0, ammunition));
         }
 
         // Her savunma fabrikası her ürününü gerçekten stoğa koyar ve girdisini harcar.
@@ -677,7 +751,7 @@ namespace GeoWar.Tests
                 for (int i = _definition.BuildingRecipeStart[building]; i < _definition.BuildingRecipeStart[building + 1]; i++)
                 {
                     int recipe = _definition.BuildingRecipes[i];
-                    WorldState world = WorldWith(key, "wind_plant");
+                    WorldState world = WorldWith(key, "dam");
                     FacilityCommands.TrySetRecipe(_definition, world, 0, recipe);
                     foreach (string input in new[] { "steel", "chemical", "spare", "machine", "titanium" })
                     {
@@ -693,26 +767,26 @@ namespace GeoWar.Tests
             }
         }
 
-        private static void MilitaryProductsStartEmptyAndStateOnly()
+        private static void MilitaryProductsStartEmptyAndDefenseIsNotPlaced()
         {
             var settings = new WorldGeneratorSettings { CountryCount = 20, CityCount = 300, FacilitiesPerCity = 3, Seed = 11 };
             WorldState world = WorldGenerator.Create(_definition, settings);
             bool isEmpty = true;
             for (int index = 0; index < world.Stock.Length; index++)
             {
-                isEmpty &= !_definition.ResourceStartsEmpty[index % world.ResourceCount] || world.Stock[index] == 0;
+                isEmpty &= !_definition.IsDefenseProduct(index % world.ResourceCount) || world.Stock[index] == 0;
             }
 
-            bool isStateOnly = true;
+            bool noDefense = true;
             for (int slot = 0; slot < world.FacilityCount; slot++)
             {
                 int building = world.FacilityBuilding[slot];
-                isStateOnly &= building == WorldState.NoBuilding || !_definition.BuildingStateOnly[building];
+                noDefense &= building == WorldState.NoBuilding || !_definition.BuildingIsDefense[building];
             }
 
-            _check("savunma: askeri ürün stoğu sıfırdan başlar", _definition.ResourceStartsEmpty[_definition.ResourceIndex("tank")] && isEmpty);
+            _check("savunma: askeri ürün stoğu sıfırdan başlar", _definition.IsDefenseProduct(_definition.ResourceIndex("tank")) && isEmpty);
             _check("savunma: diğer stoklar değişmez", Stock(world, "steel") == settings.StartingStockUnits * Unit);
-            _check("savunma: askeri fabrika rastgele dağıtılmaz", isStateOnly);
+            _check("savunma: askeri fabrika rastgele dağıtılmaz", noDefense);
         }
 
         private static void GeneratedWorldRespectsRules()

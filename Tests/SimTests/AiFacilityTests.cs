@@ -144,7 +144,7 @@ namespace GeoWar.Tests
 
             _check("ai tesis: enerji yeni fabrikaya yetmiyorsa önce santral kurar", world.CountBuiltFacilities() == 1 && world.FacilityBuilding[0] == Building("wind_plant"));
 
-            world.PlannedEnergyMilli[Ai] = _definition.EnergyMilliPerDay[_definition.RecipeIndex("wind_plant")];
+            world.PlannedEnergyMilli[Ai] = 2 * _definition.EnergyMilliPerDay[_definition.RecipeIndex("wind_plant")];
             NextPlanningDay(world);
             AiFacilities.Plan(_definition, null, world, Ai);
             _check("ai tesis: santral yolda iken fabrikayı kurar", world.CountBuiltFacilities() == 2 && world.FacilityBuilding[1] == Building("machine_factory")
@@ -287,7 +287,7 @@ namespace GeoWar.Tests
                 world.PriceMilli[resource] = _definition.BasePriceMilli[resource];
             }
 
-            foreach (string material in new[] { "steel", "cement", "machine", "spare", "chemical" })
+            foreach (string material in new[] { "steel", "cement", "machine", "spare", "chemical", "chrome" })
             {
                 SetStock(world, Ai, material, 10000);
             }

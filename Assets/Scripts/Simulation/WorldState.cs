@@ -227,8 +227,6 @@ namespace GeoWar.Simulation
         public readonly long[] FacilityExperience;
         public readonly int[] FacilityMachineDays;
         public readonly int[] FacilityKombinaPermille;
-        public readonly bool[] FacilityPrivate;
-        public readonly int[] FacilityStateSharePermille;
         public readonly byte[] FacilityAlarm;
 
         // Tesisi durduran kaynak; yalnızca alarm AlarmActive iken geçerlidir. Durduğu anda yazılır: stok gün içinde sonradan dolabilir.
@@ -355,8 +353,6 @@ namespace GeoWar.Simulation
             FacilityExperience = new long[facilityCount];
             FacilityMachineDays = new int[facilityCount];
             FacilityKombinaPermille = new int[facilityCount];
-            FacilityPrivate = new bool[facilityCount];
-            FacilityStateSharePermille = new int[facilityCount];
             FacilityAlarm = new byte[facilityCount];
             FacilityMissing = new int[facilityCount];
             FacilityPaused = new bool[facilityCount];

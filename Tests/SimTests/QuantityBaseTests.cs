@@ -5,7 +5,7 @@ using GeoWar.Tools;
 
 namespace GeoWar.Tests
 {
-    // Tek miktar çarpanı: docs/RESOURCES.md 13. Çarpan büyüyünce sayılar büyür, denge değişmez.
+    // Tek miktar çarpanı: docs/RESOURCES.md 12. Çarpan büyüyünce sayılar büyür, denge değişmez.
     public static class QuantityBaseTests
     {
         private const int Factor = 100;
@@ -15,6 +15,9 @@ namespace GeoWar.Tests
 
         // Büyük çarpan küsuratı daha ince böldüğü için iki dünya birebir değil, bu paya kadar aynı kalır.
         private const double Tolerance = 0.01;
+
+        // Yuvarlama bir siparişi bir gün kaydırabilir; fiyat bir günde en çok bu kadar oynar (PriceMaxStepPermille).
+        private const double PriceTolerance = 0.02;
 
         private static Action<string, bool> _check;
         private static EconomyDefinition _one;
@@ -160,7 +163,7 @@ namespace GeoWar.Tests
             Console.WriteLine("base farkı: para {0:P3}, nüfus {1:P3}, fiyat {2:P3}, stok {3:P3}", money, people, price, stock);
             _check("base: " + Days + " gün sonra para aynı oranda", money < Tolerance);
             _check("base: " + Days + " gün sonra nüfus aynı", people < Tolerance);
-            _check("base: " + Days + " gün sonra fiyatlar aynı oranda", price < Tolerance);
+            _check("base: " + Days + " gün sonra fiyatlar aynı oranda", price < PriceTolerance);
             _check("base: " + Days + " gün sonra stoklar aynı oranda", stock < Tolerance);
             _check("base: sayı taşması yok", many.Money.All(value => value >= 0) && many.Stock.All(value => value >= 0));
         }

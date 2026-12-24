@@ -89,16 +89,21 @@ namespace GeoWar.Tests
             // Demir, fabrikalar durduktan sonra madenden gelmiştir; sebep yine demirdir.
             _check("özet: gün içinde gelen girdi sebebi değiştirmez", world.Stock[_definition.ResourceIndex("iron")] > 0);
 
-            // En çok tesisi durduran kaynak önce gelir: gübre yalnızca doğalgaz, kimyasal önce petrol ister.
-            Place(world, 1, "chemical_plant");
-            Place(world, 2, "chemical_plant");
-            Place(world, 3, "chemical_plant");
-            world.FacilityRecipe[1] = _definition.RecipeIndex("fertilizer");
+            // En çok tesisi durduran kaynak önce gelir: ikisinin yedek parçası, birinin makinesi yoktur.
+            Place(world, 1, "machine_factory");
+            Place(world, 2, "machine_factory");
+            Place(world, 3, "machine_factory");
+            world.FacilityRecipe[1] = _definition.RecipeIndex("spare");
+            world.FacilityRecipe[2] = _definition.RecipeIndex("machine");
+            world.FacilityRecipe[3] = _definition.RecipeIndex("machine");
+            world.FacilityMachineDays[1] = 0;
+            SetStock(world, "steel", 1000);
+            SetStock(world, "spare", 0);
             EconomySimulator.AdvanceCountry(_definition, world, 0);
-            FacilityGroup chemical = Find(Collect(world), "chemical_plant");
-            _check("özet: en çok durduran kaynak önce", chemical.Missing.Count == 2
-                && chemical.Missing[0].Resource == _definition.ResourceIndex("oil") && chemical.Missing[0].Facilities == 2
-                && chemical.Missing[1].Resource == _definition.ResourceIndex("gas") && chemical.Missing[1].Facilities == 1);
+            FacilityGroup machines = Find(Collect(world), "machine_factory");
+            _check("özet: en çok durduran kaynak önce", machines.Missing.Count == 2
+                && machines.Missing[0].Resource == _definition.Spare && machines.Missing[0].Facilities == 2
+                && machines.Missing[1].Resource == _definition.Machine && machines.Missing[1].Facilities == 1);
         }
 
         private static void SectionsComeInOrder()

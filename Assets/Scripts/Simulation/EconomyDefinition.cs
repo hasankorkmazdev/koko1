@@ -35,7 +35,6 @@ namespace GeoWar.Simulation
         public string[] ResourceKeys;
         public string[] RecipeKeys;
         public long[] BasePriceMilli;
-        public bool[] ResourceStartsEmpty;
 
         public RecipeKind[] Kinds;
         public int[] InputStart;
@@ -64,7 +63,7 @@ namespace GeoWar.Simulation
         public bool[] BuildingCoastal;
         public bool[] BuildingNeedsDeposit;
         public bool[] BuildingEveryCity;
-        public bool[] BuildingStateOnly;
+        public bool[] BuildingIsDefense;
         public long[] BuildingMoneyMilli;
         public int[] BuildingUpgradeBaseDays;
         public int[] BuildingRecipeStart;
@@ -76,8 +75,8 @@ namespace GeoWar.Simulation
         // AI ülkesinin inşaat için elinde tuttuğu malzeme, kaynak başına: docs/AI.md 1.2.5. Malzeme olmayan kaynakta 0.
         public long[] MaterialKeepMilli;
 
-        // a türüne kombina bonusu veren b türü: [a * BuildingCount + b]. Bonusu yalnızca fabrika alır.
-        public bool[] BuildingLinked;
+        // a ürününü yapan tesise kombina bonusu veren b ürünü: [a * RecipeCount + b]. Bonusu yalnızca fabrika alır.
+        public bool[] RecipeLinked;
 
         // Sonraki seviyenin açılması için gereken deneyim; son seviyede 0.
         public long[] ExperienceToLevelUp;
@@ -117,6 +116,29 @@ namespace GeoWar.Simulation
                 : WorldState.NoRecipe;
         }
 
+        // Askeri ürün: savunma sanayi tesisinde üretilir.
+        public bool IsDefenseProduct(int resource)
+        {
+            for (int recipe = 0; recipe < RecipeCount; recipe++)
+            {
+                int building = RecipeBuilding[recipe];
+                if (building == WorldState.NoBuilding || !BuildingIsDefense[building])
+                {
+                    continue;
+                }
+
+                for (int output = OutputStart[recipe]; output < OutputStart[recipe + 1]; output++)
+                {
+                    if (OutputResource[output] == resource)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         public int ResourceIndex(string key)
         {
             return _resourceIndex[key];
@@ -146,7 +168,6 @@ namespace GeoWar.Simulation
                 ResourceKeys = new string[data.Resources.Count],
                 RecipeKeys = new string[data.Recipes.Count],
                 BasePriceMilli = new long[data.Resources.Count],
-                ResourceStartsEmpty = new bool[data.Resources.Count],
                 Kinds = new RecipeKind[data.Recipes.Count],
                 InputStart = new int[data.Recipes.Count + 1],
                 OutputStart = new int[data.Recipes.Count + 1],
@@ -160,7 +181,6 @@ namespace GeoWar.Simulation
             {
                 definition.ResourceKeys[i] = data.Resources[i].Key;
                 definition.BasePriceMilli[i] = data.Resources[i].BasePrice * MilliPerUnit;
-                definition.ResourceStartsEmpty[i] = data.Resources[i].StartsEmpty;
                 definition.ResourceScale[i] = QuantityScaler.ScaleOf(data, data.Resources[i]);
                 definition._resourceIndex.Add(data.Resources[i].Key, i);
             }
@@ -199,7 +219,7 @@ namespace GeoWar.Simulation
             definition.Machine = definition.ResourceIndex("machine");
 
             BuildBuildings(definition, data);
-            BuildBuildingLinks(definition);
+            BuildRecipeLinks(definition);
             BuildExperienceTable(definition);
             BuildTransports(definition, data);
             BuildGridLevels(definition, data);
@@ -288,7 +308,7 @@ namespace GeoWar.Simulation
             definition.BuildingCoastal = new bool[count];
             definition.BuildingNeedsDeposit = new bool[count];
             definition.BuildingEveryCity = new bool[count];
-            definition.BuildingStateOnly = new bool[count];
+            definition.BuildingIsDefense = new bool[count];
             definition.BuildingMoneyMilli = new long[count];
             definition.BuildingUpgradeBaseDays = new int[count];
             definition.BuildingRecipeStart = new int[count + 1];
@@ -313,7 +333,7 @@ namespace GeoWar.Simulation
                 definition.BuildingCoastal[i] = building.Coastal;
                 definition.BuildingNeedsDeposit[i] = building.NeedsDeposit;
                 definition.BuildingEveryCity[i] = building.EveryCity;
-                definition.BuildingStateOnly[i] = building.StateOnly;
+                definition.BuildingIsDefense[i] = building.IsDefense;
                 definition.BuildingMoneyMilli[i] = building.Money * MilliPerUnit;
                 definition.BuildingUpgradeBaseDays[i] = building.UpgradeBaseDays;
                 definition._buildingIndex.Add(building.Key, i);
@@ -372,26 +392,32 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Bağlantılar reçetelerden otomatik çıkar. Biri diğerine girdi veren iki fabrikanın ikisi de bonus alır;
+        // Reçetelerden kombina tablosunu çıkarır: biri diğerinin girdisini üreten iki fabrika birbirine bağlıdır;
         // maden ve kuyu yalnızca verir, hammaddesini kullanan fabrika alır.
-        private static void BuildBuildingLinks(EconomyDefinition definition)
+        private static void BuildRecipeLinks(EconomyDefinition definition)
         {
-            int count = definition.BuildingCount;
-            definition.BuildingLinked = new bool[count * count];
+            int count = definition.RecipeCount;
+            definition.RecipeLinked = new bool[count * count];
             for (int a = 0; a < count; a++)
             {
                 for (int b = 0; b < count; b++)
                 {
-                    if (a == b || !definition.IsFactory(a))
+                    if (definition.RecipeBuilding[a] == definition.RecipeBuilding[b] || definition.Kinds[a] != RecipeKind.Factory)
                     {
                         continue;
                     }
 
-                    definition.BuildingLinked[a * count + b] = definition.IsFactory(b)
+                    definition.RecipeLinked[a * count + b] = definition.Kinds[b] == RecipeKind.Factory
                         ? definition.Feeds(a, b) || definition.Feeds(b, a)
-                        : definition.HasKind(b, RecipeKind.Extraction) && definition.Feeds(b, a);
+                        : definition.Kinds[b] == RecipeKind.Extraction && definition.Feeds(b, a);
                 }
             }
+        }
+
+        // recipe ürününü yapan tesise other ürününü yapan tesis kombina bonusu veriyor mu. Ürünü olmayan tesis (liman) bağlanmaz.
+        public bool IsLinked(int recipe, int other)
+        {
+            return recipe != WorldState.NoRecipe && other != WorldState.NoRecipe && RecipeLinked[recipe * RecipeCount + other];
         }
 
         // Tesisin seçilebilecek birden çok ürünü var mı.
@@ -413,21 +439,13 @@ namespace GeoWar.Simulation
 
         private bool Feeds(int from, int to)
         {
-            for (int i = BuildingRecipeStart[from]; i < BuildingRecipeStart[from + 1]; i++)
+            for (int output = OutputStart[from]; output < OutputStart[from + 1]; output++)
             {
-                int fromRecipe = BuildingRecipes[i];
-                for (int output = OutputStart[fromRecipe]; output < OutputStart[fromRecipe + 1]; output++)
+                for (int input = InputStart[to]; input < InputStart[to + 1]; input++)
                 {
-                    for (int j = BuildingRecipeStart[to]; j < BuildingRecipeStart[to + 1]; j++)
+                    if (InputResource[input] == OutputResource[output])
                     {
-                        int toRecipe = BuildingRecipes[j];
-                        for (int input = InputStart[toRecipe]; input < InputStart[toRecipe + 1]; input++)
-                        {
-                            if (InputResource[input] == OutputResource[output])
-                            {
-                                return true;
-                            }
-                        }
+                        return true;
                     }
                 }
             }

@@ -9,7 +9,7 @@
    3. AI ülkesi barışta 30, savaşta 90 günlük ihtiyacına kadar satın alır.
    4. AI satış listesini haftada bir günceller; ülkeler farklı günlere dağılır. O gün elinde tutacağından fazlasının tamamını satışa koyar, stoğu bunun altına inmişse satılmamış malını geri çeker. Satın alma her gün sürer.
 2. Tesisler:
-   1. AI ülkesi tesis kararlarını 10 günde bir verir; ülkeler farklı günlere dağılır. Oyuncunun kurallarıyla kurar: para, malzeme, boş slot, yatak ve 120 gün. Şirket tesislerine karışmaz.
+   1. AI ülkesi tesis kararlarını 10 günde bir verir; ülkeler farklı günlere dağılır. Oyuncunun kurallarıyla kurar: para, malzeme, boş slot, yatak ve 120 gün.
    2. Eksik:
       1. Bir kaynağın üretimi tüketimine yetmiyorsa ve stoğu, yoldaki ve pazarda satılmadan bekleyen malıyla birlikte elinde tutmak istediği miktarın (1.2) altındaysa o kaynak eksiktir.
       2. Üretime inşaatı süren ve durdurulmuş tesislerin üretimi de sayılır; aynı eksik için ikinci tesis kurulmaz.
@@ -40,12 +40,11 @@
       5. Durdurma ve başlatma oyuncununkiyle aynı kuraldır (`MECHANICS.md` 13.7).
    7. Sayılar economy.json dosyasının `Balance` bölümündedir.
 3. AI ülkesi ekonomik olaylarda cevabını otomatik seçer (`ECONOMY.md` 4).
-4. AI ülkeleri şirket tekliflerini otomatik cevaplar (`ECONOMY.md` 5).
-5. İsyan (`MECHANICS.md` 11):
+4. İsyan (`MECHANICS.md` 11):
    1. AI ülkesi isyana hemen cevap verir: parası yetiyorsa yardım paketi, yetmiyorsa taviz.
    2. İsyancı devleti AI yönetir.
-6. Diplomasi (`DIPLOMACY.md`):
+5. Diplomasi (`DIPLOMACY.md`):
    1. İlişki puanı ve doğal ilişki AI ülkeleri arasında da geçerlidir.
    2. Çok güçlenen ülkeye karşı diğer ülkeler ittifak kurabilir.
-7. Henüz karar verilmedi:
+6. Henüz karar verilmedi:
    1. AI ülkelerinin ne zaman savaş ilan edeceği ve nasıl saldıracağı.

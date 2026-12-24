@@ -9,6 +9,7 @@ namespace GeoWar.Simulation
         public int Building;
         public int Working;
         public int Stopped;
+        public int Upgrading;
         public int UnderConstruction;
         public int Demolishing;
         public long ProducedMilli;
@@ -77,6 +78,12 @@ namespace GeoWar.Simulation
             if (world.FacilityBuildDays[facility] > 0)
             {
                 row.UnderConstruction++;
+                return;
+            }
+
+            if (FacilityCommands.IsUpgrading(world, facility))
+            {
+                row.Upgrading++;
                 return;
             }
 

@@ -27,7 +27,7 @@
    2. Savunanın çekirdek toprağı: savunma +%2,5.
    3. Ülkelerin çekirdek toprakları `INITIAL_DATA.md` 4'tedir.
 6. Savaşta sarf ve ikmal:
-   1. Mühimmat yalnızca savaşta harcanır. Günde: asker 0,1, tank 2, topçu 4, zırhlı araç 1 (oyunda 100 katı görünür: `RESOURCES.md` 13).
+   1. Mühimmat yalnızca savaşta harcanır. Günde: asker 0,1, tank 2, topçu 4, zırhlı araç 1 (oyunda 100 katı görünür: `RESOURCES.md` 12).
    2. Garnizon da savaşta mühimmat harcar.
    3. Savaşan birlik yakıt ihtiyacının %100'ünü harcar.
    4. Savaş başladığında ülkenin stoğunda hiç mühimmat yoksa birlikleri ilk gün de vuramaz.
@@ -39,7 +39,7 @@
    4. Garnizon savaştan sonra günde %10 dolar. Alınan şehirde yeni sahibinin garnizonu sıfırdan kurulur.
 8. Savaşın şehre ve ülkeye etkisi:
    1. Savaş yaşanan şehirde nüfus her gün %0,2 azalır.
-   2. Alınan şehirde memnuniyet düşük başlar, tesisler seviyesini korur (`MECHANICS.md` 10.5 ve 18.9). Stoktan ne gittiği 10.6'dadır.
+   2. Alınan şehirde memnuniyet düşük başlar, tesisler seviyesini korur (`MECHANICS.md` 10.5 ve 18.8). Stoktan ne gittiği 10.6'dadır.
    3. Savaşan şehir isyanla başka ülkeye geçerse savaş kayıpsız biter.
    4. Ülkenin düşmesi: `MECHANICS.md` 1.
 9. Savaşta ne görünür:

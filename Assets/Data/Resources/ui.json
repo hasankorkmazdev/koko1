@@ -81,7 +81,7 @@
     { "Key": "pin", "Path": "M9 3h6l-1 6 3 3v2H7v-2l3-3z M12 14v7" }
   ],
   "ResourceGroups": [
-    { "Name": "Gıda ve sağlık", "IconFolder": "Icons/Economy/FoodHealth", "Keys": ["food", "fertilizer", "medicine"] },
+    { "Name": "Gıda ve sağlık", "IconFolder": "Icons/Economy/FoodHealth", "Keys": ["food", "medicine"] },
     { "Name": "Temel malzeme", "IconFolder": "Icons/Economy/BaseMaterials", "Keys": ["steel", "cement"] },
     { "Name": "Petrokimya", "IconFolder": "Icons/Economy/Petrochemicals", "Keys": ["fuel", "chemical"] },
     { "Name": "Makine ve parça", "IconFolder": "Icons/Economy/MachineryParts", "Keys": ["machine", "spare"] },
@@ -158,7 +158,6 @@
     { "Key": "spare", "Name": "Yedek parça", "Icon": "nut", "Tint": "#C9B6F2" },
     { "Key": "medicine", "Name": "İlaç", "Icon": "flask", "Tint": "#8ED1C8" },
     { "Key": "chemical", "Name": "Kimyasal", "Icon": "flask", "Tint": "#B5E48C" },
-    { "Key": "fertilizer", "Name": "Gübre", "Icon": "bag", "Tint": "#A7C957" },
     { "Key": "oil", "Name": "Petrol", "Icon": "fuel", "Tint": "#ADB5BD" },
     { "Key": "gas", "Name": "Doğalgaz", "Icon": "fuel", "Tint": "#90E0EF" },
     { "Key": "coal", "Name": "Kömür", "Icon": "ore", "Tint": "#B4B4B4" },

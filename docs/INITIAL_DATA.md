@@ -14,14 +14,14 @@
 7. Facilities boşsa ülkenin tesisleri şimdilik rastgele dağıtılır. Listesi olan ülkeler: Türkiye (`TR.json`), Suriye (`SY.json`).
 8. Para ve stok 1'lik yazılır; oyun çarpanla büyütür (`RESOURCES.md` 13).
 9. Başlangıç birliğinin eğitimi bitmiş, ekipmanı tamdır; askerleri nüfustan, ekipmanı stoktan düşmez.
-10. Başlangıç tesisi devletindir, kurulmuş ve çalışır haldedir; şehrin slotu, yatağı ve kıyısı uymalıdır.
+10. Başlangıç tesisi kurulmuş ve çalışır haldedir; şehrin slotu, yatağı ve kıyısı uymalıdır.
 11. Türkiye'nin listesi:
    1. 1 Ocak 2000'e göredir: o yıl olmayan güneş ve rüzgar santralleri, altın madenleri ve Karadeniz gazı kurulu gelmez, oyuncu kurabilir.
    2. Tesisler gerçek sanayi illerine göre yazılır; ilde gerçekte olan en büyük sanayiler seçilir, küçük iller boş kalır.
    3. Kömür ve doğalgaz santralinin seviyesi santralin kurulu gücünden gelir: 1.500 MW üstü 3, 600 MW ve üstü 2, altı 1.
    4. Elektriğin kaynaklara dağılımı Dünya Bankası'nın 2000 verisine yakındır: baraj %25, kömür %31, doğalgaz ve petrol %44. Oyunda petrol santrali olmadığı için payı doğalgazdadır. Santraller ihtiyacın yaklaşık %83'ünü karşılar; açığı oyuncu kapatır.
    5. Diğer seviyeler ilin o sanayideki ağırlığına göre 1-3 verilir. İlerlemeler (Progress) tahmindir; tesisler aynı gün topluca hazır olmasın diye farklıdır.
-   6. Kişi başına fabrikası az, 25 fabrikayla başlar. Tank dışındaki askeri ürünlerin her birinden 1. seviye tek fabrika vardır; Türkiye 2000'de tank üretmiyordu.
+   6. Kişi başına fabrikası az, 24 fabrikayla başlar. Tank dışındaki askeri ürünlerin her birinden 1. seviye tek fabrika vardır; Türkiye 2000'de tank üretmiyordu.
    7. Tarlalar tarım ağırlığı yüksek ve boş yeri olan illerdedir; toplam üretim halkın ve ordunun günlük gıdasını yaklaşık %8 aşar.
    8. Ordusu 15 tugaydır: 5 Zırhlı, 6 Mekanize, 3 Komando, 1 Piyade. Şehirleri gerçek garnizonlardan seçilir; kaynak 2008 tarihli listedir.
    9. Askeri ürün stoğu vardır: 6.000 tüfek, 6.000 teçhizat, 10.000 mühimmat, 40 tank, 24 topçu, 40 zırhlı araç, 40 tedarik kamyonu.

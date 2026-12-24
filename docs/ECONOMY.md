@@ -4,11 +4,12 @@
 2. Ticaret:
    1. Ülkeler ortak pazardan istedikleri zaman alıp satar.
    2. Her kaynağın taban fiyatı veri dosyasındadır; alım fiyatı yükseltir, satış düşürür, fiyat zamanla tabana döner.
-   3. Satılan mal stoktan çıkıp o ülkenin teklifi olur; para alıcı çıkınca gelir, satılmayan mal geri çekilebilir.
-   4. Alıcı piyasa fiyatını ve yol ücretini öder; piyasa fiyatı satıcıya gider.
-   5. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır; tükenmek üzere olan teklif listede görünmez.
-   6. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
-   7. Başkenti alınan ülkenin ticareti durmaz; yeni başkentiyle sürer (`MECHANICS.md` 1.2).
+   3. Fabrika ürününün taban fiyatı, hammaddesinin taban fiyatla maliyetinin en az 1,5 katıdır. Pazar fiyatı arz ve taleple bunun altına inebilir.
+   4. Satılan mal stoktan çıkıp o ülkenin teklifi olur; para alıcı çıkınca gelir, satılmayan mal geri çekilebilir.
+   5. Alıcı piyasa fiyatını ve yol ücretini öder; piyasa fiyatı satıcıya gider.
+   6. Oyuncu yalnızca elle alıp satar; teklifi kendi seçer, en fazla teklifteki miktarı alır; tükenmek üzere olan teklif listede görünmez.
+   7. Yol ücreti alıcının ve satıcının başkentleri arasındaki mesafeye göredir.
+   8. Başkenti alınan ülkenin ticareti durmaz; yeni başkentiyle sürer (`MECHANICS.md` 1.2).
 3. Sevkiyat:
    1. Yalnızca ülkeler arası ticarette vardır; mal alıcının genel stoğuna gelir.
    2. Ulaşım türleri (hız yol süresini, kapasite sefer başına miktarı, maliyet yol ücretini belirler):
@@ -20,7 +21,7 @@
    4. Oyun kullanılabilir en ucuz türü kendisi seçer.
    5. Yol süresi başkentler arası mesafeye göredir (ör. karayolu günde 100 km); sayılar denge aşamasında ayarlanır.
    6. Para baştan ödenir, mal yol süresi sonunda gelir; kapasiteyi aşan miktar sonraki günlerde birer seferle gelir.
-   7. Yol düşman ülkeden geçemez; savaştaki iki ülke birbirinden alım yapamaz.
+   7. Yol düşman ülkeden geçemez; savaştaki iki ülke birbirinden alım yapamaz. Pazar bunu "Yol yok" değil "Savaştasınız" diye yazar.
    8. Denizde şimdilik yalnızca düşman limanı kapalıdır; düşman suları ve abluka orduyla eklenir.
 4. Ekonomik olaylar:
    1. Kuraklık (ülke): Gıda üretimi düşer. Destek öde (düşüş azalır) veya bekle.
@@ -34,21 +35,3 @@
    9. Petrol krizi (dünya): Petrol ve yakıt pahalanır; rastgele gelir.
    10. Cevap verilmezse "bekle" sayılır.
    11. Şehir ve ülke olaylarının sıklığı ülke başınadır, şehir sayısıyla artmaz; ekonomik ve askeri index yükseldikçe artar.
-5. Özel sektör:
-   1. Şirketler tesisi kendiliğinden açmaz, boş slotlar için teklif getirir; savunma sanayi devlete aittir.
-   2. Teklif için boş slot, düşük vergi ve yüksek memnuniyet gerekir; çıkarma tesisi için kaynak keşfedilmiş olmalıdır.
-   3. Şirket en kârlı ürünü (satış fiyatı − girdi maliyeti) ve kombina bonusu alacağı şehri seçer.
-   4. Teklifte şehir, tesis, ürün ve toplam maliyet yazar.
-   5. Oyuncu devlet payını seçer (%0, %25, %50) veya reddeder; devlet yatırımın bu kadarını öder, çıktının bu kadarını genel stoğa alır.
-   6. Şirketin kâr edemeyeceği seçenek sunulmaz, hazinenin veya şirketin parasının yetmediği kapalıdır; açık seçenek yoksa teklif gelmez.
-   7. Teklif birkaç gün bekler, cevap verilmezse düşer; sonuç ne olursa olsun ülkeye bir süre (ör. 30 gün) yeni teklif gelmez.
-   8. Şirket girdisini pazardan alır, devlet payı dışındaki çıktıyı pazara satar; pazardaki teklifi bulunduğu ülkeye ait sayılır.
-   9. Şirket girdi, vergi ve yatırımı kendi kasasından öder.
-   10. Şehir el değiştirince (fetih veya isyan):
-       1. Şirket tesisi işletmeye devam eder; vergisi ve devlet payı yeni sahibe geçer.
-       2. Fetihte şirket tesislerinin bir kısmı (ör. %25) kapanır ve slotları boşalır; isyanda kapanmaz.
-       3. Kalan tesisler birkaç gün üretim yapmaz.
-       4. Memnuniyet toparlanana kadar o şehre yeni teklif gelmez.
-   11. Her ülkede 4-5 şirket vardır; adları kurgusaldır, gerçekleri çağrıştırır (ör. Ford Endüstri yerine Kord Endüstri).
-   12. Şirketler oyuna tesissiz, ülkenin zenginliğine göre bir parayla başlar.
-   13. Parası biten şirketin tesisleri durur ve şirket batar; slotları boşalır, bir süre sonra yerine yeni şirket kurulur.

@@ -434,13 +434,12 @@ namespace GeoWar.Game
             return slot;
         }
 
-        // Ürün seçimi yalnızca devletin çok ürünlü tesisinde vardır.
+        // Ürün seçimi yalnızca çok ürünlü tesiste vardır.
         public bool CanChooseProduct(int slot)
         {
             int building = World.FacilityBuilding[slot];
             return building != WorldState.NoBuilding
                 && Definition.HasProductChoice(building)
-                && !World.FacilityPrivate[slot]
                 && IsOwnProvince(World.FacilityCity[slot]);
         }
 

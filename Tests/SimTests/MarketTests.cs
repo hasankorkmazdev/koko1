@@ -17,6 +17,10 @@ namespace GeoWar.Tests
         private static readonly double[] CapitalLon = { 0, 10, 20 };
 
         private static EconomyDefinition _definition;
+        // 3 günlük tarifin günlük miktarı tam sayıya yuvarlanır; sınır binde birkaç kayar.
+        private const int BasePriceRounding = 5;
+        private const int MinBasePricePermille = 1500;
+
         private static Action<string, bool> _check;
 
         public static void Run(Action<string, bool> check, EconomyDefinition definition)
@@ -50,6 +54,7 @@ namespace GeoWar.Tests
             ShrinkingListIsSortedBySoonestEnd();
             TotalValueUsesMarketPrice();
             MarketAmountsAreListedInUiData();
+            BasePricesCoverTheInputs();
         }
 
         private static void DistanceComesFromCapitals()
@@ -501,6 +506,28 @@ namespace GeoWar.Tests
             _check("pazar: miktar düğmeleri veride ve artan sırada", ascending);
             _check("pazar: uyarı süresi veride", ui.MarketWarningDays > 0);
             _check("bar: uyarı süresi veride", ui.BarWarningDays > 0);
+        }
+
+        // docs/ECONOMY.md 2.3
+        private static void BasePricesCoverTheInputs()
+        {
+            for (int recipe = 0; recipe < _definition.RecipeCount; recipe++)
+            {
+                if (_definition.Kinds[recipe] != RecipeKind.Factory)
+                {
+                    continue;
+                }
+
+                long cost = 0;
+                for (int input = _definition.InputStart[recipe]; input < _definition.InputStart[recipe + 1]; input++)
+                {
+                    cost += _definition.InputMilliPerDay[input] * _definition.BasePriceMilli[_definition.InputResource[input]];
+                }
+
+                int output = _definition.OutputStart[recipe];
+                long value = _definition.OutputMilliPerDay[output] * _definition.BasePriceMilli[_definition.OutputResource[output]];
+                _check("taban fiyat: " + _definition.RecipeKeys[recipe] + " hammaddesinin en az 1,5 katı", value * Permille >= cost * (MinBasePricePermille - BasePriceRounding));
+            }
         }
 
         private static WorldState MakeWorld(int countries)

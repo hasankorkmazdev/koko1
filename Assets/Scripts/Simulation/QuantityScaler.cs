@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
-    // Oyundaki bütün miktar ve para değerlerinin tek çarpanı: economy.json, QuantityBase. docs/RESOURCES.md 13.
+    // Oyundaki bütün miktar ve para değerlerinin tek çarpanı: economy.json, QuantityBase. docs/RESOURCES.md 12.
     // Veri dosyasında değerler 1'lik yazılır, oyun açılırken burada bir kez çarpılır; sonraki hesaplar çarpılmış değeri görür.
     // Tane ile sayılan ürünün (Counted) miktarı çarpılmaz, birim fiyatı çarpılır; böylece değeri diğerleriyle aynı oranda kalır.
     // Başlangıç parası ve stoğu InitialData'da (örnek dünyada WorldGenerator'da), sefer kapasitesi EconomyDefinition.TripMilli'de çarpılır.
@@ -38,7 +38,6 @@ namespace GeoWar.Simulation
                 {
                     Key = resource.Key,
                     BasePrice = resource.BasePrice * factor / scales[resource.Key],
-                    StartsEmpty = resource.StartsEmpty,
                     Counted = resource.Counted
                 }),
                 Recipes = data.Recipes.ConvertAll(recipe => new RecipeData
@@ -62,7 +61,7 @@ namespace GeoWar.Simulation
                     NeedsDeposit = building.NeedsDeposit,
                     Locked = building.Locked,
                     EveryCity = building.EveryCity,
-                    StateOnly = building.StateOnly
+                    IsDefense = building.IsDefense
                 }),
                 Transport = data.Transport,
                 GridLevels = data.GridLevels.ConvertAll(level => new GridLevelData

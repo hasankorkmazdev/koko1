@@ -204,8 +204,8 @@ namespace GeoWar.Simulation
                         continue;
                     }
 
-                    int kombina = FacilityCommands.LinkCount(definition, world, city, building) * definition.Balance.KombinaPermillePerLink;
-                    long gain = RecipeNetMilli(definition, world, city, building, recipe, resource, FirstLevel, ratio, kombina, Permille);
+                    int kombina = FacilityCommands.LinkCount(definition, world, city, recipe) * definition.Balance.KombinaPermillePerLink;
+                    long gain = RecipeNetMilli(definition, world, city, building, recipe, resource, FirstLevel, ratio, kombina);
                     if (gain > 0 && (best == null || gain > best.GainMilli))
                     {
                         best = new Advice
@@ -281,6 +281,7 @@ namespace GeoWar.Simulation
         {
             return world.FacilityRecipe[slot] != WorldState.NoRecipe
                 && FacilityCommands.IsInService(world, slot)
+                && !FacilityCommands.IsUpgrading(world, slot)
                 && !world.FacilityPaused[slot]
                 && world.FacilityAlarm[slot] == WorldState.AlarmNone;
         }
@@ -290,10 +291,10 @@ namespace GeoWar.Simulation
             return ProductionReport.FindOutput(definition, recipe, resource) != ProductionReport.NotFound;
         }
 
-        // Tesisin bu seviyede ve bu enerjiyle kaynağa günlük net katkısı: genel stoğa giren üretim eksi stoktan aldığı girdi.
+        // Tesisin bu seviyede ve bu enerjiyle kaynağa günlük net katkısı: ürettiği eksi harcadığı girdi.
         private static long NetMilli(EconomyDefinition definition, WorldState world, int slot, int resource, int level, int energyRatio)
         {
-            long net = RecipeNetMilli(
+            return RecipeNetMilli(
                 definition,
                 world,
                 world.FacilityCity[slot],
@@ -302,11 +303,7 @@ namespace GeoWar.Simulation
                 resource,
                 level,
                 energyRatio,
-                world.FacilityKombinaPermille[slot],
-                world.FacilityPrivate[slot] ? world.FacilityStateSharePermille[slot] : Permille);
-
-            // Şirket girdisini pazardan alır, ülke stoğuna dokunmaz.
-            return world.FacilityPrivate[slot] ? Math.Max(0, net) : net;
+                world.FacilityKombinaPermille[slot]);
         }
 
         private static long RecipeNetMilli(
@@ -318,8 +315,7 @@ namespace GeoWar.Simulation
             int resource,
             int level,
             int energyRatio,
-            int kombinaPermille,
-            int stockSharePermille)
+            int kombinaPermille)
         {
             RecipeKind kind = definition.Kinds[recipe];
             int work = EconomySimulator.WorkPermille(definition.Balance, world, city, kind, energyRatio);
@@ -331,7 +327,7 @@ namespace GeoWar.Simulation
             {
                 if (definition.OutputResource[output] == resource)
                 {
-                    net += definition.OutputMilliPerDay[output] * outputSpeed / Permille * stockSharePermille / Permille;
+                    net += definition.OutputMilliPerDay[output] * outputSpeed / Permille;
                 }
             }
 

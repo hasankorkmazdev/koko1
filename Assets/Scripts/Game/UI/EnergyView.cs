@@ -369,6 +369,7 @@ namespace GeoWar.Game
             string text = "";
             text = AddPart(text, data.Working, " çalışıyor");
             text = AddPart(text, data.Stopped, " duruyor");
+            text = AddPart(text, data.Upgrading, " AR-GE'de");
             text = AddPart(text, data.UnderConstruction, " inşaatta");
             text = AddPart(text, data.Demolishing, " yıkılıyor");
             return text.Length > 0 ? text : "Kurulu değil";

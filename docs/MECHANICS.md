@@ -19,9 +19,15 @@
    1. Her şehrin sınırlı sayıda bina slotu vardır.
    2. Slot sayısı şehrin nüfusu ve ülkenin zenginliğiyle birlikte belirlenir; sayılar denge aşamasında ayarlanır.
 5. İnşaat maliyeti:
-   1. Bina kurmak para ve malzeme (ör. çelik, çimento) gerektirir.
+   1. Bina kurmak para ve malzeme (ör. çelik, çimento, makine) gerektirir.
    2. Malzeme üretilebilir veya diğer ülkelerden satın alınabilir.
    3. Her binanın inşaatı 120 gün sürer; süre oyun zamanıyla akar.
+   4. Kurulumda gereken makine:
+      1. Maden, petrol ve doğalgaz kuyusu, güneş enerjisi santrali: 1
+      2. Rüzgar enerjisi santrali: 2
+      3. Kömür ve doğalgaz santrali: 3
+      4. Baraj: 4
+      5. Tarla makine istemez.
 6. Bina türleri:
    1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, tarla
    2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası
@@ -73,24 +79,24 @@
     1. Girdisi eksik olan bina üretim yapmaz ve alarm durumuna geçer.
     2. Fabrikalar makineye ihtiyaç duyar.
     3. Makine üretilebilir veya pazardan satın alınabilir.
-       1. Makinenin bir ömrü vardır.
+       1. Makinenin bir ömrü vardır. Yıllık yenileme geçici olarak kaldırıldı: ömür 365 yerine 1.000.000 gündür (`economy.json`, `MachineLifeDays`).
        2. Ömrü dolan makine çöp olur.
        3. Makinesi olmayan fabrika yeni makine gelene kadar üretim yapmaz ve alarm durumuna geçer.
     4. Fabrikalar makine dışında yan malzemelere de ihtiyaç duyar.
        1. Her fabrika, ne üretirse üretsin, çalıştığı her gün yedek parça harcar.
     5. Birden fazla ürün üretebilen binada oyuncu ne üretileceğini seçer; ürün sonradan bedelsiz değiştirilir, seviye ve deneyim kalır.
     6. Kombina bonusu:
-       1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır.
+       1. Biri diğerine girdi sağlayan iki fabrika aynı şehirde olursa bağlantı başına +%2,5 verim kazanır. Fabrikaların o an ürettiği ürüne bakılır: tüfek yapan silah fabrikası yedek parça yapan makine fabrikasıyla bağlanır, mühimmat yapan bağlanmaz.
        2. Fabrika, girdisini çıkaran maden veya kuyu aynı şehirde kuruluysa da +%2,5 verim kazanır (ör. petrol kuyusu olan şehirde rafineri). Yatağın bulunması yetmez; maden ve santral bu bonusu almaz.
-       3. Bağlantılar reçetelerden otomatik çıkar.
-    7. Oyuncu devlet tesisinin üretimini durdurup yeniden başlatabilir; bedelsizdir.
+       3. Bağlantılar reçetelerden otomatik çıkar; ürün değişince yeniden hesaplanır.
+    7. Oyuncu tesisinin üretimini durdurup yeniden başlatabilir; bedelsizdir.
        1. Durdurulan tesis üretmez; girdi, enerji ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez.
        2. Süren yükseltme ve kombina bağlantısı devam eder.
        3. Şehir el değiştirince durdurulan tesisler yeniden çalışır.
-    8. Oyuncu devlet tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
+    8. Oyuncu tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
        1. Yıkım her tesiste 30 gün sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.
 14. Stok:
-    1. Her ülkenin tek bir genel stoğu vardır; devlet tesislerinin üretimi ve şirket tesislerindeki devlet payı buraya gider.
+    1. Her ülkenin tek bir genel stoğu vardır; tesislerin üretimi buraya gider.
     2. Binalar girdilerini genel stoktan alır.
     3. Stoğun kapasite sınırı yoktur.
     4. Şehir savaşla alınınca stoğun bir kısmı el değiştirir, bir kısmı yok olur ([WAR.md](WAR.md) 10.6).
@@ -103,11 +109,11 @@
     3. Tesis ne kadar çalışırsa o kadar deneyim kazanır (ör. %60 hızla çalışıyorsa deneyimi de %60 hızla artar); duran tesis kazanmaz.
     4. Deneyim dolunca sonraki seviye açılır.
     5. Yükseltme (AR-GE) para, malzeme ve süre ister; maliyet seviye yükseldikçe artar.
+       1. AR-GE sürerken tesis üretmez; girdi, enerji ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez. Kombina bağlantısı devam eder.
     6. Yükseltme tek tek veya toplu yapılır (ör. hazır olan tüm çelik fabrikaları).
     7. Seviye başına üretim hızı artar (ör. +%25); girdi ve enerji tüketimi de aynı oranda artar.
-    8. Şirket kendi tesisini kendi parasıyla otomatik yükseltir; devlet payı değişmez.
-    9. Ele geçirilen tesis seviyesini ve deneyimini korur.
-    10. Tesis kapanırsa seviyesi ve deneyimi de gider.
+    8. Ele geçirilen tesis seviyesini ve deneyimini korur.
+    9. Tesis kapanırsa seviyesi ve deneyimi de gider.
 19. Şehir sayısı:
     1. Her ülkenin şehir sayısı büyüklüğüne ve nüfusuna göre belirlenir.
     2. Her ülkenin hangi idari seviyeyi şehir sayacağı veri dosyasında tanımlanır.

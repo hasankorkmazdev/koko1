@@ -25,7 +25,6 @@ namespace GeoWar.Tests
             ExtractionNeedsNoInputs();
             SlowResourcesFollowTheirDuration();
             LowSatisfactionSlowsProduction();
-            PrivateFacilityUsesMarketAndSharesOutput();
             ExpiredMachineStopsFactoryUntilReplaced();
             FoodShortageShrinksPopulationAndSatisfaction();
             PriceRisesWithDemandAndReturnsToBase();
@@ -69,7 +68,7 @@ namespace GeoWar.Tests
 
         private static void FactoryFollowsRecipe()
         {
-            WorldState world = OneCity("wind_plant", "steel");
+            WorldState world = OneCity("dam", "steel");
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
             SetStock(world, "chrome", 10);
@@ -86,7 +85,7 @@ namespace GeoWar.Tests
 
         private static void MissingInputRaisesAlarmAndSpendsNothing()
         {
-            WorldState world = OneCity("wind_plant", "steel");
+            WorldState world = OneCity("dam", "steel");
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
             SetStock(world, "spare", 10);
@@ -103,7 +102,7 @@ namespace GeoWar.Tests
 
         private static void LevelRaisesSpeedAndInputs()
         {
-            WorldState world = OneCity("wind_plant", "steel");
+            WorldState world = OneCity("dam", "steel");
             world.FacilityLevel[1] = 2;
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
@@ -118,7 +117,7 @@ namespace GeoWar.Tests
 
         private static void KombinaAddsOutputWithoutMoreInput()
         {
-            WorldState world = OneCity("wind_plant", "steel");
+            WorldState world = OneCity("dam", "steel");
             world.FacilityKombinaPermille[1] = 25;
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);
@@ -134,7 +133,7 @@ namespace GeoWar.Tests
         private static void GridCapacityAppliesBeforeLoss()
         {
             // Santraller kapasiteden çok üretir. Kapasite iki fabrikanın talebi kadardır, %20 kayıpla oran %80 olur.
-            WorldState world = OneCity("wind_plant", "wind_plant", "steel", "steel");
+            WorldState world = OneCity("dam", "dam", "steel", "steel");
             world.GridCapacityMilli[0] = 2 * _definition.Balance.FactoryEnergyNeedMilli;
             world.GridLossPermille[0] = 200;
             SetStock(world, "iron", 100);
@@ -181,25 +180,9 @@ namespace GeoWar.Tests
             Check("düşük memnuniyet: üretim yarıya iner", Stock(world, "iron"), 1500);
         }
 
-        private static void PrivateFacilityUsesMarketAndSharesOutput()
-        {
-            WorldState world = OneCity("wind_plant", "steel");
-            world.FacilityPrivate[1] = true;
-            world.FacilityStateSharePermille[1] = 250;
-
-            EconomySimulator.AdvanceCountry(_definition, world, 0);
-
-            int steel = _definition.ResourceIndex("steel");
-            int iron = _definition.ResourceIndex("iron");
-            Check("şirket: devlet payı stoğa", Stock(world, "steel"), 750);
-            Check("şirket: kalan pazara", world.MarketSupply[steel], 2250);
-            Check("şirket: girdi pazardan", world.MarketDemand[iron], 3 * Unit);
-            Check("şirket: alarm yok", world.FacilityAlarm[1], WorldState.AlarmNone);
-        }
-
         private static void ExpiredMachineStopsFactoryUntilReplaced()
         {
-            WorldState world = OneCity("wind_plant", "cement");
+            WorldState world = OneCity("dam", "cement");
             world.FacilityMachineDays[1] = 0;
             SetStock(world, "limestone", 10);
             SetStock(world, "spare", 10);
@@ -218,7 +201,7 @@ namespace GeoWar.Tests
 
         private static void FoodShortageShrinksPopulationAndSatisfaction()
         {
-            WorldState world = OneCity("wind_plant");
+            WorldState world = OneCity("dam");
             world.Population[0] = 1000000;
             world.Satisfaction[0] = 700;
 
@@ -230,7 +213,7 @@ namespace GeoWar.Tests
 
         private static void PriceRisesWithDemandAndReturnsToBase()
         {
-            WorldState world = OneCity("wind_plant");
+            WorldState world = OneCity("dam");
             int steel = _definition.ResourceIndex("steel");
             long basePrice = _definition.BasePriceMilli[steel];
 
@@ -258,8 +241,9 @@ namespace GeoWar.Tests
             var settings = new WorldGeneratorSettings { CountryCount = 20, CityCount = 200, Seed = 3 };
             WorldState world = WorldGenerator.Create(_definition, settings);
 
-            // Isınma: her ülke bir kez satış listesi açsın. Rota tablosu ilk alımda bir kez ayrılır, sonraki günlerde ayrılmaz.
-            for (int day = 0; day < _definition.Balance.MarketListIntervalDays; day++)
+            // Isınma: her ülke bir kez satış listesi açsın ve ilk alım yapılsın. Rota tablosu ilk alımda bir kez ayrılır, sonraki günlerde ayrılmaz.
+            const int maxWarmupDays = 365;
+            for (int day = 0; day < maxWarmupDays && (day < _definition.Balance.MarketListIntervalDays || world.CountryHasTransport == null); day++)
             {
                 EconomySimulator.AdvanceDay(_definition, world);
             }

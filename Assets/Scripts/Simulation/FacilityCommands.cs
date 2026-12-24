@@ -140,7 +140,7 @@ namespace GeoWar.Simulation
             return slot;
         }
 
-        // Oyun başındaki devlet tesisi: bedelsizdir, kurulmuş ve çalışır haldedir. Kombina sonradan hesaplanır.
+        // Oyun başındaki tesis: bedelsizdir, kurulmuş ve çalışır haldedir. Kombina sonradan hesaplanır.
         public static BuildBlock PlaceReady(EconomyDefinition definition, WorldState world, int city, int building, int recipe, int level, int progressPercent)
         {
             BuildBlock block = CheckPlacement(definition, world, city, building);
@@ -184,8 +184,6 @@ namespace GeoWar.Simulation
             world.FacilityUpgradeDays[slot] = 0;
             world.FacilityMachineDays[slot] = 0;
             world.FacilityKombinaPermille[slot] = 0;
-            world.FacilityPrivate[slot] = false;
-            world.FacilityStateSharePermille[slot] = 0;
             world.FacilityAlarm[slot] = WorldState.AlarmNone;
             world.FacilityPaused[slot] = false;
         }
@@ -196,12 +194,17 @@ namespace GeoWar.Simulation
             return world.FacilityBuildDays[slot] == 0 && world.FacilityDemolishDays[slot] == 0;
         }
 
-        // Üretimi olan, hizmetteki devlet tesisi durdurulabilir; şirketin tesisine devlet karışmaz.
+        // AR-GE'si süren tesis üretmez, girdi ve enerji harcamaz; kombina bağlantısı sürer.
+        public static bool IsUpgrading(WorldState world, int slot)
+        {
+            return world.FacilityUpgradeDays[slot] > 0;
+        }
+
+        // Üretimi olan, hizmetteki tesis durdurulabilir.
         public static bool CanPause(WorldState world, int slot)
         {
             return world.FacilityRecipe[slot] != WorldState.NoRecipe
-                && IsInService(world, slot)
-                && !world.FacilityPrivate[slot];
+                && IsInService(world, slot);
         }
 
         // Üretimi durdurur veya yeniden başlatır; bedelsizdir, seviye ve deneyim kalır. Etkisi sonraki günün hesabında görülür.
@@ -230,22 +233,29 @@ namespace GeoWar.Simulation
             RecomputeKombina(definition, world, city);
         }
 
-        // Çok ürünlü tesisin ürününü değiştirir; bedelsizdir, seviye ve deneyim kalır. Şirketin ürününü devlet seçemez.
+        // Çok ürünlü tesisin ürününü değiştirir; bedelsizdir, seviye ve deneyim kalır.
         public static bool TrySetRecipe(EconomyDefinition definition, WorldState world, int slot, int recipe)
         {
             int building = world.FacilityBuilding[slot];
-            if (building == WorldState.NoBuilding || world.FacilityPrivate[slot] || definition.RecipeBuilding[recipe] != building)
+            if (building == WorldState.NoBuilding || definition.RecipeBuilding[recipe] != building)
             {
                 return false;
             }
 
+            if (world.FacilityRecipe[slot] == recipe)
+            {
+                return true;
+            }
+
             // Eski ürünün girdi alarmı yeni ürün için geçerli değildir; yeni alarm günlük hesapta çıkar.
-            if (world.FacilityRecipe[slot] != recipe && world.FacilityAlarm[slot] == WorldState.AlarmActive)
+            if (world.FacilityAlarm[slot] == WorldState.AlarmActive)
             {
                 world.FacilityAlarm[slot] = WorldState.AlarmNone;
             }
 
+            // Kombina ürüne bağlıdır: bu tesisin ve şehirdeki diğer fabrikaların bonusu değişebilir.
             world.FacilityRecipe[slot] = recipe;
+            RecomputeKombina(definition, world, world.FacilityCity[slot]);
             return true;
         }
 
@@ -258,8 +268,7 @@ namespace GeoWar.Simulation
         {
             if (world.FacilityBuilding[slot] == WorldState.NoBuilding
                 || !IsInService(world, slot)
-                || world.FacilityUpgradeDays[slot] > 0
-                || world.FacilityPrivate[slot])
+                || IsUpgrading(world, slot))
             {
                 return false;
             }
@@ -290,6 +299,9 @@ namespace GeoWar.Simulation
             world.Money[country] -= OrderCosts.UpgradeMoneyMilli(definition, world, city, building, level);
             TakeMaterials(definition, world, country, city, building, level);
             world.FacilityUpgradeDays[slot] = OrderCosts.UpgradeDays(definition, world, city, building, level);
+
+            // Duran tesis girdi beklemez; eksik sürüyorsa alarm AR-GE bitince günlük hesapta yeniden çıkar.
+            world.FacilityAlarm[slot] = WorldState.AlarmNone;
             return true;
         }
 
@@ -332,12 +344,11 @@ namespace GeoWar.Simulation
             }
         }
 
-        // Şirket tesisini devlet yıkamaz; inşaattaki tesis yıkılabilir, yıkılmakta olan ikinci kez yıkılamaz.
+        // İnşaattaki tesis yıkılabilir, yıkılmakta olan ikinci kez yıkılamaz.
         public static bool CanClose(WorldState world, int slot)
         {
             return world.FacilityBuilding[slot] != WorldState.NoBuilding
-                && world.FacilityDemolishDays[slot] == 0
-                && !world.FacilityPrivate[slot];
+                && world.FacilityDemolishDays[slot] == 0;
         }
 
         // Yıkımı başlatır: tesis hemen hizmetten çıkar, süre bitince slot boşalır, seviyesi ve deneyimi gider.
@@ -361,15 +372,12 @@ namespace GeoWar.Simulation
         }
 
         // Bu tür bu şehre kurulsa kaç kombina bağlantısı olur.
-        public static int LinkCount(EconomyDefinition definition, WorldState world, int city, int building)
+        public static int LinkCount(EconomyDefinition definition, WorldState world, int city, int recipe)
         {
             int links = 0;
             for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
             {
-                int other = world.FacilityBuilding[slot];
-                if (other != WorldState.NoBuilding
-                    && IsInService(world, slot)
-                    && definition.BuildingLinked[building * definition.BuildingCount + other])
+                if (IsInService(world, slot) && definition.IsLinked(recipe, world.FacilityRecipe[slot]))
                 {
                     links++;
                 }
@@ -378,7 +386,7 @@ namespace GeoWar.Simulation
             return links;
         }
 
-        // Şehirdeki fabrikaların verimini bağlantı sayısına göre yeniden yazar; sadece kurulum, yıkım ve el değiştirmede çalışır.
+        // Şehirdeki fabrikaların verimini bağlantı sayısına göre yeniden yazar; sadece kurulum, yıkım, ürün değişimi ve el değiştirmede çalışır.
         public static void RecomputeKombina(EconomyDefinition definition, WorldState world, int city)
         {
             for (int slot = world.CitySlotStart[city]; slot < world.CitySlotStart[city + 1]; slot++)
@@ -386,7 +394,7 @@ namespace GeoWar.Simulation
                 int building = world.FacilityBuilding[slot];
                 world.FacilityKombinaPermille[slot] = building == WorldState.NoBuilding || !IsInService(world, slot)
                     ? 0
-                    : LinkCount(definition, world, city, building) * definition.Balance.KombinaPermillePerLink;
+                    : LinkCount(definition, world, city, world.FacilityRecipe[slot]) * definition.Balance.KombinaPermillePerLink;
             }
         }
 

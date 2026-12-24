@@ -115,7 +115,7 @@ namespace GeoWar.Tests
             // Üçüncü şehrin slotları dolu.
             for (int slot = 0; slot < SlotsPerCity; slot++)
             {
-                Place(world, 2, slot, "wind_plant", 1);
+                Place(world, 2, slot, "dam", 1);
             }
 
             MakeShort(world, "oil");
@@ -193,8 +193,8 @@ namespace GeoWar.Tests
         {
             WorldState world = MakeWorld(1);
             Place(world, 0, 0, "refinery", 1);
-            Place(world, 0, 1, "wind_plant", 1);
-            Place(world, 0, 2, "wind_plant", 1);
+            Place(world, 0, 1, "dam", 1);
+            Place(world, 0, 2, "dam", 1);
             world.Population[0] = EconomyDefinition.Million;
             SetStock(world, "oil", 1000);
             SetStock(world, "food", 1000);

@@ -570,7 +570,6 @@ namespace GeoWar.Tests
             world.FacilityLevel[slot] = 1;
             world.FacilityBuildDays[slot] = 0;
             world.FacilityUpgradeDays[slot] = 0;
-            world.FacilityPrivate[slot] = false;
             return slot;
         }
 

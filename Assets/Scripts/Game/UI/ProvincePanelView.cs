@@ -58,7 +58,6 @@ namespace GeoWar.Game
         private int _detailIconBuilding = WorldState.NoBuilding;
         private readonly Label _detailName;
         private readonly Label _detailLevel;
-        private readonly Label _detailOwner;
         private readonly RecipeLine _flow;
         private (int Building, int Recipe, int Level, int Deposit, bool HasProducts) _shownFlow = (WorldState.NoBuilding, WorldState.NoRecipe, 0, 0, false);
         private readonly VisualElement _experienceFill;
@@ -154,7 +153,6 @@ namespace GeoWar.Game
             VisualElement detailText = UiBuilder.Passive(_detailHead, "gw-detail-text");
             VisualElement detailRow = UiBuilder.Passive(detailText, "gw-detail-row");
             _detailName = UiBuilder.Text(detailRow, "", "gw-detail-name", "gw-f-oswald-700");
-            _detailOwner = UiBuilder.Text(detailRow, "", "gw-doc", "gw-detail-owner");
             _detailLevel = UiBuilder.Text(detailRow, "", "gw-detail-level", "gw-f-700");
 
             // Üretimi durdurur, durmuşsa başlatır. Dokunma alanı görünen düğmeden büyük, gerçek bir kutudur.
@@ -496,7 +494,7 @@ namespace GeoWar.Game
         }
 
         // Üretim satırı yalnızca gösterdiği değerler değişince yeniden kurulur.
-        // Birden çok ürünü olan devlet tesisinde ürünün kendisi düğmedir, ürün seçme penceresini açar.
+        // Birden çok ürünü olan tesiste ürünün kendisi düğmedir, ürün seçme penceresini açar.
         private void ShowFlow(int building, int recipe, int level, int deposit, bool hasProducts)
         {
             var flow = (building, recipe, level, deposit, hasProducts);
@@ -538,7 +536,6 @@ namespace GeoWar.Game
             _detailLevel.text = "Seviye " + NumberFormat.Roman(level);
             int deposit = FacilityCommands.DepositPermille(world, world.FacilityCity[_selectedSlot], building);
             ShowFlow(building, world.FacilityRecipe[_selectedSlot], level, deposit, _session.CanChooseProduct(_selectedSlot));
-            _detailOwner.text = "· " + _text.Owner(_selectedSlot);
             _experienceFill.style.width = Length.Percent(_text.ResearchPercent(_selectedSlot));
             _experienceFill.style.backgroundColor = status.BarColor;
             RefreshEnergy();

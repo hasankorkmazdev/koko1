@@ -21,7 +21,6 @@ namespace GeoWar.Simulation
         public ulong Seed = 1;
         public int ExtractionPercent = 35;
         public int EnergyPercent = 10;
-        public int PrivatePercent = 30;
         public int ReadyPercent = 15;
         public int MinPopulation = 100000;
         public int MaxPopulation = 2000000;
@@ -46,7 +45,6 @@ namespace GeoWar.Simulation
         private const int LongitudeWest = -180;
         private const int SampleNeighborKm = 100;
 
-        private static readonly int[] StateShares = { 0, 250, 500 };
 
         public static WorldState Create(EconomyDefinition definition, WorldGeneratorSettings settings)
         {
@@ -110,7 +108,7 @@ namespace GeoWar.Simulation
 
                 for (int resource = 0; resource < definition.ResourceCount; resource++)
                 {
-                    long startingUnits = definition.ResourceStartsEmpty[resource] ? 0 : settings.StartingStockUnits;
+                    long startingUnits = definition.IsDefenseProduct(resource) ? 0 : settings.StartingStockUnits;
                     world.Stock[country * definition.ResourceCount + resource] = startingUnits * definition.ResourceScale[resource] * EconomyDefinition.MilliPerUnit;
                 }
 
@@ -279,12 +277,6 @@ namespace GeoWar.Simulation
             long need = FacilityCommands.ExperienceNeeded(definition, world.FacilityLevel[slot]);
             bool isReady = DeterministicRandom.Range(ref random, Percent) < settings.ReadyPercent;
             world.FacilityExperience[slot] = isReady ? need : need * DeterministicRandom.Range(ref random, Percent) / Percent;
-
-            if (definition.Kinds[recipe] != RecipeKind.Energy && DeterministicRandom.Range(ref random, Percent) < settings.PrivatePercent)
-            {
-                world.FacilityPrivate[slot] = true;
-                world.FacilityStateSharePermille[slot] = StateShares[DeterministicRandom.Range(ref random, StateShares.Length)];
-            }
         }
 
         // Çıkarma tesisi yalnızca şehirde bulunan ve henüz çıkarılmayan kaynağa kurulur; kalmadıysa fabrika seçilir.
@@ -341,7 +333,7 @@ namespace GeoWar.Simulation
             var buildings = new List<int>();
             for (int building = 0; building < definition.BuildingCount; building++)
             {
-                if (definition.BuildingDefaultRecipe(building) != WorldState.NoRecipe && !definition.BuildingStateOnly[building] && isWanted(building))
+                if (definition.BuildingDefaultRecipe(building) != WorldState.NoRecipe && !definition.BuildingIsDefense[building] && isWanted(building))
                 {
                     buildings.Add(building);
                 }

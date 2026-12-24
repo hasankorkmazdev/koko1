@@ -201,7 +201,7 @@ namespace GeoWar.Game
             _distance.text = NumberFormat.Compact(world.CountryDistanceKm[pair]) + " km";
 
             int route = CountryRoutes.Route(_session.Definition, world, _session.Player, _country);
-            _route.text = route == CountryRoutes.NoRoute ? "Yok" : _session.TransportName(route);
+            _route.text = world.CountryAtWar[pair] ? "Savaş" : route == CountryRoutes.NoRoute ? "Yok" : _session.TransportName(route);
             ShowWarScore();
             ShowTribute();
             RefreshActions();
