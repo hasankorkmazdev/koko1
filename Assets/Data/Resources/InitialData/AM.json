@@ -1,0 +1,16 @@
+{
+  "Facilities": [
+    { "City": "ARM-1671", "Building": "limestone_mine" },
+    { "City": "ARM-1672", "Building": "gold_mine", "Progress": 37 },
+    { "City": "ARM-1673", "Building": "dam", "Progress": 74 },
+    { "City": "ARM-1732", "Building": "dam", "Progress": 31 },
+    { "City": "ARM-1675", "Building": "medicine_factory", "Progress": 68 },
+    { "City": "ARM-1675", "Building": "cement_factory", "Progress": 25 },
+    { "City": "ARM-1673", "Building": "chemical_plant", "Progress": 62 },
+    { "City": "ARM-1554", "Building": "machine_factory", "Progress": 19 },
+    { "City": "ARM-1554", "Building": "gas_plant", "Level": 2, "Progress": 56 },
+    { "City": "ARM-1671", "Building": "gas_plant", "Level": 2, "Progress": 13 },
+    { "City": "ARM-1733", "Building": "farm", "Level": 2, "Progress": 50 },
+    { "City": "ARM-1673", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "Facilities": [
+    { "City": "GEO-3030", "Building": "coal_mine" },
+    { "City": "GEO-3039", "Building": "limestone_mine", "Progress": 37 },
+    { "City": "GEO-3037", "Building": "gold_mine", "Progress": 74 },
+    { "City": "GEO-3029", "Building": "dam", "Progress": 31 },
+    { "City": "GEO-3030", "Building": "dam", "Progress": 68 },
+    { "City": "GEO-3036", "Building": "medicine_factory", "Progress": 25 },
+    { "City": "GEO-3036", "Building": "cement_factory", "Progress": 62 },
+    { "City": "GEO-3027", "Building": "machine_factory", "Progress": 56 },
+    { "City": "GEO-3027", "Building": "gas_plant", "Level": 2, "Progress": 13 },
+    { "City": "GEO-3035", "Building": "farm", "Level": 2, "Progress": 50 },
+    { "City": "GEO-3027", "Building": "port" },
+    { "City": "GEO-3037", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

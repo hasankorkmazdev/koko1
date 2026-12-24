@@ -37,6 +37,7 @@ namespace GeoWar.Tests
             UnitsStartReady();
             CoreCitiesAreWrittenByCode();
             WrittenFacilitiesReplaceTheRandomOnes();
+            PortsCanBeWritten();
             WrongDataIsAnError();
         }
 
@@ -58,6 +59,7 @@ namespace GeoWar.Tests
                 world.CountryCapital[country] = Array.IndexOf(map.ProvinceIds, view.Capital);
             }
 
+            MarkCoast(world, map);
             Dictionary<string, InitialCountryData> files = EconomyJsonLoader.LoadInitial();
             InitialCountryData[] data = InitialData.ForCountries(files, map.Countries);
             InitialData.Apply(_economy, _military, world, map.Countries, map.ProvinceIds, data);
@@ -76,11 +78,48 @@ namespace GeoWar.Tests
                 Enumerable.Range(0, world.CityCount).All(city => world.IsCore(country, city) == (world.CityOwner[city] == country))));
             _check("başlangıç: Türkiye ve Suriye'nin çekirdek toprağı yazılıdır", files["TR"].Core.Distinct().Count() == 81 && files["SY"].Core.Distinct().Count() == 12);
             _check("başlangıç: Türkiye savaşa yetecek mühimmatla başlar", Stock(world, Array.IndexOf(map.Countries, "TR"), "ammunition") > 0);
+            EveryCountryStartsWithItsOwnFacilities(world, map, files);
+            _check("başlangıç: savaşta başlayan ülkelerin mühimmatı var", ui.StartingWars.Count > 0 && ui.StartingWars.All(war =>
+                files[war.A].Stock.Any(stock => stock.Key == "ammunition" && stock.Units > 0) && files[war.B].Stock.Any(stock => stock.Key == "ammunition" && stock.Units > 0)));
             SyriaGuardsTheTurkishBorder(world, map);
             SyriaStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "SY"), files["SY"]);
             TurkeyStartsWithItsOwnFacilities(world, Array.IndexOf(map.Countries, "TR"), files["TR"]);
             EnergyPriorityIsARealChoiceForTurkey(world, Array.IndexOf(map.Countries, "TR"));
             TurkeyMakesPowerAsIn2000(world, Array.IndexOf(map.Countries, "TR"));
+        }
+
+        private static void MarkCoast(WorldState world, MapData map)
+        {
+            for (int city = 0; city < world.CityCount; city++)
+            {
+                int start = map.VertexStart[city];
+                int end = map.VertexStart[city + 1];
+                world.CityCoastal[city] = map.CoastLines.Where((_, i) => i % 2 == 0).Any(vertex => vertex >= start && vertex < end);
+            }
+        }
+
+        // docs/INITIAL_DATA.md 7 ve 13
+        private static void EveryCountryStartsWithItsOwnFacilities(WorldState world, MapData map, Dictionary<string, InitialCountryData> files)
+        {
+            _check("başlangıç: her ülkenin tesis listesi var", map.Countries.All(key => files.ContainsKey(key) && files[key].Facilities.Count > 0));
+            _check("başlangıç: her ülkenin tesisleri listeden gelir", Enumerable.Range(0, map.Countries.Length).All(country =>
+                SlotsOf(world, country).Count(slot => world.FacilityBuilding[slot] != WorldState.NoBuilding) == files[map.Countries[country]].Facilities.Count));
+
+            int port = _economy.BuildingIndex("port");
+            string[] withoutPort = Enumerable.Range(0, map.Countries.Length)
+                .Where(country => SlotsOf(world, country).All(slot => world.FacilityBuilding[slot] != port)).Select(country => map.Countries[country]).ToArray();
+            _check("başlangıç: limansız başlayanlar bilinen dört ülke", new HashSet<string>(withoutPort).SetEquals(new[] { "AM", "KKTC", "SY", "TR" }));
+
+            int ammunition = _economy.RecipeIndex("ammunition");
+            _check("başlangıç: KKTC dışında her ülke mühimmat üretir", Enumerable.Range(0, map.Countries.Length)
+                .All(country => SlotsOf(world, country).Any(slot => world.FacilityRecipe[slot] == ammunition) == (map.Countries[country] != "KKTC")));
+
+            for (int country = 0; country < map.Countries.Length; country++)
+            {
+                EconomySimulator.AdvanceCountry(_economy, world, country, _military);
+            }
+
+            _check("başlangıç: her ülkenin enerjisi en az %80", Enumerable.Range(0, map.Countries.Length).All(country => world.EnergyRatioPermille[country] >= 800));
         }
 
         private static void SyriaGuardsTheTurkishBorder(WorldState world, MapData map)
@@ -262,6 +301,18 @@ namespace GeoWar.Tests
                 .All(slot => world.FacilityBuilding[slot] == plain.FacilityBuilding[slot] && world.FacilityLevel[slot] == plain.FacilityLevel[slot]));
         }
 
+        private static void PortsCanBeWritten()
+        {
+            WorldState world = NewWorld();
+            world.CityCoastal[0] = true;
+            ApplyTo(world, new InitialCountryData { Facilities = new List<InitialFacility> { Facility("AA-1", "port", null, 1) } });
+            int slot = SlotsOf(world, First).Single(item => world.FacilityBuilding[item] != WorldState.NoBuilding);
+            _check("başlangıç: liman yazılabilir", world.FacilityBuilding[slot] == _economy.BuildingIndex("port")
+                && world.FacilityRecipe[slot] == WorldState.NoRecipe && FacilityCommands.IsInService(world, slot));
+            _check("başlangıç: kıyısı olmayan şehre liman yazılamaz", Fails(() => AppliedFacilities(Facility("AA-1", "port", null, 1))));
+            _check("başlangıç: limanın ürünü olmaz", Fails(() => AppliedFacilities(Facility("AA-1", "airport", "steel", 1))));
+        }
+
         private static void WrongDataIsAnError()
         {
             _check("başlangıç: bilinmeyen ülke dosyası hatadır", Fails(() => InitialData.ForCountries(
@@ -286,9 +337,14 @@ namespace GeoWar.Tests
         private static WorldState Applied(InitialCountryData own)
         {
             WorldState world = NewWorld();
+            ApplyTo(world, own);
+            return world;
+        }
+
+        private static void ApplyTo(WorldState world, InitialCountryData own)
+        {
             var files = new Dictionary<string, InitialCountryData> { { InitialData.SharedName, Shared() }, { Countries[First], own } };
             InitialData.Apply(_economy, _military, world, Countries, CityIds(), InitialData.ForCountries(files, Countries));
-            return world;
         }
 
         // Yatak verisi yalnızca ikinci şehirde altın tanır.

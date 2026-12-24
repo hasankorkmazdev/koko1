@@ -1,0 +1,28 @@
+{
+  "Facilities": [
+    { "City": "BGR-2233", "Building": "coal_mine" },
+    { "City": "BGR-2260", "Building": "limestone_mine", "Progress": 37 },
+    { "City": "BGR-2244", "Building": "gold_mine", "Progress": 74 },
+    { "City": "BGR-2237", "Building": "gold_mine", "Progress": 31 },
+    { "City": "BGR-2234", "Building": "dam", "Progress": 68 },
+    { "City": "BGR-2243", "Building": "refinery", "Progress": 25 },
+    { "City": "BGR-2243", "Building": "medicine_factory", "Progress": 62 },
+    { "City": "BGR-2235", "Building": "medicine_factory", "Progress": 19 },
+    { "City": "BGR-2243", "Building": "steel_factory", "Progress": 56 },
+    { "City": "BGR-2235", "Building": "cement_factory", "Progress": 13 },
+    { "City": "BGR-2260", "Building": "chemical_plant", "Progress": 50 },
+    { "City": "BGR-2254", "Building": "machine_factory", "Progress": 44 },
+    { "City": "BGR-2233", "Building": "machine_factory", "Recipe": "machine", "Progress": 1 },
+    { "City": "BGR-3002", "Building": "weapon_equipment_factory", "Progress": 38 },
+    { "City": "BGR-2244", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 75 },
+    { "City": "BGR-3002", "Building": "coal_plant", "Level": 2, "Progress": 32 },
+    { "City": "BGR-2234", "Building": "coal_plant", "Level": 2, "Progress": 69 },
+    { "City": "BGR-2248", "Building": "coal_plant", "Level": 2, "Progress": 26 },
+    { "City": "BGR-2232", "Building": "coal_plant", "Level": 2, "Progress": 63 },
+    { "City": "BGR-2249", "Building": "coal_plant", "Level": 2, "Progress": 20 },
+    { "City": "BGR-2248", "Building": "gas_plant", "Level": 2, "Progress": 57 },
+    { "City": "BGR-2253", "Building": "farm", "Level": 2, "Progress": 14 },
+    { "City": "BGR-2236", "Building": "farm", "Level": 2, "Progress": 51 },
+    { "City": "BGR-2260", "Building": "port" }
+  ]
+}

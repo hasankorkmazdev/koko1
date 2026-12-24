@@ -44,7 +44,7 @@ namespace GeoWar.Simulation
         public int Count;
     }
 
-    // Çalışır halde bir devlet tesisi. Recipe boşsa ilk ürün, Level yoksa 1. seviye. Progress sonraki seviyeye ilerlemedir, yüzde.
+    // Çalışır halde bir tesis. Recipe boşsa ilk ürün, Level yoksa 1. seviye. Progress sonraki seviyeye ilerlemedir, yüzde.
     [Serializable]
     public sealed class InitialFacility
     {
@@ -231,7 +231,7 @@ namespace GeoWar.Simulation
                     : Array.IndexOf(economy.RecipeKeys, facility.Recipe);
                 int level = Math.Max(1, facility.Level);
                 string name = facility.City + " " + facility.Building + " " + facility.Recipe;
-                if (building < 0 || recipe < 0 || economy.RecipeBuilding[recipe] != building || level > economy.Balance.MaxFacilityLevel
+                if (building < 0 || !FitsBuilding(economy, building, recipe, facility.Recipe) || level > economy.Balance.MaxFacilityLevel
                     || facility.Progress < 0 || facility.Progress > FullPercent)
                 {
                     throw Error(countries[country], "tesis geçersiz: " + name);
@@ -248,6 +248,17 @@ namespace GeoWar.Simulation
             {
                 FacilityCommands.RecomputeKombina(economy, world, world.CountryCities[i]);
             }
+        }
+
+        // Liman ve havaalanının ürünü yoktur; onlara ürün yazılması hatadır.
+        private static bool FitsBuilding(EconomyDefinition economy, int building, int recipe, string writtenRecipe)
+        {
+            if (economy.BuildingDefaultRecipe(building) == WorldState.NoRecipe)
+            {
+                return string.IsNullOrEmpty(writtenRecipe);
+            }
+
+            return recipe >= 0 && economy.RecipeBuilding[recipe] == building;
         }
 
         private static int CityOf(WorldState world, string[] countries, int country, Dictionary<string, int> cityById, string id)

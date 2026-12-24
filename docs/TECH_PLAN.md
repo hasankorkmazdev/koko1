@@ -89,7 +89,7 @@
       5. Onay bekleyen varsayımlar: eğitim 7 gün, bir seferde en çok 20 birlik, kurulmuş birlik şema değişikliğini izlemez, şehri elden çıkan birlik başkente çekilir.
       6. Şehir savaşı hazır, testli: süren savaşlar `WorldState.Battles` listesindedir (`CityBattles.cs`), ekipman ve mühimmat kaybı `BattleLosses.cs`, şehirle alınan stok `CityLoot.cs` dosyasındadır, sayılar ve bonuslar `military.json` dosyasının `Battle` bölümündedir. Şehrin el değiştirmesi isyanla ortaktır (`CityHandover.cs`). Ekranı: haritadaki skor (`MapLabelsView.cs`) ve saldırı oku (`MarchLinesView.cs`), savaş penceresi (`BattleView.cs`) ve haber (`BattleNewsView.cs`).
       7. Ülkenin düşmesi hazır, testli (`CountryFalls.cs`, kuralları `MECHANICS.md` 1): şehir el değiştirdiği gün bakılır, oran economy.json dosyasındadır (CountryFallPermille). Başka ülkenin düşmesi haberle, oyuncununki `GameOverView.cs` penceresiyle bildirilir; yeniden başlatma henüz yoktur.
-      8. Savaşta eksik olanlar: savunma binaları, AI'ın saldırması. AI ülkesinin birlikleri yalnızca durdukları şehri savunur. Türkiye ve Suriye dışındaki ülkeler mühimmatsız başladığı için saldırıya karşılık veremez.
+      8. Savaşta eksik olanlar: savunma binaları, AI'ın saldırması. AI ülkesinin birlikleri yalnızca durdukları şehri savunur. Türkiye, Suriye, İsrail, Filistin ve Lübnan dışındaki ülkeler mühimmat stoğu olmadan başlar; KKTC dışında hepsi mühimmat üretir (`INITIAL_DATA.md` 13.7).
 7. Telefon:
    1. APK üretiliyor (IL2CPP, ARM64, 26,4 MB, motor kodu kırpması kapalı); üst sınıf telefonda çalıştı, orta seviye telefonda ölçülecek.
    2. Sonuçlar hedefi tutmazsa önce Burst ve Job System devreye alınır.

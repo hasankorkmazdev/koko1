@@ -1,0 +1,7 @@
+{
+  "Facilities": [
+    { "City": "CYN+00?", "Building": "limestone_mine" },
+    { "City": "CYN+00?", "Building": "solar_plant", "Progress": 37 },
+    { "City": "CYN+00?", "Building": "farm", "Progress": 74 }
+  ]
+}

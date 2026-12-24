@@ -1,0 +1,22 @@
+{
+  "Stock": [{ "Key": "ammunition", "Units": 5000 }],
+  "Facilities": [
+    { "City": "ISR-3053", "Building": "limestone_mine" },
+    { "City": "ISR-3055", "Building": "refinery", "Progress": 37 },
+    { "City": "ISR-3055", "Building": "medicine_factory", "Progress": 74 },
+    { "City": "ISR-3055", "Building": "chemical_plant", "Progress": 31 },
+    { "City": "ISR-3056", "Building": "machine_factory", "Progress": 68 },
+    { "City": "ISR-3057", "Building": "machine_factory", "Recipe": "machine", "Progress": 25 },
+    { "City": "ISR-3056", "Building": "weapon_equipment_factory", "Progress": 62 },
+    { "City": "ISR-3057", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 19 },
+    { "City": "ISR-3053", "Building": "tracked_vehicle_factory", "Progress": 56 },
+    { "City": "ISR-3058", "Building": "coal_plant", "Level": 2, "Progress": 13 },
+    { "City": "ISR-3054", "Building": "coal_plant", "Level": 2, "Progress": 50 },
+    { "City": "ISR-3058", "Building": "coal_plant", "Level": 2, "Progress": 7 },
+    { "City": "ISR-3054", "Building": "gas_plant", "Level": 2, "Progress": 44 },
+    { "City": "ISR-3055", "Building": "gas_plant", "Level": 2, "Progress": 1 },
+    { "City": "ISR-3054", "Building": "farm", "Level": 2, "Progress": 38 },
+    { "City": "ISR-3056", "Building": "port" },
+    { "City": "ISR-3053", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

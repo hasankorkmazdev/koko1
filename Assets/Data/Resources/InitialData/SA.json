@@ -1,0 +1,31 @@
+{
+  "Facilities": [
+    { "City": "SAU-1098", "Building": "oil_well", "Level": 3 },
+    { "City": "SAU-1097", "Building": "oil_well", "Level": 2, "Progress": 37 },
+    { "City": "SAU-1098", "Building": "gas_well", "Level": 3, "Progress": 74 },
+    { "City": "SAU-848", "Building": "gas_well", "Level": 2, "Progress": 31 },
+    { "City": "SAU-848", "Building": "iron_mine", "Progress": 68 },
+    { "City": "SAU-1097", "Building": "limestone_mine", "Progress": 25 },
+    { "City": "SAU-845", "Building": "gold_mine", "Progress": 62 },
+    { "City": "SAU-1097", "Building": "refinery", "Level": 2, "Progress": 19 },
+    { "City": "SAU-888", "Building": "refinery", "Level": 2, "Progress": 56 },
+    { "City": "SAU-1098", "Building": "refinery", "Level": 2, "Progress": 13 },
+    { "City": "SAU-1097", "Building": "medicine_factory", "Level": 2, "Progress": 50 },
+    { "City": "SAU-888", "Building": "steel_factory", "Level": 2, "Progress": 7 },
+    { "City": "SAU-888", "Building": "cement_factory", "Level": 2, "Progress": 44 },
+    { "City": "SAU-888", "Building": "chemical_plant", "Level": 2, "Progress": 1 },
+    { "City": "SAU-845", "Building": "chemical_plant", "Level": 2, "Progress": 38 },
+    { "City": "SAU-886", "Building": "machine_factory", "Level": 2, "Progress": 32 },
+    { "City": "SAU-887", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 69 },
+    { "City": "SAU-887", "Building": "gas_plant", "Level": 2, "Progress": 26 },
+    { "City": "SAU-846", "Building": "gas_plant", "Level": 2, "Progress": 63 },
+    { "City": "SAU-847", "Building": "gas_plant", "Level": 2, "Progress": 20 },
+    { "City": "SAU-862", "Building": "gas_plant", "Level": 2, "Progress": 57 },
+    { "City": "SAU-1096", "Building": "gas_plant", "Level": 2, "Progress": 14 },
+    { "City": "SAU-861", "Building": "gas_plant", "Level": 2, "Progress": 51 },
+    { "City": "SAU-885", "Building": "gas_plant", "Level": 2, "Progress": 8 },
+    { "City": "SAU-885", "Building": "farm", "Level": 2, "Progress": 45 },
+    { "City": "SAU-861", "Building": "farm", "Level": 2, "Progress": 2 },
+    { "City": "SAU-888", "Building": "port" }
+  ]
+}

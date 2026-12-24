@@ -11,8 +11,8 @@
    7. Core: ülkenin çekirdek toprağı, il kodlarıyla. Yazılmazsa ülkenin başladığı şehirlerdir. Ülkenin başlangıçta elinde olmayan bir şehir de yazılabilir.
 5. Ülkenin yazdığı stok ve şemalar ortak olanların üstüne biner: aynı kaynak veya aynı adlı şema değişir, yenisi eklenir.
 6. Units ve Facilities yazılmışsa listenin tamamı ülkenin dosyasından gelir. Birliksiz başlayacak ülkede Count 0 yazılır.
-7. Facilities boşsa ülkenin tesisleri şimdilik rastgele dağıtılır. Listesi olan ülkeler: Türkiye (`TR.json`), Suriye (`SY.json`).
-8. Para ve stok 1'lik yazılır; oyun çarpanla büyütür (`RESOURCES.md` 13).
+7. Oyundaki her ülkenin tesis listesi kendi dosyasındadır. Facilities boş bırakılırsa ülkenin tesisleri rastgele dağıtılır.
+8. Para ve stok 1'lik yazılır; oyun çarpanla büyütür (`RESOURCES.md` 12).
 9. Başlangıç birliğinin eğitimi bitmiş, ekipmanı tamdır; askerleri nüfustan, ekipmanı stoktan düşmez.
 10. Başlangıç tesisi kurulmuş ve çalışır haldedir; şehrin slotu, yatağı ve kıyısı uymalıdır.
 11. Türkiye'nin listesi:
@@ -34,8 +34,17 @@
    4. Santraller ihtiyacın yaklaşık %87'sini karşılar, en az %85 olmalıdır. Doğalgaz ve kömür santraliyle Fırat'ın iki barajı (Rakka'da Tabka, Halep'te Tişrin) birlikte çalışır. Doğalgaz ve kömür santralleri az yer kaplasın diye 3. seviyedir. Ülke yaktığı doğalgazı kendi kuyusundan karşılar; kömür pazardan alınır.
    5. Tarlalar Hasiçi, Rakka, Halep ve Hama'dadır; toplam üretim halkın ve ordunun günlük gıdasını yaklaşık %19 aşar.
    6. Çekirdek toprağı başladığı 12 ildir.
-13. Yanlış yazılmış veri oyunu açılışta durdurur; hata hangi dosyada neyin yanlış olduğunu söyler.
-14. Oyun 1 Ocak 2000'de başlar (`ui.json`, `StartYear`). Nüfuslar o yılındır (`population.json`):
+13. Diğer 16 ülkenin tesisleri:
+   1. Hesapla yazılmıştır: gıda, ilaç, yakıt ve enerji üretimi ülkenin ihtiyacına oranlanır, fabrikalar ülkenin sanayisine göre seçilir. Fabrikalar gerçek sanayi illerine göre değil, kalabalık şehirlere dağıtılmıştır; tarlalar küçük şehirlerdedir.
+   2. Bilinen yatakların ve akarsuların hepsinde tesis vardır; İsrail'in doğalgazı 2000'de çıkarılmadığı için kuyusu yoktur.
+   3. Petrol ve doğalgazda ülkenin en büyük yatağı 3., diğerleri 2. seviyedir.
+   4. Kıyısı olan her ülkenin bir limanı vardır. Ermenistan'ın kıyısı, KKTC'nin boş yeri yoktur.
+   5. KKTC'nin enerjisi güneş santralindendir; limanı olmadığı için yakıt alamaz.
+   6. Petrol, doğalgaz ve kömürün ortak başlangıç stoğu azdır: milyon kişi başına 30, 30 ve 25. Stok çok olunca kimse satın almaz, ihracatçıların kuyuları durur.
+   7. KKTC dışında her ülkenin mühimmat fabrikası vardır: Rusya'da 4, İran, Mısır ve İsrail'de 2, diğerlerinde 1. KKTC'nin boş yeri yoktur.
+   8. Savaşta başlayan üç ülkenin mühimmat stoğu vardır: İsrail 5.000, Filistin ve Lübnan 1.500. Üç Piyade Tugayı aynı anda savaşırsa günde 300 harcar; garnizonlar ayrıca harcar.
+14. Yanlış yazılmış veri oyunu açılışta durdurur; hata hangi dosyada neyin yanlış olduğunu söyler.
+15. Oyun 1 Ocak 2000'de başlar (`ui.json`, `StartYear`). Nüfuslar o yılındır (`population.json`):
    1. Türkiye'nin 81 ili 22 Ekim 2000 sayımındandır.
    2. Diğer ülkelerin toplamı Dünya Bankası'nın 2000 verisidir; illere bugünkü dağılımla bölünür.
    3. Sınırlar 2000'in değil bugünün fiili durumudur (ör. Kırım Rusya'dadır).

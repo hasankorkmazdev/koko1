@@ -1,0 +1,15 @@
+{
+  "Facilities": [
+    { "City": "JOR-857", "Building": "limestone_mine" },
+    { "City": "JOR-851", "Building": "refinery", "Progress": 37 },
+    { "City": "JOR-851", "Building": "medicine_factory", "Progress": 74 },
+    { "City": "JOR-851", "Building": "cement_factory", "Progress": 31 },
+    { "City": "JOR-854", "Building": "machine_factory", "Progress": 25 },
+    { "City": "JOR-860", "Building": "gas_plant", "Level": 2, "Progress": 62 },
+    { "City": "JOR-850", "Building": "gas_plant", "Level": 2, "Progress": 19 },
+    { "City": "JOR-857", "Building": "gas_plant", "Level": 2, "Progress": 56 },
+    { "City": "JOR-852", "Building": "farm", "Level": 2, "Progress": 13 },
+    { "City": "JOR-849", "Building": "port" },
+    { "City": "JOR-860", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

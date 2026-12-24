@@ -1,0 +1,23 @@
+{
+  "Facilities": [
+    { "City": "AZE-1689", "Building": "oil_well", "Level": 3 },
+    { "City": "AZE-1689", "Building": "gas_well", "Level": 3, "Progress": 37 },
+    { "City": "AZE-1679", "Building": "iron_mine", "Progress": 74 },
+    { "City": "AZE-1689", "Building": "limestone_mine", "Progress": 31 },
+    { "City": "AZE-1685", "Building": "gold_mine", "Progress": 68 },
+    { "City": "AZE-1685", "Building": "dam", "Progress": 25 },
+    { "City": "AZE-1688", "Building": "dam", "Progress": 62 },
+    { "City": "AZE-1717", "Building": "refinery", "Progress": 19 },
+    { "City": "AZE-5562", "Building": "refinery", "Progress": 56 },
+    { "City": "AZE-1717", "Building": "steel_factory", "Progress": 13 },
+    { "City": "AZE-5562", "Building": "cement_factory", "Progress": 50 },
+    { "City": "AZE-1688", "Building": "chemical_plant", "Progress": 7 },
+    { "City": "AZE-1696", "Building": "machine_factory", "Progress": 44 },
+    { "City": "AZE-1696", "Building": "gas_plant", "Level": 2, "Progress": 1 },
+    { "City": "AZE-1679", "Building": "gas_plant", "Level": 2, "Progress": 38 },
+    { "City": "AZE-1727", "Building": "gas_plant", "Level": 2, "Progress": 75 },
+    { "City": "AZE-1699", "Building": "farm", "Level": 2, "Progress": 32 },
+    { "City": "AZE-1689", "Building": "port" },
+    { "City": "AZE-1717", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

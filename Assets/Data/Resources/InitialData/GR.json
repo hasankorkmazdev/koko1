@@ -1,0 +1,33 @@
+{
+  "Facilities": [
+    { "City": "GRC-2892", "Building": "coal_mine" },
+    { "City": "GRC-2989", "Building": "limestone_mine", "Progress": 37 },
+    { "City": "GRC-2892", "Building": "chrome_mine", "Progress": 74 },
+    { "City": "GRC-2991", "Building": "gold_mine", "Progress": 31 },
+    { "City": "GRC-2892", "Building": "dam", "Progress": 68 },
+    { "City": "GRC-2949", "Building": "dam", "Progress": 25 },
+    { "City": "GRC-3001", "Building": "dam", "Progress": 62 },
+    { "City": "GRC-2886", "Building": "dam", "Progress": 19 },
+    { "City": "GRC-2989", "Building": "dam", "Progress": 56 },
+    { "City": "GRC-2991", "Building": "dam", "Progress": 13 },
+    { "City": "GRC-2900", "Building": "dam", "Progress": 50 },
+    { "City": "GRC-2884", "Building": "refinery", "Progress": 7 },
+    { "City": "GRC-2991", "Building": "refinery", "Progress": 44 },
+    { "City": "GRC-2884", "Building": "medicine_factory", "Progress": 1 },
+    { "City": "GRC-2900", "Building": "medicine_factory", "Progress": 38 },
+    { "City": "GRC-2884", "Building": "steel_factory", "Progress": 75 },
+    { "City": "GRC-2884", "Building": "cement_factory", "Progress": 32 },
+    { "City": "GRC-2886", "Building": "cement_factory", "Progress": 69 },
+    { "City": "GRC-2990", "Building": "machine_factory", "Progress": 26 },
+    { "City": "GRC-2990", "Building": "chemical_plant", "Progress": 63 },
+    { "City": "GRC-3001", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 },
+    { "City": "GRC-2885", "Building": "wheeled_vehicle_factory", "Recipe": "supplyTruck", "Progress": 57 },
+    { "City": "GRC-2885", "Building": "coal_plant", "Level": 2, "Progress": 14 },
+    { "City": "GRC-3013", "Building": "coal_plant", "Level": 2, "Progress": 51 },
+    { "City": "GRC-2949", "Building": "coal_plant", "Level": 2, "Progress": 8 },
+    { "City": "GRC-3013", "Building": "gas_plant", "Level": 2, "Progress": 45 },
+    { "City": "GRC-2992", "Building": "farm", "Level": 2, "Progress": 2 },
+    { "City": "GRC-2988", "Building": "farm", "Level": 2, "Progress": 39 },
+    { "City": "GRC-2884", "Building": "port" }
+  ]
+}

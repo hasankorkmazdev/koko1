@@ -1,0 +1,13 @@
+{
+  "Facilities": [
+    { "City": "CYP-3463", "Building": "limestone_mine" },
+    { "City": "CYP-3464", "Building": "refinery", "Progress": 37 },
+    { "City": "CYP-3464", "Building": "medicine_factory", "Progress": 74 },
+    { "City": "CYP-3489", "Building": "cement_factory", "Progress": 31 },
+    { "City": "CYP-3489", "Building": "gas_plant", "Level": 2, "Progress": 68 },
+    { "City": "CYP-3463", "Building": "gas_plant", "Level": 2, "Progress": 25 },
+    { "City": "CYP-3466", "Building": "farm", "Level": 2, "Progress": 62 },
+    { "City": "CYP-3464", "Building": "port" },
+    { "City": "CYP-3489", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

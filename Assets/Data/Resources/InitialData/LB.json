@@ -1,0 +1,13 @@
+{
+  "Stock": [{ "Key": "ammunition", "Units": 1500 }],
+  "Facilities": [
+    { "City": "LBN-3023", "Building": "limestone_mine" },
+    { "City": "LBN-3025", "Building": "medicine_factory", "Progress": 37 },
+    { "City": "LBN-3025", "Building": "cement_factory", "Progress": 74 },
+    { "City": "LBN-3023", "Building": "gas_plant", "Level": 2, "Progress": 31 },
+    { "City": "LBN-3022", "Building": "gas_plant", "Level": 2, "Progress": 68 },
+    { "City": "LBN-3059", "Building": "farm", "Level": 2, "Progress": 25 },
+    { "City": "LBN-3025", "Building": "port" },
+    { "City": "LBN-3022", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}

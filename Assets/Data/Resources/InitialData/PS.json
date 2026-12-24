@@ -1,0 +1,11 @@
+{
+  "Stock": [{ "Key": "ammunition", "Units": 1500 }],
+  "Facilities": [
+    { "City": "WEB+00?", "Building": "limestone_mine" },
+    { "City": "WEB+00?", "Building": "medicine_factory", "Progress": 37 },
+    { "City": "WEB+00?", "Building": "gas_plant", "Level": 3, "Progress": 74 },
+    { "City": "GAZ+00?", "Building": "farm", "Level": 2, "Progress": 31 },
+    { "City": "GAZ+00?", "Building": "port" },
+    { "City": "WEB+00?", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Progress": 20 }
+  ]
+}
