@@ -65,9 +65,10 @@ namespace GeoWar.Tools
             { "RU", RussiaTolerance }
         };
 
-        // Kaynaktaki Türkçe adın işe yaramadığı iller: adı iki ilde aynı, yönetim tipiyle yazılmış veya İngilizce kalmış.
+        // Kaynaktaki Türkçe adın işe yaramadığı iller: adı iki ilde aynı, yönetim tipiyle yazılmış, İngilizce kalmış veya başkentin değil bölgesinin adı.
         private static readonly Dictionary<string, string> ProvinceNames = new Dictionary<string, string>
         {
+            { "GRC-2884", "Atina" },
             { "RUS-2400", "Altay Cumhuriyeti" },
             { "RUS-2399", "Altay Krayı" },
             { "RUS-2364", "Moskova Oblastı" },

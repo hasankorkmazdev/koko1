@@ -86,7 +86,7 @@
     { "Id": "GEO-3038", "Name": "Samtshe-Cavaheti", "Population": 149658 },
     { "Id": "GEO-3039", "Name": "Şida Kartli", "Population": 297092, "Note": "251.736 sayım + haritada bu birimin içinde kalan Güney Osetya'nın 56.520 kişisi (2022 tahmini)." },
     { "Id": "GRC-2883", "Name": "İyonya Adaları", "Population": 210841 },
-    { "Id": "GRC-2884", "Name": "Attika", "Population": 3931704 },
+    { "Id": "GRC-2884", "Name": "Atina", "Population": 3931704 },
     { "Id": "GRC-2885", "Name": "Mora", "Population": 556174 },
     { "Id": "GRC-2886", "Name": "Batı Yunanistan", "Population": 668213 },
     { "Id": "GRC-2892", "Name": "Batı Makedonya", "Population": 262448 },
