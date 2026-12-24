@@ -2278,29 +2278,11 @@
     color: #8FA6A3;
 }
 
-.gw-token {
+.gw-capital-star,
+.gw-alarm-mark {
     flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    align-items: center;
-    justify-content: center;
-    border-width: 1px;
-    border-color: #111111;
-}
-
-.gw-token-alarm { background-color: #D9652F; }
-.gw-token-rebel { background-color: #C9362B; }
-
-.gw-capital-star {
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    opacity: 0.75;
-}
-
-.gw-token-text {
-    color: #1A0F08;
-    font-size: 12px;
+    width: 20px;
+    height: 20px;
 }
 
 /* Haritadaki birlik kutusu: simge ve şehirdeki birlik sayısı */

@@ -15,7 +15,6 @@ namespace GeoWar.Game
         // Geliştirmeye hazır tesis ve kombina adayı: mavi çerçeve.
         public static readonly Color FrameBlue = Hex("#5AA9E6");
         public static readonly Color DarkText = Hex("#15110A");
-        public static readonly Color CapitalStar = Hex("#F5DC6E");
 
         public static readonly Color HeaderTop = Hex("#3A392A");
         public static readonly Color HeaderBottom = Hex("#201F16");

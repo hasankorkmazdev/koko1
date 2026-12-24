@@ -24,6 +24,9 @@ namespace GeoWar.Game
         public string DemolishStatusIcon;
         public string SelectAllIcon;
         public string DisbandIcon;
+        public string CapitalIcon;
+        public string AlarmIcon;
+        public string RebellionIcon;
         public string DemolishIcon;
         public string ScaleStandIcon;
         public string ScaleBeamIcon;

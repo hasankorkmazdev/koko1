@@ -64,7 +64,7 @@ namespace GeoWar.Game
         private const string BattleIcon = "swords";
         private const float BattleIconStroke = 2.6f;
 
-        // Birlik kutusu il adının altında durur; adı yazılmayan ilde merkeze geçer.
+        // Birlik kutusu il adının altında durur.
         private const float UnitOffsetY = 17f;
 
         // Dokunma alanı kutudan büyüktür, parmakla kolay tutulsun. Üstteki il adına taşmaz: ada dokununca şehir açılır.
@@ -75,7 +75,11 @@ namespace GeoWar.Game
         // Kaynak simgelerinin üstüne gelmemesi gereken işaretlerin ekrandaki boyu.
         private const float UnitTokenWidth = 36f;
         private const float UnitTokenHeight = 20f;
-        private const float MarkAboveSize = 18f;
+        private const float MarkAboveSize = 20f;
+
+        // Başkent yıldızının yakındaki boyu (.gw-capital-star) ve en uzak görünümde bunun ne kadarına indiği.
+        private const float CapitalStarSize = 20f;
+        private const float FarStarScale = 0.7f;
 
         private sealed class CountryLabel
         {
@@ -134,7 +138,7 @@ namespace GeoWar.Game
         private readonly bool[] _provinceVisible;
         private readonly int[] _labelOwners;
         private readonly VisualElement[] _alarmTokens;
-        private readonly VisualElement[] _alarmBoxes;
+        private readonly VisualElement[] _alarmIcons;
         private readonly bool[] _rebelLabeled;
         private readonly bool[] _countryChanged;
         private readonly List<int> _countryProvinces = new List<int>();
@@ -175,7 +179,7 @@ namespace GeoWar.Game
             _provinceVisible = new bool[_map.ProvinceCount];
             _labelOwners = (int[])session.ProvinceOwner.Clone();
             _alarmTokens = new VisualElement[_map.ProvinceCount];
-            _alarmBoxes = new VisualElement[_map.ProvinceCount];
+            _alarmIcons = new VisualElement[_map.ProvinceCount];
             _rebelLabeled = new bool[session.World.CountryCount];
             _countryChanged = new bool[session.World.CountryCount];
             _cityHasToken = new bool[_map.ProvinceCount];
@@ -414,14 +418,14 @@ namespace GeoWar.Game
             UpdatePositions(center, zoom);
         }
 
-        // Oyuna başlayan her ülkenin başkenti kutusuz, soluk sarı bir yıldızla işaretlenir; başkent değişince yıldız da taşınır.
+        // Oyuna başlayan her ülkenin başkenti pirinç bir yıldızla işaretlenir; başkent değişince yıldız da taşınır.
         // Ülkenin adı okunmayacak kadar uzakta yıldız da görünmez.
         private void BuildCapitals()
         {
             for (int country = 0; country < _session.World.BaseCountryCount; country++)
             {
                 VisualElement anchor = MakeAnchor();
-                var star = new IconElement(_session.Icons.Get("star"), UiColors.CapitalStar, 0f, true);
+                VisualElement star = _session.Icons.CreateCapitalIcon();
                 star.AddToClassList("gw-capital-star");
                 anchor.Add(star);
                 _capitals.Add(new CapitalToken { Anchor = anchor, Label = _countries.Find(label => label.Country == country) });
@@ -526,9 +530,10 @@ namespace GeoWar.Game
             for (int i = 0; i < _unitTokenCount; i++)
             {
                 UnitToken token = _unitTokens[i];
-                MoveTo(token.Anchor, token.World.x * zoom + offsetX, offsetY - token.World.y * zoom + UnitOffset(token));
+                MoveTo(token.Anchor, token.World.x * zoom + offsetX, offsetY - token.World.y * zoom + UnitOffset(token, zoom));
             }
 
+            float starScale = StarScale(zoom);
             foreach (CapitalToken capital in _capitals)
             {
                 int province = _session.World.CountryCapital[capital.Label.Country];
@@ -536,25 +541,37 @@ namespace GeoWar.Game
                 capital.Anchor.style.display = isShown ? DisplayStyle.Flex : DisplayStyle.None;
                 if (isShown)
                 {
-                    MoveAbove(capital.Anchor, province, zoom, offsetX, offsetY);
+                    capital.Anchor.style.scale = new Scale(new Vector2(starScale, starScale));
+                    MoveMark(capital.Anchor, province, zoom, offsetX, offsetY + MarkOffset(_provinceVisible[province]));
                 }
             }
 
             for (int province = 0; province < _alarmTokens.Length; province++)
             {
                 VisualElement token = _alarmTokens[province];
-                if (token != null && token.style.display != DisplayStyle.None)
+                if (IsShownAlarm(province))
                 {
-                    MoveAbove(token, province, zoom, offsetX, offsetY);
+                    MoveMark(token, province, zoom, offsetX, offsetY + MarkOffset(_provinceVisible[province]));
                 }
             }
         }
 
-        // İşareti şehir adının üstüne koyar.
-        private void MoveAbove(VisualElement token, int province, float zoom, float offsetX, float offsetY)
+        private void MoveMark(VisualElement token, int province, float zoom, float offsetX, float offsetY)
         {
             Vector2 point = _session.CityPoint(province);
-            MoveTo(token, point.x * zoom + offsetX, offsetY - point.y * zoom - TokenOffsetY);
+            MoveTo(token, point.x * zoom + offsetX, offsetY - point.y * zoom);
+        }
+
+        // Yıldız ve alarm şehrin adı yazıyorsa adın üstünde, yazmıyorsa tam şehrin yerinde durur.
+        private static float MarkOffset(bool hasName)
+        {
+            return hasName ? -TokenOffsetY : 0f;
+        }
+
+        // Yıldız uzakta küçülür; alarmın boyu değişmez.
+        private static float StarScale(float zoom)
+        {
+            return Mathf.Lerp(FarStarScale, 1f, Mathf.InverseLerp(MapLayout.MinZoom, CountryViewMaxZoom, zoom));
         }
 
         // Oyuncunun birliği olan her şehre, yoldaki her gruba, görülen düşman birliklerine ve savaşlara bir kutu koyar.
@@ -657,7 +674,7 @@ namespace GeoWar.Game
             {
                 UnitToken token = _unitTokens[i];
                 float x = (world.x - token.World.x) * zoom;
-                float y = (token.World.y - world.y) * zoom - UnitOffset(token);
+                float y = (token.World.y - world.y) * zoom - UnitOffset(token, zoom);
                 if (Mathf.Abs(x) <= UnitTouchHalfWidth && y >= -UnitTouchAbove && y <= UnitTouchBelow)
                 {
                     hit = new MapToken(token.Kind, token.City, token.March);
@@ -688,14 +705,19 @@ namespace GeoWar.Game
 
             if (_cityHasToken[city])
             {
-                marks.Add(Centered(hasName ? UnitOffsetY : 0f, UnitTokenWidth, UnitTokenHeight));
+                marks.Add(Centered(CityTokenOffset(city, hasName, zoom), UnitTokenWidth, UnitTokenHeight));
             }
 
-            VisualElement alarm = _alarmTokens[city];
-            if (IsShownCapital(city, zoom) || (alarm != null && alarm.style.display != DisplayStyle.None))
+            if (IsShownCapital(city, zoom) || IsShownAlarm(city))
             {
-                marks.Add(Centered(-TokenOffsetY, MarkAboveSize, MarkAboveSize));
+                marks.Add(Centered(MarkOffset(hasName), MarkAboveSize, MarkAboveSize));
             }
+        }
+
+        private bool IsShownAlarm(int city)
+        {
+            VisualElement alarm = _alarmTokens[city];
+            return alarm != null && alarm.style.display != DisplayStyle.None;
         }
 
         private static Rect Centered(float y, float width, float height)
@@ -716,9 +738,25 @@ namespace GeoWar.Game
             return false;
         }
 
-        private float UnitOffset(UnitToken token)
+        private float UnitOffset(UnitToken token, float zoom)
         {
-            return token.March == null && token.Kind != MapTokenKind.Battle && _provinceVisible[token.City] ? UnitOffsetY : 0f;
+            return token.March == null && token.Kind != MapTokenKind.Battle ? CityTokenOffset(token.City, _provinceVisible[token.City], zoom) : 0f;
+        }
+
+        // Şehirde duran birliğin kutusu adın, adı yazmayan şehirde alarmın veya başkent yıldızının altındadır; hiçbiri yoksa şehrin tam yerindedir.
+        private float CityTokenOffset(int city, bool hasName, float zoom)
+        {
+            if (hasName)
+            {
+                return UnitOffsetY;
+            }
+
+            if (IsShownAlarm(city))
+            {
+                return (MarkAboveSize + UnitTokenHeight) / 2f;
+            }
+
+            return IsShownCapital(city, zoom) ? (CapitalStarSize * StarScale(zoom) + UnitTokenHeight) / 2f : 0f;
         }
 
         private UnitToken MakeUnitToken()
@@ -788,17 +826,17 @@ namespace GeoWar.Game
                 if (isShown && token == null)
                 {
                     token = MakeAnchor();
-                    VisualElement box = UiBuilder.Box(token, "gw-token", "gw-token-alarm");
-                    box.pickingMode = PickingMode.Ignore;
-                    UiBuilder.Text(box, "!", "gw-token-text", "gw-f-oswald-700");
+                    VisualElement icon = _session.Icons.CreateAlarmIcon();
+                    icon.AddToClassList("gw-alarm-mark");
+                    token.Add(icon);
                     _alarmTokens[province] = token;
-                    _alarmBoxes[province] = box;
+                    _alarmIcons[province] = icon;
                 }
 
                 if (token != null)
                 {
                     token.style.display = isShown ? DisplayStyle.Flex : DisplayStyle.None;
-                    _alarmBoxes[province].EnableInClassList("gw-token-rebel", rebellions[province]);
+                    _session.Icons.ShowAlarm(_alarmIcons[province], rebellions[province]);
                 }
             }
 

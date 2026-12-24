@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Kaynak görünümü: oyuncunun şehirlerinde bilinen yataklar simge ve yoğunluk olarak (ör. ×2), ülke adları gibi şehrin kendi sınırları içinde durur. Şehir panelindeki listeyle aynı hesaptan gelir.
-    // Yalnızca görünüm açılınca, gün bitince ve şehir el değiştirince yenilenir; kamera oynayınca kayar.
+    // Kaynak görünümü: bütün ülkelerin şehirlerinde yalnızca bilinen yataklar simge ve yoğunluk olarak (ör. ×2), ülke adları gibi şehrin kendi sınırları içinde durur. Şehir panelindeki listeyle aynı hesaptan gelir.
+    // Yalnızca görünüm açılınca ve gün bitince yenilenir; kamera oynayınca kayar.
     public sealed class DepositIconsView
     {
         private const float IconStroke = 2f;
@@ -70,7 +70,7 @@ namespace GeoWar.Game
             Refresh(center, zoom);
         }
 
-        // Aramayla bulunan veya el değiştiren şehirlerin simgelerini günceller; değişmeyen şehre dokunmaz.
+        // Yatakları değişen (aramayla bulunan) şehirlerin simgelerini günceller; değişmeyen şehre dokunmaz.
         public void Refresh(Vector2 center, float zoom)
         {
             if (!_isOn)
@@ -80,16 +80,11 @@ namespace GeoWar.Game
 
             for (int city = 0; city < _rows.Length; city++)
             {
-                bool isOwn = _session.IsOwnProvince(city);
                 CityRow row = _rows[city];
-                if (isOwn && (row == null || row.Deposits != _session.World.CityDeposits[city]))
+                if (row == null || row.Deposits != _session.World.CityDeposits[city])
                 {
                     row = Build(city, row);
-                }
-
-                if (row != null)
-                {
-                    row.IsShown = isOwn && row.Anchor.childCount > 0;
+                    row.IsShown = row.Anchor.childCount > 0;
                 }
             }
 

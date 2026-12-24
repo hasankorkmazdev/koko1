@@ -245,7 +245,8 @@ namespace GeoWar.Game
         }
 
         // Birlik seçiliyken haritaya dokunmak şehir panelini açmaz, birliklerin gideceği şehri seçer.
-        // Gidilemeyen yere veya denize dokunmak vazgeçmektir; uyarı yazılmaz.
+        // Gidilemeyen yere veya denize dokunmak çizilmiş hedeften vazgeçmektir; uyarı yazılmaz.
+        // Vazgeçilecek hedef de yoksa dokunuş olağan işini yapar: birlik tablosu kapanır, dokunulan ülke veya şehir seçilir.
         // Yürüyen grubun ve açık tablonun kendi kutusu hedef sayılmaz. Birliklerin durduğu şehre yeniden dokunmak şehri açar.
         public bool TryPickMarchTarget(Vector2 worldPoint)
         {
@@ -269,14 +270,10 @@ namespace GeoWar.Game
                 return true;
             }
 
-            if (city == MapHitTest.NotFound && _marchTarget == MapHitTest.NotFound)
-            {
-                return false;
-            }
-
+            bool hadTarget = _marchTarget != MapHitTest.NotFound;
             _marchTarget = city;
             RefreshMarchTarget();
-            return true;
+            return hadTarget || _marchTarget != MapHitTest.NotFound;
         }
 
         // Seçim, gün veya hedef değişince yol yeniden hesaplanır; ok ve balon ona göre çizilir.

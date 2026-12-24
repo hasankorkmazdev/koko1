@@ -10,7 +10,8 @@ $Roots = @(
     @{ Source = 'IconSources\Economy'; Target = 'Assets\Art\Resources\Icons\Economy' },
     @{ Source = 'IconSources\Facilities'; Target = 'Assets\Art\Resources\Icons\Facilities' },
     @{ Source = 'IconSources\Status'; Target = 'Assets\Art\Resources\Icons\Status' },
-    @{ Source = 'IconSources\Actions'; Target = 'Assets\Art\Resources\Icons\Actions' }
+    @{ Source = 'IconSources\Actions'; Target = 'Assets\Art\Resources\Icons\Actions' },
+    @{ Source = 'IconSources\Map'; Target = 'Assets\Art\Resources\Icons\Map' }
 )
 if ($Only) {
     $Roots = @($Roots | Where-Object { (Split-Path $_.Source -Leaf) -eq $Only })

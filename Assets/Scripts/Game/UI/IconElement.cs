@@ -29,6 +29,9 @@ namespace GeoWar.Game
         private readonly Texture2D _demolishStatusImage;
         private readonly Texture2D _selectAllImage;
         private readonly Texture2D _disbandImage;
+        private readonly Texture2D _capitalImage;
+        private readonly Texture2D _alarmImage;
+        private readonly Texture2D _rebellionImage;
         private readonly Texture2D _demolishImage;
         private readonly Texture2D _scaleStandImage;
         private readonly Texture2D _scaleBeamImage;
@@ -48,6 +51,9 @@ namespace GeoWar.Game
             _demolishStatusImage = Resources.Load<Texture2D>(data.DemolishStatusIcon);
             _selectAllImage = Resources.Load<Texture2D>(data.SelectAllIcon);
             _disbandImage = Resources.Load<Texture2D>(data.DisbandIcon);
+            _capitalImage = Resources.Load<Texture2D>(data.CapitalIcon);
+            _alarmImage = Resources.Load<Texture2D>(data.AlarmIcon);
+            _rebellionImage = Resources.Load<Texture2D>(data.RebellionIcon);
             _demolishImage = Resources.Load<Texture2D>(data.DemolishIcon);
             _scaleStandImage = Resources.Load<Texture2D>(data.ScaleStandIcon);
             _scaleBeamImage = Resources.Load<Texture2D>(data.ScaleBeamIcon);
@@ -192,6 +198,22 @@ namespace GeoWar.Game
         public VisualElement CreateDisbandIcon()
         {
             return CreateTinted(_disbandImage, UiColors.Text);
+        }
+
+        public VisualElement CreateCapitalIcon()
+        {
+            return CreateImage(_capitalImage);
+        }
+
+        public VisualElement CreateAlarmIcon()
+        {
+            return CreateImage(_alarmImage);
+        }
+
+        // İsyan çıkınca aynı işaret kırmızıya döner.
+        public void ShowAlarm(VisualElement icon, bool isRebellion)
+        {
+            icon.style.backgroundImage = new StyleBackground(isRebellion ? _rebellionImage : _alarmImage);
         }
 
         private static VisualElement CreateTinted(Texture2D image, Color color)
