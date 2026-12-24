@@ -96,6 +96,28 @@ namespace GeoWar.Map
             return FindAt(heightRatio, 0f, CityLengthWeight);
         }
 
+        // Şehrin satırlara bölünmüş şekli; içine simge yerleştirmek için saklanır.
+        public CityShape Shape(int province)
+        {
+            _provinces = new[] { province };
+            _coast.Clear();
+            _cos = 1f;
+            _sin = 0f;
+            Slice();
+            var rows = new float[Rows][];
+            for (int row = 0; row < Rows; row++)
+            {
+                rows[row] = new float[_rows[row].Count * 2];
+                for (int i = 0; i < _rows[row].Count; i++)
+                {
+                    rows[row][i * 2] = _rows[row][i].From;
+                    rows[row][i * 2 + 1] = _rows[row][i].To;
+                }
+            }
+
+            return new CityShape(rows, _minY, _step);
+        }
+
         // Eğilebilen ve ülkenin iki parçası arasındaki denizin üstünden geçebilen yer.
         // Yatay yazıya göre en az minGain katı yer kazandırmayan eğim kullanılmaz.
         public LabelSpan FindTilted(IReadOnlyList<int> provinces, float heightRatio, float maxAngle, float minGain)

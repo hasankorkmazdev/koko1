@@ -24,6 +24,7 @@ namespace GeoWar.Tests
             RingUnionKeepsOnlyTheOuterBorder(check);
             LandBeyondAnEdgeIsNotSea(check);
             LabelTakesTheWidestSpan(check);
+            IconsStayInsideTheCity(check);
             CountryNameTiltsOnlyWhenItPays(check);
             CountryNameCrossesOnlyItsOwnSea(check);
             SimplifiedNeighborsKeepTheirSharedBorder(check);
@@ -81,6 +82,24 @@ namespace GeoWar.Tests
             check("ad yeri: yüksek yazı dar ama yüksek yere geçer", tall.X < 2f && tall.Height > 15f);
         }
 
+        private static void IconsStayInsideTheCity(Action<string, bool> check)
+        {
+            // Altta 10 geniş ve 4 yüksek, solda 2 geniş kule. Satır yüksekliği 20 / 48 birimdir.
+            MapData map = Shapes(new float[] { 0, 0, 10, 0, 10, 4, 2, 4, 2, 20, 0, 20 });
+            CityShape shape = new LabelSpanFinder(map).Shape(0);
+            var none = new MapBox[0];
+
+            bool fits = shape.TryFit(3f, 1f, 5f, 2f, none, out float x, out float y);
+            check("simge yeri: istenen yer boşsa orada durur", fits && Near(x, 5f) && Math.Abs(y - 2f) < 0.5f);
+            fits = shape.TryFit(3f, 1f, 9.5f, 2f, none, out x, out y);
+            check("simge yeri: sınıra taşan içeri çekilir", fits && Near(x, 8.5f));
+            fits = shape.TryFit(3f, 1f, 5f, 2f, new[] { new MapBox(3f, 0f, 7f, 4f) }, out x, out y);
+            check("simge yeri: dolu yere binmez", fits && (x <= 1.51f || x >= 8.49f));
+            fits = shape.TryFit(1f, 6f, 8f, 2f, none, out x, out y);
+            check("simge yeri: yüksek kutu kuleye geçer", fits && x <= 1.51f);
+            check("simge yeri: sığmayan kutuya yer yoktur", !shape.TryFit(3f, 6f, 5f, 2f, none, out x, out y));
+        }
+
         // Tüm iller, ülkeler ve oyunun kullandığı oranlar.
         private static void LabelsStayInside(Action<string, bool> check, MapData map)
         {
@@ -105,6 +124,38 @@ namespace GeoWar.Tests
             }
 
             check("ad yeri: her şehrin adı kendi sınırında " + string.Join(", ", outside), outside.Count == 0);
+
+            // Kutunun boyu şehrin üçte biridir; köşeler satır kalınlığı kadar içeriden yoklanır.
+            const float share = 0.3f;
+            const float corner = 0.45f;
+            int fitted = 0;
+            var spilled = new List<string>();
+            for (int province = 0; province < map.ProvinceCount; province++)
+            {
+                if (map.ProvinceCountry[province] == MapData.NoCountry)
+                {
+                    continue;
+                }
+
+                float width = (map.MaxX[province] - map.MinX[province]) * share;
+                float height = (map.MaxY[province] - map.MinY[province]) * share;
+                if (!finder.Shape(province).TryFit(width, height, map.CenterX[province], map.CenterY[province], new MapBox[0], out float x, out float y))
+                {
+                    continue;
+                }
+
+                fitted++;
+                foreach ((float dx, float dy) in new[] { (-corner, -corner), (corner, -corner), (-corner, corner), (corner, corner) })
+                {
+                    int found = MapHitTest.FindProvince(map, x + dx * width, y + dy * height);
+                    if (found != province && found != MapHitTest.NotFound)
+                    {
+                        spilled.Add(map.ProvinceNames[province]);
+                    }
+                }
+            }
+
+            check("simge yeri: hiçbir şehirde komşuya taşmaz " + string.Join(", ", spilled), fitted > 0 && spilled.Count == 0);
 
             bool isInside = true;
             bool isReadable = true;

@@ -66,12 +66,16 @@ namespace GeoWar.Game
 
         // Birlik kutusu il adının altında durur; adı yazılmayan ilde merkeze geçer.
         private const float UnitOffsetY = 17f;
-        private const float UnitTokenStepY = 20f;
 
         // Dokunma alanı kutudan büyüktür, parmakla kolay tutulsun. Üstteki il adına taşmaz: ada dokununca şehir açılır.
         public const float UnitTouchHalfWidth = 24f;
         private const float UnitTouchAbove = 10f;
         private const float UnitTouchBelow = 22f;
+
+        // Kaynak simgelerinin üstüne gelmemesi gereken işaretlerin ekrandaki boyu.
+        private const float UnitTokenWidth = 36f;
+        private const float UnitTokenHeight = 20f;
+        private const float MarkAboveSize = 18f;
 
         private sealed class CountryLabel
         {
@@ -671,10 +675,45 @@ namespace GeoWar.Game
             return _marchPoints[0];
         }
 
-        // Şehrin altına konan başka bir işaretin merkezden uzaklığı: görünen adın ve varsa birlik kutusunun altına iner.
-        public float OffsetBelow(int city)
+        // Şehrin adının, birlik kutusunun, yıldızının ve alarmının ekranda kapladığı yerler; şehrin merkezine göre, y aşağı doğru artar.
+        // Şehir ekranın dışındayken de aynı sonucu verir.
+        public void CollectMarks(int city, float zoom, List<Rect> marks)
         {
-            return (_provinceVisible[city] ? UnitOffsetY : 0f) + (_cityHasToken[city] ? UnitTokenStepY : 0f);
+            marks.Clear();
+            bool hasName = ShouldShowProvince(city, zoom);
+            if (hasName)
+            {
+                marks.Add(Centered(0f, _map.ProvinceNames[city].Length * MapLayout.CityCharWidth, MapLayout.CityTextHeight));
+            }
+
+            if (_cityHasToken[city])
+            {
+                marks.Add(Centered(hasName ? UnitOffsetY : 0f, UnitTokenWidth, UnitTokenHeight));
+            }
+
+            VisualElement alarm = _alarmTokens[city];
+            if (IsShownCapital(city, zoom) || (alarm != null && alarm.style.display != DisplayStyle.None))
+            {
+                marks.Add(Centered(-TokenOffsetY, MarkAboveSize, MarkAboveSize));
+            }
+        }
+
+        private static Rect Centered(float y, float width, float height)
+        {
+            return new Rect(-width / 2f, y - height / 2f, width, height);
+        }
+
+        private bool IsShownCapital(int city, float zoom)
+        {
+            foreach (CapitalToken capital in _capitals)
+            {
+                if (_session.World.CountryCapital[capital.Label.Country] == city)
+                {
+                    return IsReadable(capital.Label, zoom);
+                }
+            }
+
+            return false;
         }
 
         private float UnitOffset(UnitToken token)

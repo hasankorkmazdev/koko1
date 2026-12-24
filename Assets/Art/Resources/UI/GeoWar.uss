@@ -291,10 +291,15 @@
     justify-content: center;
 }
 
-/* Kaynak görünümünde şehrin bilinen yatakları. Kutu tek satır boyundadır: ilk satır şehrin altında durur, diğerleri aşağı taşar. */
+/* Kaynak görünümünde şehrin bilinen yatakları: yan yana, yer darsa alt alta. Yerini ve boyunu DepositIconsView bulur. */
 .gw-deposit-icons {
-    height: 17px;
+    flex-direction: row;
     flex-shrink: 0;
+    align-items: center;
+}
+
+.gw-deposit-icons-stacked {
+    flex-direction: column;
     align-items: flex-start;
 }
 
@@ -303,6 +308,7 @@
     align-items: center;
     flex-shrink: 0;
     height: 17px;
+    margin: 0 1px;
 }
 
 .gw-deposit-icon {
