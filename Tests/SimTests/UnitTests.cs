@@ -27,6 +27,10 @@ namespace GeoWar.Tests
 
         public static void Run(Action<string, bool> check, EconomyDefinition economy, MilitaryDefinition data)
         {
+            string[] equipment = { "rifle", "infantryKit", "tank", "artillery", "armoredVehicle", "supplyTruck" };
+            check("kaynak bilgisi: silah, teçhizat ve araç birlik ekipmanıdır", equipment.All(key => ProductionReport.IsUnitEquipment(data, economy.ResourceIndex(key)))
+                && !ProductionReport.IsUnitEquipment(data, economy.ResourceIndex("steel")));
+
             _check = check;
             _economy = economy;
             _military = SmallDefinition(economy);

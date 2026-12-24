@@ -256,7 +256,7 @@ namespace GeoWar.Tools.Wiki
 
             if (isFactory)
             {
-                yield return "Günde " + Milli(balance.FactoryEnergyNeedMilli) + " enerji ve " + Milli(balance.FactorySpareMilli) + " yedek parça harcar.";
+                yield return "1. seviyede " + Milli(balance.FactoryEnergyNeedMilli) + " MW enerji harcar, her seviyede " + Html.Percent(balance.LevelBonusPermille) + " fazlası. Günde " + Milli(balance.FactorySpareMilli) + " yedek parça harcar.";
                 yield return "Bir makineyle çalışır; " + balance.MachineLifeDays + " çalışma gününde bir yenisini stoktan alır.";
                 yield return "Girdisi, makinesi veya yedek parçası yoksa durur ve alarm verir.";
                 yield return "Entegre bonusu: o an ürettiği ürünün girdisini üreten aynı şehirdeki her tesis için " + Html.Percent(balance.KombinaPermillePerLink) + " fazla ürün verir; en çok " + Html.Percent(balance.KombinaMaxPermille) + ".";

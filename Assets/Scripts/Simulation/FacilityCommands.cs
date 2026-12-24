@@ -188,16 +188,26 @@ namespace GeoWar.Simulation
             world.FacilityPaused[slot] = false;
         }
 
-        // Kurulumu bitmiş ve yıkılmayan tesis. Diğerleri üretmez, enerji istemez, kombina ve ulaşım sağlamaz.
+        // Kurulumu bitmiş ve yıkılmayan tesis. Diğerleri üretmez, kombina ve ulaşım sağlamaz.
         public static bool IsInService(WorldState world, int slot)
         {
             return world.FacilityBuildDays[slot] == 0 && world.FacilityDemolishDays[slot] == 0;
         }
 
-        // AR-GE'si süren tesis üretmez, girdi ve enerji harcamaz; kombina bağlantısı sürer.
+        // AR-GE'si süren tesis üretmez, girdi harcamaz; enerji harcaması ve kombina bağlantısı sürer.
         public static bool IsUpgrading(WorldState world, int slot)
         {
             return world.FacilityUpgradeDays[slot] > 0;
+        }
+
+        // Yalnızca fabrika enerji harcar: inşaatta, yıkımda ve AR-GE'de de harcar; durdurulunca veya şehrin üretimi durunca harcamaz.
+        public static bool UsesEnergy(EconomyDefinition definition, WorldState world, int slot)
+        {
+            int recipe = world.FacilityRecipe[slot];
+            return recipe != WorldState.NoRecipe
+                && definition.Kinds[recipe] == RecipeKind.Factory
+                && !world.FacilityPaused[slot]
+                && !Rebellions.IsCityStopped(world, world.FacilityCity[slot]);
         }
 
         // Üretimi olan, hizmetteki tesis durdurulabilir.

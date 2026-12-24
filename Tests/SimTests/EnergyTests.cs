@@ -38,6 +38,7 @@ namespace GeoWar.Tests
             PrioritySlowsOnlyTheOtherSide();
             PriorityChangesTheScreenAtOnce();
             DayRecordsTheFlow();
+            FactoryDemandGrowsWithLevel();
             PlantsAreCountedByState();
             PlantsAreSortedByOutput();
             ChecksumSeesTheGrid();
@@ -293,6 +294,20 @@ namespace GeoWar.Tests
             _check("akış: kayıp kapasiteden düşülür", EnergyReport.LostMilli(world, Player) == Unit / 5);
             _check("akış: ulaşan yazılır", world.EnergyDeliveredMilli[Player] == Unit * 4 / 5);
             _check("akış: fabrika talebi yazılır", world.EnergyFactoryDemandMilli[Player] == _definition.Balance.FactoryEnergyNeedMilli);
+        }
+
+        private static void FactoryDemandGrowsWithLevel()
+        {
+            BalanceData balance = _definition.Balance;
+            WorldState world = MakeWorld();
+            Place(world, 0, "steel_factory");
+            Place(world, 1, "steel_factory");
+            world.FacilityLevel[1] = 3;
+
+            EconomySimulator.AdvanceCountry(_definition, world, Player);
+
+            long third = balance.FactoryEnergyNeedMilli * (Permille + 2 * balance.LevelBonusPermille) / Permille;
+            _check("fabrika: enerji talebi seviyeyle artar", third > balance.FactoryEnergyNeedMilli && world.EnergyFactoryDemandMilli[Player] == balance.FactoryEnergyNeedMilli + third);
         }
 
         private static void PlantsAreCountedByState()

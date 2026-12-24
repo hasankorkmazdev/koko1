@@ -98,7 +98,8 @@
        2. Süren yükseltme ve entegre bağlantısı devam eder.
        3. Şehir el değiştirince durdurulan tesisler yeniden çalışır.
     8. Oyuncu tesisini onay vererek yıkabilir; seviye ve deneyim silinir, harcanan para ve malzeme geri gelmez.
-       1. Yıkım her tesiste 30 gün sürer; bu sürede tesis çalışmaz, slot yıkım bitince boşalır.
+       1. Yıkım her tesiste 30 gün sürer; bu sürede tesis çalışmaz ama fabrika enerji harcamaya devam eder, slot yıkım bitince boşalır.
+       2. Süren yıkım, şehir el değiştirince iptal olur.
 14. Stok:
     1. Her ülkenin tek bir genel stoğu vardır; tesislerin üretimi buraya gider.
     2. Binalar girdilerini genel stoktan alır.

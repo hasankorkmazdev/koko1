@@ -425,11 +425,11 @@ namespace GeoWar.Game
             return UiBuilder.Passive(UiBuilder.Passive(cell, "gw-tile-bar"), "gw-bar-fill");
         }
 
-        // İnşaattaki ve yıkılan tesisin barları boştur; AR-GE'deki tesisin yalnızca AR-GE barı vardır, enerji harcamaz.
+        // İnşaattaki ve yıkılan tesisin AR-GE barı boştur; enerji barı enerji harcayan her fabrikada görünür.
         private void RefreshTileBars(int index, int slot)
         {
             bool isBuilt = _tileBuildings[index] != WorldState.NoBuilding && FacilityCommands.IsInService(_session.World, slot);
-            int energy = isBuilt && _text.UsesEnergy(slot) ? _text.EnergyPercent() : NoBar;
+            int energy = _text.UsesEnergy(slot) ? _text.EnergyPercent() : NoBar;
             ShowTileBar(_tileEnergyFills[index], energy, UiColors.Energy);
             ShowTileBar(_tileResearchFills[index], isBuilt ? _text.ResearchPercent(slot) : NoBar, _text.ResearchColor(slot));
         }
@@ -566,7 +566,7 @@ namespace GeoWar.Game
             _actions.style.display = isReady || canClose ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        // Enerji harcamayan tesiste bar görünmez: maden ve santral enerji eksiğinden yavaşlamaz.
+        // Enerji harcamayan tesiste bar görünmez: maden, santral ve durdurulan fabrika.
         private void RefreshEnergy()
         {
             bool usesEnergy = _text.UsesEnergy(_selectedSlot);

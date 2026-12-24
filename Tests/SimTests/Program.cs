@@ -104,6 +104,7 @@ namespace GeoWar.Tests
         private static void LevelRaisesSpeedAndInputs()
         {
             WorldState world = OneCity("dam", "steel");
+            world.FacilityLevel[0] = 2;
             world.FacilityLevel[1] = 2;
             SetStock(world, "iron", 10);
             SetStock(world, "coal", 10);

@@ -133,13 +133,9 @@ namespace GeoWar.Game
             return FacilityCommands.IsReadyToUpgrade(_session.Definition, _session.World, slot) ? UiColors.FrameBlue : WorkingBar;
         }
 
-        // Enerji harcayan tesis yalnızca fabrikadır: maden enerji kullanmaz, santral üretir. AR-GE'deki fabrika da harcamaz.
         public bool UsesEnergy(int slot)
         {
-            int recipe = _session.World.FacilityRecipe[slot];
-            return recipe != WorldState.NoRecipe
-                && _session.Definition.Kinds[recipe] == RecipeKind.Factory
-                && !FacilityCommands.IsUpgrading(_session.World, slot);
+            return FacilityCommands.UsesEnergy(_session.Definition, _session.World, slot);
         }
 
         // Enerji tesis başına dağıtılmaz: fabrikaların tümü, talebin karşılanan oranı kadar hızlı çalışır.

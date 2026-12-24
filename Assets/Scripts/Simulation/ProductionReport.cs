@@ -147,6 +147,12 @@ namespace GeoWar.Simulation
             return resource == definition.Food || resource == definition.Fuel || resource == definition.Ammunition;
         }
 
+        // Birlik konuşlandırılırken stoktan alınan ürün: silah, teçhizat ve araçlar.
+        public static bool IsUnitEquipment(MilitaryDefinition military, int resource)
+        {
+            return Array.IndexOf(military.EquipmentResources, resource) >= 0;
+        }
+
         public static bool IsFactoryUpkeep(EconomyDefinition definition, int resource)
         {
             return resource == definition.Machine || resource == definition.Spare;

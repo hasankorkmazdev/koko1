@@ -8,7 +8,7 @@
 3. Güneş ve rüzgar santrallerinin üretimi şehre göre değişmez.
 4. Enerjiyi halk ve fabrikalar tüketir:
    1. Halk: milyon kişi başına günde 1,2.
-   2. Fabrika: günde 1,7. Çıkarma tesisleri ve santraller enerji kullanmaz.
+   2. Fabrika: 1. seviyede günde 1,7; üretim hızı gibi her seviyede %25 artar ([MECHANICS.md](MECHANICS.md) 18.7). İnşaattaki, yıkılan ve AR-GE'deki fabrika da aynı enerjiyi harcar; durdurulan fabrika ile üretimi duran şehrin fabrikası harcamaz. Çıkarma tesisleri ve santraller enerji kullanmaz.
 5. Enerji yetmezse:
    1. Halkın memnuniyeti düşer: karşılanmayan her %10 için 2,5 puan.
    2. Fabrikalar enerji ihtiyacının karşılanan oranı kadar hızla üretir (ör. enerjinin %60'ı varsa %60 hızla).

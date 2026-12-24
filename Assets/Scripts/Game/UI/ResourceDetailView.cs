@@ -136,6 +136,11 @@ namespace GeoWar.Game
                 names.Add("Ordu tüketimi");
             }
 
+            if (ProductionReport.IsUnitEquipment(_session.Military, _resource))
+            {
+                names.Add("Birlik konuşlandırma");
+            }
+
             if (ProductionReport.IsFactoryUpkeep(definition, _resource))
             {
                 names.Add("Fabrika bakımı");

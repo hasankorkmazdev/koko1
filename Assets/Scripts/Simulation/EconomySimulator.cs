@@ -64,6 +64,12 @@ namespace GeoWar.Simulation
             return Permille + (level - 1) * balance.LevelBonusPermille;
         }
 
+        // Fabrikanın istediği enerji, hızı gibi seviyeyle artar: docs/ENERGY.md 4.2.
+        public static long FactoryEnergyMilli(BalanceData balance, int level)
+        {
+            return balance.FactoryEnergyNeedMilli * LevelSpeedPermille(balance, level) / Permille;
+        }
+
         private static void RunEnergy(EconomyDefinition definition, WorldState world, int country, int stockBase)
         {
             BalanceData balance = definition.Balance;
@@ -74,35 +80,24 @@ namespace GeoWar.Simulation
             int end = world.CountryFacilityStart[country + 1];
             for (int i = world.CountryFacilityStart[country]; i < end; i++)
             {
-                // Boş slot, inşaattaki, yıkılan, AR-GE'deki, durdurulan ve üretimsiz tesis enerji işine karışmaz.
                 int facility = world.CountrySlots[i];
+                if (FacilityCommands.UsesEnergy(definition, world, facility))
+                {
+                    factoryDemand += FactoryEnergyMilli(balance, world.FacilityLevel[facility]);
+                    continue;
+                }
+
+                // Santral inşaatta, yıkımda, AR-GE'de ve durdurulmuşken üretmez.
                 int recipe = world.FacilityRecipe[facility];
-                if (recipe == WorldState.NoRecipe || !FacilityCommands.IsInService(world, facility)
+                if (recipe == WorldState.NoRecipe || definition.Kinds[recipe] != RecipeKind.Energy || !FacilityCommands.IsInService(world, facility)
                     || FacilityCommands.IsUpgrading(world, facility) || world.FacilityPaused[facility])
                 {
                     continue;
                 }
 
-                // Üretimi duran şehrin tesisi enerji üretmez, fabrikası enerji istemez.
-                RecipeKind kind = definition.Kinds[recipe];
                 if (Rebellions.IsCityStopped(world, world.FacilityCity[facility]))
                 {
-                    if (kind == RecipeKind.Energy)
-                    {
-                        world.FacilityAlarm[facility] = WorldState.AlarmStopped;
-                    }
-
-                    continue;
-                }
-
-                if (kind == RecipeKind.Factory)
-                {
-                    factoryDemand += balance.FactoryEnergyNeedMilli;
-                    continue;
-                }
-
-                if (kind != RecipeKind.Energy)
-                {
+                    world.FacilityAlarm[facility] = WorldState.AlarmStopped;
                     continue;
                 }
 

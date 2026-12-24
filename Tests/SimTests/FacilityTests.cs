@@ -29,7 +29,7 @@ namespace GeoWar.Tests
             MinesBoostFactoriesInTheSameCity();
             ExperienceFollowsWorkAndWaitsWhenFull();
             UpgradeCostsTakesTimeAndStopsProduction();
-            UpgradingFactoryUsesNothing();
+            UpgradingFactoryUsesOnlyEnergy();
             UpgradingPlantMakesNoEnergy();
             UpgradeClearsTheAlarm();
             BatchUpgradeStopsWhenMoneyRunsOut();
@@ -370,7 +370,7 @@ namespace GeoWar.Tests
             _check("yükseltme: ertesi gün üretim döner", Stock(world, "iron") > ironBefore && world.FacilityExperience[0] == EconomyDefinition.Permille);
         }
 
-        private static void UpgradingFactoryUsesNothing()
+        private static void UpgradingFactoryUsesOnlyEnergy()
         {
             WorldState world = FedFactoryWorld();
             EconomySimulator.AdvanceCountry(_definition, world, 0);
@@ -382,7 +382,23 @@ namespace GeoWar.Tests
             EconomySimulator.AdvanceCountry(_definition, world, 0);
             _check("AR-GE: girdi, yedek parça ve makine ömrü harcanmaz", Stock(world, "iron") == iron && Stock(world, "spare") == spare
                 && world.FacilityMachineDays[0] == machineDays);
-            _check("AR-GE: fabrika enerji istemez", world.EnergyFactoryDemandMilli[0] == 0);
+            _check("AR-GE: fabrika enerji harcar", world.EnergyFactoryDemandMilli[0] == _definition.Balance.FactoryEnergyNeedMilli);
+
+            WorldState building = FedFactoryWorld();
+            building.FacilityBuildDays[0] = 2;
+            EconomySimulator.AdvanceCountry(_definition, building, 0);
+            _check("inşaat: fabrika enerji harcar", building.EnergyFactoryDemandMilli[0] == _definition.Balance.FactoryEnergyNeedMilli);
+
+            WorldState demolishing = FedFactoryWorld();
+            FacilityCommands.TryClose(_definition, demolishing, 0);
+            EconomySimulator.AdvanceCountry(_definition, demolishing, 0);
+            _check("yıkma: fabrika enerji harcar", demolishing.EnergyFactoryDemandMilli[0] == _definition.Balance.FactoryEnergyNeedMilli);
+
+            world.FacilityUpgradeDays[0] = 2;
+            FacilityCommands.TrySetPaused(world, 0, true);
+            EconomySimulator.AdvanceCountry(_definition, world, 0);
+            _check("AR-GE: durdurulan fabrika enerji harcamaz", world.EnergyFactoryDemandMilli[0] == 0);
+            FacilityCommands.TrySetPaused(world, 0, false);
 
             var rows = new List<CityProduction>();
             ProductionReport.CollectCities(_definition, world, 0, _definition.ResourceIndex("steel"), rows);
