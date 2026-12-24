@@ -31,6 +31,7 @@ namespace GeoWar.Game
         private const string TestViewTreasury = "treasury";
         private const string TestViewMenu = "menu";
         private const string TestViewResourceMap = "resource-map";
+        private const string TestViewEconomyMap = "economy-map";
         private const string TestViewNewGame = "new-game";
         private const int NoSpeed = -1;
         private const int TestResourceCell = 1;
@@ -376,6 +377,11 @@ namespace GeoWar.Game
                 {
                     _ui.SelectProvince(MapHitTest.NotFound);
                     _ui.ToggleMapView(MapViewButtons.Resources);
+                }
+                else if (_testView == TestViewEconomyMap)
+                {
+                    _ui.SelectProvince(MapHitTest.NotFound);
+                    _ui.ToggleMapView(MapViewButtons.Economy);
                 }
                 else if (_testView == TestViewMenu)
                 {

@@ -113,6 +113,9 @@ namespace GeoWar.Simulation
         // Ülkenin son hesaplanan günkü vergi geliri; haraç bundan ödenir.
         public readonly long[] CountryTaxIncomeMilli;
 
+        // Günlük üretim değerinin ortalaması; ekonomik index bundan hesaplanır.
+        public readonly long[] CountryAverageValueMilli;
+
         // Alıcı ile satıcı arasında kullanılan ulaşım türü: [alıcı * ülke sayısı + satıcı]. Yol yoksa NoRoute.
         public readonly int[] CountryRoute;
 
@@ -344,6 +347,7 @@ namespace GeoWar.Simulation
             WarCapital = new int[countryCount * countryCount];
             TruceEndDay = new int[countryCount * countryCount];
             CountryTaxIncomeMilli = new long[countryCount];
+            CountryAverageValueMilli = new long[countryCount];
             CountryRoute = new int[countryCount * countryCount];
             RouteSeen = new bool[countryCount];
             RouteQueue = new int[countryCount];
@@ -461,6 +465,7 @@ namespace GeoWar.Simulation
             {
                 hash = (hash ^ (byte)CountryEnergyPriority[country]) * FnvPrime;
             }
+            hash = Mix(hash, CountryAverageValueMilli);
             hash = Mix(hash, CountryCapital);
             hash = Mix(hash, CityRebellionDays);
             hash = Mix(hash, CityConcessionDays);

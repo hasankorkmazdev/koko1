@@ -30,6 +30,14 @@ Para vergiden ve satıştan gelir. Üretimin tamamı ülkenin tek stoğuna gider
 <li>Fiyat günde en çok {{PriceMaxStepPermille%}} oynar ve zamanla taban fiyata döner. Tabanın {{PriceFloorDivisor}}'te birinin altına inmez, {{PriceCeilingMultiplier}} katının üstüne çıkmaz.</li>
 <li>Savaşta olduğun ülkeyle ticaret yapılmaz.</li>
 </ul>
+<h2>Ekonomik index</h2>
+<p>Ülkelerin ekonomisini sıralar: yıllık üretim, yıllık vergi, tesisler ve şebeke, mallar ve nakit toplanır.</p>
+<ul>
+<li>Üretimden harcanan girdi düşülür; son {{IndexAverageDays}} günün ortalaması alınır. Halka ulaşan elektrik de üretimdir.</li>
+<li>Stoktaki, pazardaki ve yoldaki mallar sayılır. Askeri ürünler ve ordu sayılmaz.</li>
+<li>Mallar taban fiyatla hesaplanır; pazar fiyatının oynaması sıralamayı değiştirmez.</li>
+<li>Haritanın sağ altındaki grafik düğmesi ülkeleri bu sıraya göre boyar: birinci yeşil, sonuncu kırmızı.</li>
+</ul>
 <h2 id="sevkiyat">Sevkiyat</h2>
 <p>Para baştan ödenir, mal yolda geçen süre sonunda gelir. Ücret ve süre iki başkentin arasındaki mesafeye göredir. Bir sefere sığmayan mal sonraki günlerde gelir. Yol düşman ülkeden geçemez; oyun açık olan en ucuz yolu seçer.</p>
 {{tablo:ulasim}}

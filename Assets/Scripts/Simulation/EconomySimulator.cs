@@ -54,6 +54,7 @@ namespace GeoWar.Simulation
             }
 
             RunCities(definition, world, country, stockBase);
+            EconomicIndex.AddDay(definition, world, country);
             RollEvent(definition, world, country);
             AiFacilities.Plan(definition, military, world, country);
         }

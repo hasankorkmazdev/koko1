@@ -46,6 +46,7 @@ namespace GeoWar.Tests
             PopulationTests.Run((name, passed) => Check(name, passed, true), _definition);
             RebellionTests.Run((name, passed) => Check(name, passed, true), _definition);
             TaxTests.Run((name, passed) => Check(name, passed, true), _definition);
+            EconomicIndexTests.Run((name, passed) => Check(name, passed, true), _definition);
             EnergyTests.Run((name, passed) => Check(name, passed, true), _definition);
             DepositTests.Run((name, passed) => Check(name, passed, true), _definition);
             SurveyTests.Run((name, passed) => Check(name, passed, true), _definition);

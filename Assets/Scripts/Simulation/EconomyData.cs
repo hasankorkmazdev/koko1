@@ -216,5 +216,9 @@ namespace GeoWar.Simulation
         public int TributePermillePerPoint;
         public int TributeDays;
         public int SurrenderMinScore;
+
+        // Ekonomik index: docs/ECONOMY.md 5. Elektrik pazarda satılmaz; fiyatı yalnızca bu hesapta kullanılır.
+        public int IndexAverageDays;
+        public int IndexEnergyPrice;
     }
 }

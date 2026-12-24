@@ -111,6 +111,7 @@
   "MarketWarningDays": 90,
   "BarWarningDays": 90,
   "MapViews": [
+    { "Key": "economy", "Icon": "chart" },
     { "Key": "resources", "Icon": "ore" }
   ],
   "EventLogLimit": 50,

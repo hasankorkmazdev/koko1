@@ -183,6 +183,8 @@
     "TributeMinScore": 20,
     "TributePermillePerPoint": 5,
     "TributeDays": 180,
-    "SurrenderMinScore": 80
+    "SurrenderMinScore": 80,
+    "IndexAverageDays": 30,
+    "IndexEnergyPrice": 3
   }
 }

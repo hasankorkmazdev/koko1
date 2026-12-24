@@ -38,6 +38,7 @@ namespace GeoWar.Game
         private readonly MapLabelsView _labels;
         private readonly DepositIconsView _deposits;
         private readonly MapViewButtons _mapViews;
+        private readonly EconomyMapColors _economyColors;
         private readonly MarchPopupView _marchPopup;
         private readonly ProvincePanelView _provincePanel;
         private readonly ForeignPanelView _foreignPanel;
@@ -161,6 +162,7 @@ namespace GeoWar.Game
                 ToggleMenu);
 
             // Pencerelerden önce kurulur, onların arkasında kalır.
+            _economyColors = new EconomyMapColors(session);
             _mapViews = new MapViewButtons(frame, session, OnMapViewChanged);
             _eventFeed = new EventFeedView(frame, session);
 
@@ -336,6 +338,22 @@ namespace GeoWar.Game
         private void OnMapViewChanged()
         {
             _deposits.SetOn(_mapViews.Active == MapViewButtons.Resources, _camera.Center, _camera.Zoom);
+            bool isEconomy = _mapViews.Active == MapViewButtons.Economy;
+            if (isEconomy)
+            {
+                _economyColors.Refresh();
+            }
+
+            _mapView.ShowCountryColors(isEconomy ? _economyColors.Colors : null);
+        }
+
+        // Sıralama görünümü açıkken gün bitince çağrılır; sıra değişmediyse harita yeniden boyanmaz.
+        private void RefreshMapViewColors()
+        {
+            if (_mapViews.Active == MapViewButtons.Economy && _economyColors.Refresh())
+            {
+                _mapView.ShowCountryColors(_economyColors.Colors);
+            }
         }
 
         // Otomatik test görünümü düğmesiz açar.
@@ -551,6 +569,7 @@ namespace GeoWar.Game
             }
 
             _mapView.RefreshUnrest();
+            RefreshMapViewColors();
             _hud.Refresh();
             foreach (WindowBase window in _windows)
             {

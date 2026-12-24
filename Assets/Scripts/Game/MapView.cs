@@ -43,6 +43,8 @@ namespace GeoWar.Game
         private MeshFilter _provinceLines;
         private Mesh _rebelBorderMesh;
         private Mesh _warBorderMesh;
+        // Sıralama görünümünde ülkelerin rengi, ülke sırasıyla; siyasi haritada null.
+        private Color32[] _viewColors;
         private Color32[] _baseColors;
         private Color32[] _colors;
         private Material _fillMaterial;
@@ -200,6 +202,20 @@ namespace GeoWar.Game
         // Şehir el değiştirince renkler, il çizgileri ve isyancı devletin sınırı yeniden çizilir. Yalnızca o anda çalışır.
         public void RefreshOwners()
         {
+            BuildRebelBorders().WriteTo(_rebelBorderMesh);
+            RefreshWarBorders();
+            Repaint();
+        }
+
+        // Ülkeleri verilen renklerle boyar; null siyasi haritaya döner. Dizinin içi değişince yeniden çağrılır.
+        public void ShowCountryColors(Color32[] colors)
+        {
+            _viewColors = colors;
+            Repaint();
+        }
+
+        private void Repaint()
+        {
             _baseColors = BuildProvinceColors(_baseColors.Length);
             System.Array.Copy(_baseColors, _colors, _colors.Length);
             System.Array.Copy(_provinceUnrest, _paintedUnrest, _paintedUnrest.Length);
@@ -209,8 +225,6 @@ namespace GeoWar.Game
             }
 
             _fillMesh.colors32 = _colors;
-            BuildRebelBorders().WriteTo(_rebelBorderMesh);
-            RefreshWarBorders();
             if (_selectedCountry != WorldState.NoCountry)
             {
                 DrawSelectedCountry();
@@ -422,6 +436,12 @@ namespace GeoWar.Game
                 return MapPalette.Land;
             }
 
+            // Sıralama görünümünde renk yalnızca sırayı anlatır; huzursuzluk karartmaz.
+            if (_viewColors != null)
+            {
+                return MapPalette.Fill(_viewColors[country], _map.ProvinceTone[province]);
+            }
+
             Color32 fill = MapPalette.Fill(_countryColors.Of(country), _map.ProvinceTone[province]);
             return _relations[country] == CountryRelation.Own
                 ? MapPalette.Unrest(fill, _countryColors.Rebel, _provinceUnrest[province], UnrestLevel.Max)
@@ -484,9 +504,7 @@ namespace GeoWar.Game
                 int a = edges[i];
                 int b = edges[i + 1];
                 int country = _provinceOwner[vertexProvince[a]];
-                Color32 color = _countryColors.IsRebel(country)
-                    ? MapPalette.RebelProvinceLine
-                    : MapPalette.ProvinceLine(_countryColors.Of(country));
+                Color32 color = ProvinceLineColor(country);
                 lines.Add(
                     _map.VertexX[a],
                     _map.VertexY[a],
@@ -497,6 +515,16 @@ namespace GeoWar.Game
             }
 
             return lines;
+        }
+
+        private Color32 ProvinceLineColor(int country)
+        {
+            if (_viewColors != null)
+            {
+                return MapPalette.ProvinceLine(_viewColors[country]);
+            }
+
+            return _countryColors.IsRebel(country) ? MapPalette.RebelProvinceLine : MapPalette.ProvinceLine(_countryColors.Of(country));
         }
 
         private MeshFilter AddLineLayer(string layerName, LineMeshBuilder lines, int order)

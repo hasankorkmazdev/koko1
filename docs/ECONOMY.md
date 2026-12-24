@@ -35,3 +35,11 @@
    9. Petrol krizi (dünya): Petrol ve yakıt pahalanır; rastgele gelir.
    10. Cevap verilmezse "bekle" sayılır.
    11. Şehir ve ülke olaylarının sıklığı ülke başınadır, şehir sayısıyla artmaz; ekonomik ve askeri index yükseldikçe artar.
+5. Ekonomik index (`MECHANICS.md` 17):
+   1. Index = yıllık üretim + yıllık vergi + tesisler ve şebeke + mallar + nakit
+   2. Yıllık üretim: üretilen malların değeri eksi tesislerin harcadığı girdi, yakıt ve yedek parça; son 30 günün ortalaması × 365. Oyunun ilk 30 gününde geçen günlerin ortalamasıdır.
+   3. Halka ulaşan elektrik üretime birimi 3 nakitten eklenir. Fabrikanın elektriği ürettiği malın içindedir, ayrıca eklenmez. Kaybolan ve ihtiyaçtan fazla elektrik sayılmaz.
+   4. Tesisler ve şebeke: kurulum ve geliştirme için harcanan nakit ve malzeme.
+   5. Mallar: stok, pazardaki ve yoldaki mallar. Askeri ürünlerin stoğu ve ordu sayılmaz; onlar askeri indexe girecek.
+   6. Bütün mallar taban fiyatla hesaplanır; pazar fiyatı indexi değiştirmez.
+   7. Haritanın Ekonomi görünümü ülkeleri index sırasına göre boyar: birinci yeşil, ortadakiler sarı, sonuncu kırmızı. Renk adımları eşittir, ülkeler arasındaki farkın büyüklüğünü göstermez. İsyancı devletler de sıraya girer.

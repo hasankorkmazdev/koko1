@@ -9,6 +9,7 @@ namespace GeoWar.Game
     public sealed class MapViewButtons
     {
         public const string Resources = "resources";
+        public const string Economy = "economy";
 
         private const float IconStroke = 2f;
 
