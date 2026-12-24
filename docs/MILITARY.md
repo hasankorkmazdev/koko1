@@ -56,4 +56,3 @@
    2. Ülkenin tek garnizon şeması vardır, tüm şehirlerinde aynıdır; ileride birkaç şema olur ve şehirlere toplu atanır.
    3. Garnizon şehirde sabit durur, saldırıya gönderilmez.
    4. Garnizonun savaşta erimesi ve yeniden dolması: `WAR.md` 7.
-9. Sayılar denge aşamasında ayarlanır.

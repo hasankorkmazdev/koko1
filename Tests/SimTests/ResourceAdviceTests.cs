@@ -4,7 +4,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // Kaynak penceresinin "Nereye gidiyor" ve "Ne yapabilirsin" bölümleri: docs/TECH_PLAN.md 5.3.6.
+    // Kaynak penceresinin "Nereye gidiyor" ve "Ne yapabilirsin" bölümleri: docs/TECH_PLAN.md 3.3.1.
     public static class ResourceAdviceTests
     {
         private const long Unit = EconomyDefinition.MilliPerUnit;

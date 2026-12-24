@@ -291,7 +291,7 @@ namespace GeoWar.Simulation
         }
 
         // Çıkarma tesisi yalnızca şehirde bulunan ve henüz çıkarılmayan kaynağa kurulur; kalmadıysa fabrika seçilir.
-        // Her şehirde kurulabilen tarla başlangıçta kurulmaz: örnek dünyadaki gıda açığı test için bilerek korunur.
+        // Her şehirde kurulabilen çiftlik başlangıçta kurulmaz: örnek dünyadaki gıda açığı test için bilerek korunur.
         private static int PickBuilding(
             EconomyDefinition definition,
             WorldState world,

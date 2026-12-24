@@ -182,12 +182,12 @@ namespace GeoWar.Tests
             _check("yatak: veride olmayan yatak konmaz", !FacilityCommands.HasDeposit(world, 1, oil));
             _check("yatak: yoğunluk şehre konur", FacilityCommands.DepositPermille(world, 0, oil) == DoubleDensity);
             _check("yatak: yatağı olmayan ile kuyu kurulmaz", FacilityCommands.CheckPlacement(_definition, world, 1, oil) == BuildBlock.NoDeposit);
-            _check("tarla: her ilde kurulabilir", FacilityCommands.CheckPlacement(_definition, world, 1, farm) == BuildBlock.None);
-            _check("tarla: yoğunluğu yoktur", FacilityCommands.DepositPermille(world, 1, farm) == Permille);
+            _check("çiftlik: her ilde kurulabilir", FacilityCommands.CheckPlacement(_definition, world, 1, farm) == BuildBlock.None);
+            _check("çiftlik: yoğunluğu yoktur", FacilityCommands.DepositPermille(world, 1, farm) == Permille);
 
             var listed = new List<int>();
             CountryReport.CollectDeposits(_definition, world, 0, listed);
-            _check("tarla: rezerv listesinde görünmez", listed.Count == 1 && listed[0] == oil);
+            _check("çiftlik: rezerv listesinde görünmez", listed.Count == 1 && listed[0] == oil);
         }
 
         private static void FarmFitsEveryCityButIsNotBuiltAtStart()
@@ -209,9 +209,9 @@ namespace GeoWar.Tests
                 everyCity &= FacilityCommands.HasDeposit(sample, city, farm);
             }
 
-            _check("tarla: örnek dünyada her şehirde tarım arazisi var", everyCity);
-            _check("tarla: örnek dünyada başlangıçta kurulmaz", CountBuilt(sample, farm) == 0);
-            _check("tarla: veri dünyasında başlangıçta kurulmaz", CountBuilt(data, farm) == 0);
+            _check("çiftlik: örnek dünyada her şehirde tarım arazisi var", everyCity);
+            _check("çiftlik: örnek dünyada başlangıçta kurulmaz", CountBuilt(sample, farm) == 0);
+            _check("çiftlik: veri dünyasında başlangıçta kurulmaz", CountBuilt(data, farm) == 0);
         }
 
         private static void DensityMultipliesExtraction()

@@ -78,13 +78,13 @@ namespace GeoWar.Tests
 
             world.CityDeposits[0] = (1L << farm) | (1L << iron) | (1L << steel);
             CountryReport.CollectDeposits(definition, world, 0, deposits);
-            check("rezerv: yalnızca çıkarma tesisleri gelir, her şehirde olan tarla gelmez", deposits.Count == 1 && deposits.Contains(iron));
+            check("rezerv: yalnızca çıkarma tesisleri gelir, her şehirde olan çiftlik gelmez", deposits.Count == 1 && deposits.Contains(iron));
         }
 
         private static void DepositsPointToTheirResource(Action<string, bool> check, EconomyDefinition definition)
         {
             check("rezerv: demir madeni demir verir", CountryReport.DepositResource(definition, definition.BuildingIndex("iron_mine")) == definition.ResourceIndex("iron"));
-            check("rezerv: tarla gıda verir", CountryReport.DepositResource(definition, definition.BuildingIndex("farm")) == definition.ResourceIndex("food"));
+            check("rezerv: çiftlik gıda verir", CountryReport.DepositResource(definition, definition.BuildingIndex("farm")) == definition.ResourceIndex("food"));
             check("rezerv: kuyu petrol verir", CountryReport.DepositResource(definition, definition.BuildingIndex("oil_well")) == definition.ResourceIndex("oil"));
 
             bool allHaveResource = true;

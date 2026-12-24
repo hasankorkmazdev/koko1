@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace GeoWar.Game
 {
     // İsyan penceresi: süren isyanlar tek yerde toplanır, seçim hepsine veya dokunulan şehre uygulanır.
-    // Kurallar docs/MECHANICS.md 11'dedir. Ordu kodda olmadığı için askeri bastırma kapalıdır.
+    // Kurallar docs/REBELLION.md dosyasındadır. Ordu kodda olmadığı için askeri bastırma kapalıdır.
     public sealed class RebellionView : WindowBase
     {
         private const int AllCities = WorldState.NoCity;

@@ -78,7 +78,7 @@ namespace GeoWar.Tools.Wiki
             _site.Add(new WikiPage { File = WikiSite.CountryFile(view), Title = view.Title, Section = Section, Icon = _site.Flag(view.Key, "hero"), Body = body.ToString() });
         }
 
-        // Şehirdeki bilinen yataklar ve akarsu. Tarla her şehirde kurulabildiği için sayılmaz.
+        // Şehirdeki bilinen yataklar ve akarsu. Çiftlik her şehirde kurulabildiği için sayılmaz.
         private List<int> Deposits(int city)
         {
             return Enumerable.Range(0, _data.Definition.BuildingCount).Where(building => _data.DensityOf(city, building) > 0).ToList();

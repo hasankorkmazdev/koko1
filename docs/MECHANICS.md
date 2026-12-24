@@ -4,9 +4,9 @@
       2. Ülkenin nüfusu: alınan nüfus ve bugün elindeki bütün şehirler. Fethettiği şehri kaybetmek ülkeyi düşürmez.
       3. İsyancı devlette başladığı şehirler yerine isyanla aldığı şehirler sayılır.
       4. Barışla bırakılan şehir sayılmaz; ülke kalan topraklarına göre ölçülür.
-   2. Başkenti alınan ülkenin kalan en kalabalık şehri yeni başkent olur.
+   2. Başkenti savaşla veya isyanla elden çıkan ülkenin kalan en kalabalık şehri yeni başkent olur.
    3. Ülke düşünce kalan şehirleri, ülkeyi düşüren şehri alan ülkeye geçer.
-   4. Düşen ülkenin kalan hazinesi, stoğu, pazardaki ve yoldaki malları da bu ülkeye geçer.
+   4. Düşen ülkenin kalan hazinesi, stoğu, pazardaki ve yoldaki malları da onu düşüren ülkeye geçer.
    5. Düşen ülkenin ordusu dağılır, savaşları biter.
    6. Oyuncunun ülkesi düşünce oyun biter.
 2. Zaman:
@@ -17,22 +17,22 @@
 3. Savaş ve şehir ele geçirme: [WAR.md](WAR.md)
 4. Bina slotu:
    1. Her şehrin sınırlı sayıda bina slotu vardır.
-   2. Slot sayısı şehrin nüfusu ve ülkenin zenginliğiyle birlikte belirlenir; sayılar denge aşamasında ayarlanır.
+   2. Slot sayısı oyun başında şehrin nüfusundan bir kez hesaplanır: 3 + nüfus / 1,5 milyon, en çok 14. Ülkenin zenginliği henüz hesaba katılmıyor.
 5. İnşaat maliyeti:
    1. Bina kurmak para ve malzeme (ör. çelik, çimento, makine) gerektirir.
    2. Malzeme üretilebilir veya diğer ülkelerden satın alınabilir.
-   3. Her binanın inşaatı 120 gün sürer; süre oyun zamanıyla akar.
+   3. Her binanın inşaatı 120 gün sürer; süre oyun zamanıyla akar. Fabrika inşaat sürerken de enerji harcar.
    4. Kurulumda gereken makine:
-      1. Maden, petrol ve doğalgaz kuyusu, güneş enerjisi santrali: 1
-      2. Rüzgar enerjisi santrali: 2
-      3. Kömür ve doğalgaz santrali: 3
-      4. Baraj: 4
-      5. Tarla makine istemez.
+      1. Maden, petrol ve doğalgaz kuyusu, güneş enerjisi santrali, çelik fabrikası, rafineri, çimento fabrikası, ilaç fabrikası, kimya tesisi: 1
+      2. Rüzgar enerjisi santrali, makine fabrikası, silah ve ekipman fabrikası: 2
+      3. Kömür ve doğalgaz santrali, tekerlekli araç fabrikası: 3
+      4. Baraj, paletli araç fabrikası: 4
+      5. Çiftlik, liman ve havaalanı makine istemez.
 6. Bina türleri:
-   1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, tarla
+   1. Kaynak çıkarma: maden, petrol kuyusu, doğalgaz kuyusu, çiftlik
    2. Sanayi: çelik fabrikası, rafineri, çimento fabrikası, enerji tesisleri, ilaç fabrikası, kimya tesisi, makine fabrikası
    3. Askeri: her askeri ürün grubu için ayrı bina (silah ve ekipman, paletli araç, tekerlekli araç); uçak fabrikası, hava savunma ve radar sonra
-   4. Ulaşım: liman, havaalanı
+   4. Ulaşım: liman (yalnızca kıyısı olan şehirde), havaalanı
 7. Kaynaklar: [RESOURCES.md](RESOURCES.md)
 8. Diplomasi: [DIPLOMACY.md](DIPLOMACY.md)
 9. Ekonomi: [ECONOMY.md](ECONOMY.md)
@@ -40,29 +40,10 @@
     1. Her şehrin bir memnuniyet değeri vardır.
     2. Yüksek vergi memnuniyeti düşürür.
     3. Memnuniyet düşükse şehirde üretim yavaşlar.
-    4. Memnuniyeti eşiğin altına düşen şehirde her gün isyan çıkma ihtimali vardır; memnuniyet düştükçe ihtimal artar.
+    4. Memnuniyeti %20'nin altına düşen şehirde her gün isyan çıkma ihtimali vardır; memnuniyet düştükçe ihtimal artar.
     5. Şehir el değiştirince memnuniyeti düşük başlar.
-    6. Oyuncunun şehirlerinin rengi memnuniyet düştükçe yavaş yavaş kararır.
-11. İsyan:
-    1. İsyan çıkınca şehirde üretim durur.
-    2. Bir ülkede aynı anda çıkan isyan sayısı sınırlıdır.
-    3. İsyan komşu şehirleri de etkiler; komşu şehirlerin memnuniyeti düşer.
-    4. Oyuncuya isyanı bitirmek için seçenekler sunulur:
-       1. Taviz: Yalnızca isyan eden şehre uygulanır; xx gün vergi %0 ve üretim %50 düşük.
-       2. Askeri bastırma: Şehre asker gönderilir; isyan hemen biter ama asker kaybedilir ve memnuniyet daha da düşer.
-       3. Yardım paketi: Para ödenir, memnuniyet hemen yükselir.
-    5. Aynı anda süren isyanlar tek pencerede toplanır; hepsi tek seçimle çözülebilir.
-    6. Pencere yalnızca ilk isyanda kendiliğinden açılır ve oyunu durdurur; sonraki isyanlar ve şehir kayıpları oyunu durdurmaz.
-    7. İsyan çözülünce şehir belli bir süre yeniden isyan etmez.
-    8. Oyuncu belli bir süre içinde seçenek seçmezse şehir elden çıkar ve isyancı bir devlet oluşur.
-    9. Bir ülkeden en fazla bir isyancı devlet çıkar; o ülkede isyanla kaybedilen her şehir, komşu olmasa da bu devlete katılır.
-    10. İsyancı devletin adı isyanın çıktığı ülkeye göre verilir: "<Ülke> İşçi Emekçi Devleti" (ör. Türkiye İşçi Emekçi Devleti).
-    11. İsyancı devlet kurulunca ona geçenler:
-       1. Ülkenin kaynaklarının belli bir kısmı
-       2. Askerlerin belli bir kısmı
-       3. Şehrin nüfusunun tamamı
-    12. Başkent isyancı devlete geçerse ülkenin kalan en kalabalık şehri yeni başkent olur.
-    13. İsyancı devlet haritada siyahtır.
+    6. Oyuncunun şehirlerinin rengi memnuniyet %40'ın altına inince kararmaya başlar, düştükçe koyulaşır.
+11. İsyan: [REBELLION.md](REBELLION.md)
 12. Nüfus ve gıda:
     1. Şehirler nüfuslarına göre gıda tüketir.
     2. Gıda yetmezse memnuniyet düşer.
@@ -106,19 +87,19 @@
     3. Stoğun kapasite sınırı yoktur.
     4. Şehir savaşla alınınca stoğun bir kısmı el değiştirir, bir kısmı yok olur ([WAR.md](WAR.md) 10.6).
 15. Enerji: [ENERGY.md](ENERGY.md)
-16. Şehir ve tesis adları düzenlenebilir.
-17. Her ülkenin bir ekonomik index ve bir askeri index değeri vardır.
+16. Şehir ve tesis adları düzenlenebilir (henüz oyunda yok).
+17. Her ülkenin bir ekonomik index ve bir askeri index değeri vardır. Ekonomik index: [ECONOMY.md](ECONOMY.md) 5. Askeri index henüz oyunda yok; nasıl hesaplanacağı belirlenmedi.
 18. Tesis seviyesi:
     1. Her tesisin kendi deneyimi ve seviyesi vardır.
     2. Yeni tesis seviye 1'de ve sıfır deneyimle başlar.
     3. Tesis ne kadar çalışırsa o kadar deneyim kazanır (ör. %60 hızla çalışıyorsa deneyimi de %60 hızla artar); duran tesis kazanmaz.
-    4. Deneyim dolunca sonraki seviye açılır.
-    5. Yükseltme (AR-GE) para, malzeme ve süre ister; maliyet seviye yükseldikçe artar.
-       1. AR-GE sürerken tesis üretmez; girdi, enerji ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez. Kombina bağlantısı devam eder.
+    4. Deneyim dolunca sonraki seviye açılır; en yüksek seviye 5'tir.
+    5. Yükseltme (AR-GE) para, malzeme ve süre ister. Bedel, kurulum bedelinin tesisin seviyesi başına %50'sidir (1'den 2'ye %50, 2'den 3'e %100).
+       1. AR-GE sürerken tesis üretmez; girdi ve bakım malzemesi harcamaz, deneyim kazanmaz, alarm vermez. Fabrika enerji harcamaya devam eder. Entegre bağlantısı devam eder.
     6. Yükseltme tek tek veya toplu yapılır (ör. hazır olan tüm çelik fabrikaları).
     7. Seviye başına üretim hızı artar (ör. +%25); girdi ve enerji tüketimi de aynı oranda artar.
     8. Ele geçirilen tesis seviyesini ve deneyimini korur.
-    9. Tesis kapanırsa seviyesi ve deneyimi de gider.
+    9. Tesis yıkılırsa seviyesi ve deneyimi de gider.
 19. Şehir sayısı:
     1. Her ülkenin şehir sayısı büyüklüğüne ve nüfusuna göre belirlenir.
     2. Her ülkenin hangi idari seviyeyi şehir sayacağı veri dosyasında tanımlanır.

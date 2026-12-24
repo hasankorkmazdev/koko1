@@ -1,6 +1,9 @@
 1. Para:
    1. Gelir vergi ve pazar satışlarıdır; gider ordu bakımıdır. Haraç alana gelir, ödeyene giderdir (`DIPLOMACY.md` 4.2).
    2. Vergi oranı şehir şehir veya toplu ayarlanır; 1 Ocak'ta yürürlüğe girer, yılda en fazla bir kez değişir.
+   3. Vergi oranı %0-100 arasında 5'er 5'er değişir, oyun başında %20'dir. Seçilen oran 1 Ocak'a kadar değiştirilebilir.
+   4. Şehir el değiştirince yürürlükteki vergi oranı şehirle gider, eski sahibinin bekleyen kararı düşer.
+   5. Tavizdeki şehirde vergi alınmaz; süre bitince yürürlükteki oran geri gelir.
 2. Ticaret:
    1. Ülkeler ortak pazardan istedikleri zaman alıp satar.
    2. Her kaynağın taban fiyatı veri dosyasındadır; alım fiyatı yükseltir, satış düşürür, fiyat zamanla tabana döner.
@@ -14,7 +17,7 @@
    1. Yalnızca ülkeler arası ticarette vardır; mal alıcının genel stoğuna gelir.
    2. Ulaşım türleri (hız yol süresini, kapasite sefer başına miktarı, maliyet yol ücretini belirler):
       1. Karayolu: hız 1x, kapasite 1x, maliyet 1x; komşu şehirler arasında her zaman vardır.
-      2. Demiryolu: hız 1,5x, kapasite 4x, maliyet 0,5x; inşa edilir.
+      2. Demiryolu: hız 1,5x, kapasite 4x, maliyet 0,5x; inşa edilir (henüz oyunda yok).
       3. Deniz: hız 0,5x, kapasite 10x, maliyet 0,25x; iki uçta liman gerekir.
       4. Hava: hız 5x, kapasite 0,25x, maliyet 5x; iki uçta havaalanı gerekir.
    3. Liman ve havaalanı slot kaplar.
@@ -23,7 +26,7 @@
    6. Para baştan ödenir, mal yol süresi sonunda gelir; kapasiteyi aşan miktar sonraki günlerde birer seferle gelir.
    7. Yol düşman ülkeden geçemez; savaştaki iki ülke birbirinden alım yapamaz. Pazar bunu "Yol yok" değil "Savaştasınız" diye yazar.
    8. Denizde şimdilik yalnızca düşman limanı kapalıdır; düşman suları ve abluka orduyla eklenir.
-4. Ekonomik olaylar:
+4. Ekonomik olaylar (henüz oyunda yok):
    1. Kuraklık (ülke): Gıda üretimi düşer. Destek öde (düşüş azalır) veya bekle.
    2. Sel (şehir): Tesisler bir süre durur. Para öde (hemen açılır) veya bekle.
    3. Bereketli hasat (ülke): Gıda üretimi artar.

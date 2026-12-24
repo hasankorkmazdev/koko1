@@ -4,7 +4,7 @@
    2. Doğalgaz santrali: 1 doğalgaz → 5 enerji, 1 gün
    3. Güneş enerjisi santrali: 1 enerji, 1 gün; yakıt gerektirmez
    4. Rüzgar enerjisi santrali: 3 enerji, 2 gün (günde 1,5); yakıt gerektirmez. En zayıf akarsudaki barajdan az üretir
-   5. Baraj: 2 enerji × akarsuyun gücü, 1 gün; yakıt gerektirmez. Yalnızca akarsuyu olan ile, il başına bir tane kurulur ([BALANCE.md](BALANCE.md) 12).
+   5. Baraj: 2 enerji × akarsuyun gücü, 1 gün; yakıt gerektirmez. Yalnızca akarsuyu olan ile, il başına bir tane kurulur ([BALANCE.md](BALANCE.md) 11).
 3. Güneş ve rüzgar santrallerinin üretimi şehre göre değişmez.
 4. Enerjiyi halk ve fabrikalar tüketir:
    1. Halk: milyon kişi başına günde 1,2.
@@ -29,7 +29,7 @@
       4. Seviye 4: kapasite 8.000, kayıp %7; süre ×2; bedel 4 katı
       5. Seviye 5: kapasite 16.000, kayıp %5; süre ×3; bedel 8 katı
    5. Önce kapasitenin üstündeki enerji boşa gider, sonra kalanından kayıp düşülür.
-   6. 5. kuraldaki enerji yeterliliği, halka ve fabrikalara ulaşan enerjiye göre hesaplanır.
+   6. Bu dosyanın 5. maddesindeki enerji yeterliliği, halka ve fabrikalara ulaşan enerjiye göre hesaplanır.
 7. Enerji dağıtımı:
    1. Oyuncu fabrikalara ve halka verilecek enerji oranını ülke genelinde tek bir ayarla belirler.
    2. Normal şartlarda ikisi de %100 alır.

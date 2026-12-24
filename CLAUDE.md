@@ -49,7 +49,7 @@ Tools/                      Ölçüm, harita üretimi, derleme kontrolü, telefo
 - Büyük bir değişiklikten önce kısa bir plan sun; mimariyi değiştiren kararları sormadan verme.
 - Mevcut yapıya uy; istenmeyen refactor yapma.
 - Platforma özel kod `#if UNITY_ANDROID` / `#if UNITY_IOS` ile sınırlandırılır.
-- Sınırlar ve tartışmalı bölgeler `docs/TECH_PLAN.md` 4.9'daki politikaya uyar.
+- Sınırlar ve tartışmalı bölgeler `docs/TECH_PLAN.md` 2.5'teki politikaya uyar.
 - Resim dosyalarını (simgeler, kaynak görselleri, png/jpg vb.) asla silme; içerik kaldırılsa bile resim kalır. Gerekirse taşınabilir; üzerine yazmak için önce kullanıcıdan izin al.
 - Oyun kuralı, reçete veya denge değeri eklendiğinde, değiştiğinde ya da kaldırıldığında aynı işte ilgili `docs/` dosyasını ve wikiyi de güncelle: anlatım metinlerini (`Tools/WikiBuilder/Pages`) düzelt, wikiyi yeniden üret.
 - İstenen işin dışında fark ettiğin sorunları o an düzeltme; `docs/ISSUES.md` dosyasına yeni madde olarak yaz: sorun, nerede olduğu, nasıl görüldüğü. Kullanıcı istemeden maddeleri işleme. Düzelen veya geçersiz kalan maddeyi sil. Dosya düz numaralı listedir, başlık ve bölüm içermez.

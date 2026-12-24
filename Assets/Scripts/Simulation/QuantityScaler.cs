@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace GeoWar.Simulation
 {
-    // Oyundaki bütün miktar ve para değerlerinin tek çarpanı: economy.json, QuantityBase. docs/RESOURCES.md 12.
+    // Oyundaki bütün miktar ve para değerlerinin tek çarpanı: economy.json, QuantityBase. docs/RESOURCES.md 11.
     // Veri dosyasında değerler 1'lik yazılır, oyun açılırken burada bir kez çarpılır; sonraki hesaplar çarpılmış değeri görür.
     // Tane ile sayılan ürünün (Counted) miktarı çarpılmaz, birim fiyatı çarpılır; böylece değeri diğerleriyle aynı oranda kalır.
     // Başlangıç parası ve stoğu InitialData'da (örnek dünyada WorldGenerator'da), sefer kapasitesi EconomyDefinition.TripMilli'de çarpılır.

@@ -38,7 +38,7 @@ namespace GeoWar.Simulation
         public int Days;
     }
 
-    // Kaynak penceresinin "Ne yapabilirsin" bölümü: docs/TECH_PLAN.md 5.3.6. Önce eldeki tesisler düzeltilir, sonra yenisi kurulur, en son pazara bakılır.
+    // Kaynak penceresinin "Ne yapabilirsin" bölümü: docs/TECH_PLAN.md 3.3.1. Önce eldeki tesisler düzeltilir, sonra yenisi kurulur, en son pazara bakılır.
     // Pencere açıkken gün başına bir kez okunur; hesap döngüsünde çağrılmaz.
     public static class ResourceAdvice
     {

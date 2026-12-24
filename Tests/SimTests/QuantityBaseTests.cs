@@ -5,7 +5,7 @@ using GeoWar.Tools;
 
 namespace GeoWar.Tests
 {
-    // Tek miktar çarpanı: docs/RESOURCES.md 12. Çarpan büyüyünce sayılar büyür, denge değişmez.
+    // Tek miktar çarpanı: docs/RESOURCES.md 11. Çarpan büyüyünce sayılar büyür, denge değişmez.
     public static class QuantityBaseTests
     {
         private const int Factor = 100;

@@ -169,7 +169,7 @@ namespace GeoWar.Tests
             }
 
             Check("altın: 5 günde 1", Stock(world, "gold"), Unit);
-            Check("tarla: günde 20 gıda", Stock(world, "food"), 100 * Unit);
+            Check("çiftlik: günde 20 gıda", Stock(world, "food"), 100 * Unit);
         }
 
         private static void LowSatisfactionSlowsProduction()

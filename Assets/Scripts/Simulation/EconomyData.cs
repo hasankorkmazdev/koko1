@@ -57,11 +57,11 @@ namespace GeoWar.Simulation
         public List<RecipeAmount> Materials;
         public bool Coastal;
 
-        // Yalnızca yatağı olan şehre, şehir başına bir tane kurulur; üretimi yatağın yoğunluğuyla çarpılır (maden, kuyu, tarla, baraj).
+        // Yalnızca yatağı olan şehre, şehir başına bir tane kurulur; üretimi yatağın yoğunluğuyla çarpılır (maden, kuyu, çiftlik, baraj).
         public bool NeedsDeposit;
         public bool Locked;
 
-        // Her şehirde yatağı olan çıkarma tesisi (tarla); yoğunluğu yoktur.
+        // Her şehirde yatağı olan çıkarma tesisi (çiftlik); yoğunluğu yoktur.
         public bool EveryCity;
 
         // Savunma sanayi: ürünleri ordunundur, örnek dünyaya rastgele dağıtılmaz.

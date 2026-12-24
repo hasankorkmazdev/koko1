@@ -9,7 +9,7 @@ namespace GeoWar.Simulation
         Aid
     }
 
-    // İsyan: başlama, süre, cevaplar ve isyancı devlet. Kurallar docs/MECHANICS.md 10 ve 11'dedir.
+    // İsyan: başlama, süre, cevaplar ve isyancı devlet. Kurallar docs/MECHANICS.md 10 ve docs/REBELLION.md dosyasındadır.
     // Gün sonunda, tüm ülkeler hesaplandıktan sonra çalışır; şehir ancak burada el değiştirir.
     public static class Rebellions
     {

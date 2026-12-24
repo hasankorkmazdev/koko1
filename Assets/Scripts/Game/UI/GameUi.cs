@@ -825,7 +825,7 @@ namespace GeoWar.Game
             }
         }
 
-        // Kaynak penceresindeki önerinin düğmesi: docs/TECH_PLAN.md 5.3.6.
+        // Kaynak penceresindeki önerinin düğmesi: docs/TECH_PLAN.md 3.3.1.
         private void OnAdvice(int resource, Advice advice)
         {
             switch (advice.Kind)

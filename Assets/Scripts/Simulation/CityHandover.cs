@@ -2,7 +2,7 @@ using System;
 
 namespace GeoWar.Simulation
 {
-    // Şehrin isyanla, savaşla veya barışla el değiştirmesi: docs/MECHANICS.md 10.5 ve 11. Stoktan ne gideceğini çağıran belirler.
+    // Şehrin isyanla, savaşla veya barışla el değiştirmesi: docs/MECHANICS.md 10.5 ve docs/REBELLION.md. Stoktan ne gideceğini çağıran belirler.
     // Ülke listeleri burada kurulmaz; günün bütün değişiklikleri bitince CityOwnership.Refresh çağrılır.
     public static class CityHandover
     {

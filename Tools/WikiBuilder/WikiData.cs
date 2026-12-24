@@ -146,7 +146,7 @@ namespace GeoWar.Tools.Wiki
             return Enumerable.Range(0, CityCount).Where(city => Map.ProvinceCountry[city] == country);
         }
 
-        // Şehirdeki yatağın yoğunluğu; 0 yatak yok demektir. Her şehirde olan tarla sayılmaz.
+        // Şehirdeki yatağın yoğunluğu; 0 yatak yok demektir. Her şehirde olan çiftlik sayılmaz.
         public int DensityOf(int city, int building)
         {
             return Density[city * Definition.BuildingCount + building] / EconomyDefinition.Permille;

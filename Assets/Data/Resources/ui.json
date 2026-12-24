@@ -131,7 +131,7 @@
     { "Key": "gold_mine", "Name": "Altın madeni", "Icon": "mine", "Deposit": "Altın" },
     { "Key": "oil_well", "Name": "Petrol kuyusu", "Icon": "well", "Deposit": "Petrol" },
     { "Key": "gas_well", "Name": "Doğalgaz kuyusu", "Icon": "well", "Deposit": "Doğalgaz" },
-    { "Key": "farm", "Name": "Tarla", "Icon": "wheat", "Deposit": "Tarım arazisi" },
+    { "Key": "farm", "Name": "Çiftlik", "Icon": "wheat", "Deposit": "Tarım arazisi" },
     { "Key": "steel_factory", "Name": "Çelik fabrikası", "Icon": "factory" },
     { "Key": "refinery", "Name": "Rafineri", "Icon": "factory" },
     { "Key": "cement_factory", "Name": "Çimento fabrikası", "Icon": "factory" },

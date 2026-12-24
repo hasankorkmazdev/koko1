@@ -4,7 +4,7 @@ using GeoWar.Simulation;
 
 namespace GeoWar.Tests
 {
-    // İsyan ve şehir sahipliği: docs/MECHANICS.md 10 ve 11.
+    // İsyan ve şehir sahipliği: docs/MECHANICS.md 10 ve docs/REBELLION.md.
     public static class RebellionTests
     {
         private const int Player = 0;

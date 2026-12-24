@@ -156,7 +156,7 @@ namespace GeoWar.Tests
             _check("başlangıç: Suriye'nin Fırat üstünde iki barajı var", slots.Count(slot => world.FacilityBuilding[slot] == _economy.BuildingIndex("dam")) == 2);
         }
 
-        // Türkiye enerji açığıyla başlar: docs/INITIAL_DATA.md 11.4. Oyuncu açığı kapatana kadar kimin öncelikli olacağını seçer.
+        // Türkiye enerji açığıyla başlar: docs/INITIAL_DATA.md 11.3. Oyuncu açığı kapatana kadar kimin öncelikli olacağını seçer.
         // Fabrikaların talebi küçük kalırsa "Önce fabrika" halka bir şey kaybettirmez: docs/ENERGY.md 4.
         private static void EnergyPriorityIsARealChoiceForTurkey(WorldState world, int turkey)
         {

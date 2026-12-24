@@ -39,7 +39,7 @@
       3. Adaylardan en kârlısı kurulur.
    6. Kurulu tesisler:
       1. Pazarda satılmadan bekleyen malı, o ürünü yapan tesislerin 30 günlük üretimini geçerse AI tesislerden birini durdurur; önce seviyesi en düşük olanı. AI yalnızca elinde tutacağından fazlasını sattığı için (1.2) bu, stoğun dolu olduğunu da gösterir.
-      2. Satılmadan bekleyen mal bunun yarısının altına inerse durdurduğu tesislerden birini yeniden başlatır; önce seviyesi en yüksek olanı. Stoğu azalan AI önce pazardaki malını geri çektiği için bu, ihtiyaç doğduğunu da gösterir.
+      2. Satılmadan bekleyen mal, o ürünü yapan tesislerin 30 günlük üretiminin yarısının altına inerse durdurduğu tesislerden birini yeniden başlatır; önce seviyesi en yüksek olanı. Stoğu azalan AI önce pazardaki malını geri çektiği için bu, ihtiyaç doğduğunu da gösterir.
       3. Birden çok ürün yapabilen tesisin ürünü zarar ettiriyorsa ve ülkede o ürünün eksiği yoksa, girdisi bulunan en kârlı ürüne geçer.
       4. Santrallerin enerjisi stoğa girmediği için santraller durdurulmaz.
       5. Durdurma ve başlatma oyuncununkiyle aynı kuraldır (`MECHANICS.md` 13.7).
@@ -50,7 +50,7 @@
       3. Sırası yaklaşan şehirlerin (iki karar aralığı) malzemesi önden alınır ve pazarda satılmaz.
       4. İşi başlatırken ve malzeme alırken hazinede en az 90 günlük vergi geliri kalır. Başlayan işte sırası gelen şehir, elde para ve malzeme oldukça ödenir.
 3. AI ülkesi ekonomik olaylarda cevabını otomatik seçer (`ECONOMY.md` 4).
-4. İsyan (`MECHANICS.md` 11):
+4. İsyan (`REBELLION.md`):
    1. AI ülkesi isyana hemen cevap verir: parası yetiyorsa yardım paketi, yetmiyorsa taviz.
    2. İsyancı devleti AI yönetir.
 5. Diplomasi (`DIPLOMACY.md`):
@@ -58,3 +58,4 @@
    2. Çok güçlenen ülkeye karşı diğer ülkeler ittifak kurabilir.
 6. Henüz karar verilmedi:
    1. AI ülkelerinin ne zaman savaş ilan edeceği ve nasıl saldıracağı.
+7. AI ülkesi şimdilik tesis geliştirmez, kaynak aramaz, tesis yıkmaz, vergisini değiştirmez, birlik kurmaz, savaş ilan etmez ve barış teklif etmez. Birlikleri yalnızca durdukları şehri savunur.

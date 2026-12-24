@@ -22,14 +22,14 @@ namespace GeoWar.Tools.Wiki
             ("ECONOMY", "Ekonomi kuralları", "Para, ticaret, sevkiyat, olaylar"),
             ("RESOURCES", "Kaynak kuralları", "Yataklar ve reçeteler"),
             ("ENERGY", "Enerji kuralları", "Santraller, şebeke, dağıtım"),
+            ("REBELLION", "İsyan kuralları", "İsyan, seçenekler, isyancı devlet"),
             ("MILITARY", "Ordu kuralları", "Şema, ekipman, sarf, hareket"),
             ("WAR", "Savaş kuralları", "Şehir savaşı, kayıplar, savaş puanı"),
             ("DIPLOMACY", "Diplomasi kuralları", "Barış, ittifak, ilişki puanı"),
             ("AI", "AI kuralları", "Pazar, tesis ve isyan kararları"),
             ("BALANCE", "Denge", "Yatak hesabı ve ülke payları"),
             ("INITIAL_DATA", "Başlangıç verisi", "Ülkelerin oyuna neyle başladığı"),
-            ("TECH_PLAN", "Teknik plan", "Neyin hazır olduğu, ölçümler, onay bekleyen varsayımlar"),
-            ("PROPOSALS", "Öneriler", "Onaylanmamış fikirler"),
+            ("TECH_PLAN", "Teknik plan", "Harita, arayüz, neyin hazır olduğu ve yapılacaklar"),
             ("ISSUES", "Bilinen sorunlar", "Düzeltilmeyi bekleyenler")
         };
 
@@ -74,7 +74,7 @@ namespace GeoWar.Tools.Wiki
             AddBalance();
             string list = Html.Table(new[] { "Sayfa", "İçinde ne var", "Dosya" }, ordered.Select(doc => new[] { "<a href=\"" + doc.File + "\">" + doc.Title + "</a>", doc.Note, "<code>docs/" + doc.Name + ".md</code>" })
                 .Append(new[] { "<a href=\"" + BalanceFile + "\">Denge değerleri</a>", "Bütün denge sayıları, dosyadaki ve oyundaki haliyle", "<code>economy.json</code>, <code>military.json</code>" }));
-            _site.Add(new WikiPage { File = "gelistirici.html", Title = "Geliştirici", Section = Section, Lead = "Kural ve plan dokümanlarının birbirine bağlı hali. Oyunda henüz olmayan kurallar da burada yazar; neyin hazır olduğu <a href=\"" + _docs["TECH_PLAN"].File + "#m6\">Teknik plan 6</a>'dadır.", Body = list });
+            _site.Add(new WikiPage { File = "gelistirici.html", Title = "Geliştirici", Section = Section, Lead = "Kural ve plan dokümanlarının birbirine bağlı hali. Oyunda henüz olmayan kurallar da burada yazar; neyin hazır olduğu <a href=\"" + _docs["TECH_PLAN"].File + "#m4\">Teknik plan 4</a>'tedir.", Body = list });
         }
 
         private void AddBalance()

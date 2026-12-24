@@ -1,6 +1,6 @@
 namespace GeoWar.Simulation
 {
-    // İsyan penceresinin kendiliğinden ne zaman açılacağını söyler. Kural docs/MECHANICS.md 11'dedir.
+    // İsyan penceresinin kendiliğinden ne zaman açılacağını söyler. Kural docs/REBELLION.md 5'tedir.
     // Yalnızca dalganın ilk isyanında açılır. Açıldıktan sonra bir süre yeniden açılmaz:
     // kıtlıkta cevap verilen isyanın yerine hemen yenisi çıkar, pencere arka arkaya açılmasın.
     public sealed class RebellionAlerts

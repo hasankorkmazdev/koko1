@@ -46,7 +46,7 @@ namespace GeoWar.Tests
 
             AiFacilities.Plan(_definition, null, world, Ai);
 
-            _check("ai tesis: gıda eksiğine tarla kurar", world.FacilityBuilding[0] == Building("farm") && world.FacilityBuildDays[0] > 0);
+            _check("ai tesis: gıda eksiğine çiftlik kurar", world.FacilityBuilding[0] == Building("farm") && world.FacilityBuildDays[0] > 0);
             _check("ai tesis: bir kararda tek tesis", world.CountBuiltFacilities() == 1);
         }
 

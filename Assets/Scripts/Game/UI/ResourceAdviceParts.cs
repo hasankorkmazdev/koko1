@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GeoWar.Game
 {
-    // Kaynağın iki bölümü: "Nereye gidiyor" ve "Ne yapabilirsin". docs/TECH_PLAN.md 5.3.6.
+    // Kaynağın iki bölümü: "Nereye gidiyor" ve "Ne yapabilirsin". docs/TECH_PLAN.md 3.3.1.
     // Kaynak penceresi ve bilgi penceresi kullanır; her kaynakta görünür.
     public sealed class ResourceAdviceParts
     {
