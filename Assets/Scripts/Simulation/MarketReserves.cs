@@ -6,24 +6,14 @@ namespace GeoWar.Simulation
     // AI ülkesinin satmayıp elinde tuttuğu stok. Kurallar docs/AI.md 1.2'dedir.
     public static class MarketReserves
     {
-        public const long NotForSale = long.MaxValue;
-
         // Silah ve mühimmat her gün tüketilmez; onlarda ölçü günlük sarf değil, ordunun ihtiyacıdır.
         public static long KeepMilli(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int resource, bool atWar)
         {
             BalanceData balance = definition.Balance;
-            if (military != null)
+            if (IsArmyGood(definition, military, resource))
             {
-                if (resource == definition.Ammunition)
-                {
-                    return atWar ? NotForSale : ArmyAmmoMilli(military, world, country) * balance.MarketKeepAmmoBattleDays;
-                }
-
-                int equipment = Array.IndexOf(military.EquipmentResources, resource);
-                if (equipment >= 0)
-                {
-                    return atWar ? NotForSale : ArmyEquipmentMilli(military, world, country, equipment) * balance.MarketKeepEquipmentSets;
-                }
+                // Savaşta da sınır vardır; yoksa AI satacak malı çıkmadığı için silah fabrikalarını hiç durdurmaz.
+                return ArmyStockMilli(definition, military, world, country, resource, balance.MarketKeepAmmoBattleDays) * (atWar ? balance.MarketWarKeepArmyFactor : 1);
             }
 
             int index = country * world.ResourceCount + resource;
@@ -38,18 +28,35 @@ namespace GeoWar.Simulation
                 + AiGrid.HoldMilli(definition, world, country, resource);
         }
 
-        // Satın alma hedefi: barışta 30, savaşta 90 günlük ihtiyaç (docs/AI.md 1.3).
-        public static long TargetMilli(EconomyDefinition definition, WorldState world, int country, int resource, bool atWar)
+        // Satın alma hedefi: barışta 30, savaşta 90 günlük ihtiyaç; askeri ürünlerde en az ordunun yedeği (docs/AI.md 1.3).
+        public static long TargetMilli(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int resource, bool atWar)
         {
             int index = country * world.ResourceCount + resource;
             int days = atWar ? definition.Balance.MarketWarTargetDays : definition.Balance.MarketTargetDays;
-            return (world.DailyConsumed[index] + world.DailyShortage[index]) * days;
+            long target = (world.DailyConsumed[index] + world.DailyShortage[index]) * days;
+            return IsArmyGood(definition, military, resource)
+                ? Math.Max(target, ArmyStockMilli(definition, military, world, country, resource, military.Battle.CarriedAmmoDays))
+                : target;
         }
 
         // Ülkenin satmadan elinde tuttuğu miktar: satın alma hedefi ile tutma miktarının büyüğü.
         public static long HoldMilli(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int resource, bool atWar)
         {
-            return Math.Max(TargetMilli(definition, world, country, resource, atWar), KeepMilli(definition, military, world, country, resource, atWar));
+            return Math.Max(TargetMilli(definition, military, world, country, resource, atWar), KeepMilli(definition, military, world, country, resource, atWar));
+        }
+
+        public static bool IsArmyGood(EconomyDefinition definition, MilitaryDefinition military, int resource)
+        {
+            return military != null && (resource == definition.Ammunition || Array.IndexOf(military.EquipmentResources, resource) >= 0);
+        }
+
+        // Ordunun yedeği: ekipmanda orduyu baştan donatacak kadarı, mühimmatta verilen gün sayısının savaş sarfı.
+        // Mühimmat pahalıdır: satarken çok daha fazlası tutulur ama yalnızca birliklerin taşıdığı kadarı satın alınır.
+        private static long ArmyStockMilli(EconomyDefinition definition, MilitaryDefinition military, WorldState world, int country, int resource, int ammoDays)
+        {
+            return resource == definition.Ammunition
+                ? ArmyAmmoMilli(military, world, country) * ammoDays
+                : ArmyEquipmentMilli(military, world, country, Array.IndexOf(military.EquipmentResources, resource)) * definition.Balance.MarketKeepEquipmentSets;
         }
 
         // Bütün birlikler aynı gün savaşsa harcanacak mühimmat.

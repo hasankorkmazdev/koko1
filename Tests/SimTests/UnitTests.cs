@@ -35,6 +35,7 @@ namespace GeoWar.Tests
             _economy = economy;
             _military = SmallDefinition(economy);
 
+            AiBuysTheArmyReserve(data);
             UnitsAreNumberedPerTemplate();
             SoldiersLeaveTheCity();
             BadOrdersAreRejected();
@@ -76,6 +77,48 @@ namespace GeoWar.Tests
             _check("birlik: kutuda sayısı en çok olan şemanın simgesi görünür", UnitPlaces.Of(world, Player)[1].Icon == "beret" && UnitPlaces.Of(world, Player)[1].Count == 3);
             _check("birlik: kutunun rengi de o şemanındır", UnitPlaces.Of(world, Player)[1].Color == OtherColor && UnitPlaces.Of(world, Player)[0].Color != OtherColor);
             _check("birlik: başka ülkenin birliği karışmaz", UnitPlaces.Of(world, Other).Count == 0);
+        }
+
+        // AI ordusunun yedeğini pazardan tamamlar; hazinesinde vergi payı kalmıyorsa almaz.
+        private static void AiBuysTheArmyReserve(MilitaryDefinition data)
+        {
+            const int soldiers = 1000;
+            int rifle = _economy.ResourceIndex("rifle");
+            int ammo = _economy.Ammunition;
+            WorldState world = ReserveWorld(data, soldiers);
+            long rifles = soldiers * (long)EconomyDefinition.MilliPerUnit;
+            long shots = data.AmmoMilliOf(world.CountryUnits[0][0]) * data.Battle.CarriedAmmoDays;
+            EconomySimulator.FinishDay(_economy, world, data);
+            _check("AI yedeği: orduyu baştan donatacak tüfeği alır", world.InTransitMilli[rifle] + world.Stock[rifle] == rifles);
+            _check("AI yedeği: taşınan gün kadar mühimmat alır", shots > 0 && world.InTransitMilli[ammo] + world.Stock[ammo] == shots);
+
+            EconomySimulator.FinishDay(_economy, world, data);
+            _check("AI yedeği: dolunca almaz", world.InTransitMilli[rifle] + world.Stock[rifle] == rifles);
+
+            WorldState poor = ReserveWorld(data, soldiers);
+            poor.Money[0] = 1000 * EconomyDefinition.MilliPerUnit;
+            poor.CountryTaxIncomeMilli[0] = poor.Money[0];
+            EconomySimulator.FinishDay(_economy, poor, data);
+            _check("AI yedeği: vergi payına dokunmaz", poor.InTransitMilli[rifle] + poor.Stock[rifle] == 0);
+
+            WorldState empty = ReserveWorld(data, soldiers);
+            Array.Clear(empty.OfferMilli, 0, empty.OfferMilli.Length);
+            EconomySimulator.FinishDay(_economy, empty, data);
+            _check("AI yedeği: bulunamayan yedek fabrika kurdurmaz", empty.MarketUnmetMilli[rifle] == 0 && empty.MarketUnmetMilli[ammo] == 0);
+        }
+
+        // İkinci ülke askeri ürün satar; ilk ülkenin tek tugayı vardır, yedeği yoktur.
+        private static WorldState ReserveWorld(MilitaryDefinition data, int soldiers)
+        {
+            WorldState world = WorldGenerator.Create(_economy, new WorldGeneratorSettings { CountryCount = 2, CityCount = 2, FacilitiesPerCity = 0 });
+            world.CountryManualTrade[1] = true;
+            Array.Clear(world.Stock, 0, world.Stock.Length);
+            var template = new UnitTemplateData { Name = "Piyade", Type = "brigade", Icon = "infantry", Color = "#6F7A45", Parts = new List<UnitPartAmount> { new UnitPartAmount { Key = "soldier", Amount = soldiers } } };
+            UnitTemplateCommands.AddStarting(data, world, 0, new List<UnitTemplateData> { template });
+            UnitCommands.AddReady(data, world, 0, 0, 0);
+            world.OfferMilli[world.ResourceCount + _economy.ResourceIndex("rifle")] = 1000000 * EconomyDefinition.MilliPerUnit;
+            world.OfferMilli[world.ResourceCount + _economy.Ammunition] = 1000000000000L;
+            return world;
         }
 
         private static void UnitsAreNumberedPerTemplate()

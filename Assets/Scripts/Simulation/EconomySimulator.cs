@@ -583,7 +583,7 @@ namespace GeoWar.Simulation
             for (int resource = 0; resource < world.ResourceCount; resource++)
             {
                 int index = stockBase + resource;
-                long target = MarketReserves.TargetMilli(definition, world, country, resource, atWar);
+                long target = MarketReserves.TargetMilli(definition, military, world, country, resource, atWar);
                 long keep = MarketReserves.HoldMilli(definition, military, world, country, resource, atWar);
                 if (listingDay)
                 {
@@ -596,7 +596,15 @@ namespace GeoWar.Simulation
                 long available = stock + world.InTransitMilli[index];
                 if (available < target * balance.MarketReorderPermille / Permille)
                 {
-                    world.MarketUnmetMilli[resource] += BuyCheapest(definition, world, country, resource, target - available, long.MaxValue);
+                    if (MarketReserves.IsArmyGood(definition, military, resource))
+                    {
+                        BuyForArmy(definition, world, country, resource, target - available);
+                    }
+                    else
+                    {
+                        world.MarketUnmetMilli[resource] += BuyCheapest(definition, world, country, resource, target - available, long.MaxValue);
+                    }
+
                     continue;
                 }
 
@@ -609,6 +617,17 @@ namespace GeoWar.Simulation
                     world.MarketSupply[resource] += listed;
                     world.MarketOfferTotal[resource] += listed;
                 }
+            }
+        }
+
+        // Ordunun yedeği bir kez dolar, günlük ihtiyaç değildir: karşılanmayanı MarketUnmetMilli'ye yazılmaz, yoksa AI buna göre
+        // her yere silah fabrikası kurar. Tesis kurarken olduğu gibi hazinede vergi payı kalır (docs/AI.md 1.3).
+        private static void BuyForArmy(EconomyDefinition definition, WorldState world, int country, int resource, long wanted)
+        {
+            long budget = world.Money[country] - AiFacilities.ReserveMilli(definition, world, country);
+            if (budget > 0)
+            {
+                BuyCheapest(definition, world, country, resource, wanted, budget);
             }
         }
 

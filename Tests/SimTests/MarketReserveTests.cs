@@ -32,7 +32,7 @@ namespace GeoWar.Tests
             BuildMaterialsAreKept();
             PeaceKeepsAmmunitionForTheArmy();
             PeaceKeepsOneSpareSetOfWeapons();
-            WarTakesWeaponsOffTheMarket();
+            WarDoublesTheArmyReserve();
             WarBuysForNinetyDays();
             PlayerStockIsLeftAlone();
             DataIsOrdered();
@@ -151,7 +151,7 @@ namespace GeoWar.Tests
             SetStock(world, ammunition, daily * _balance.MarketKeepAmmoBattleDays);
 
             NextDay(world);
-            _check("stok tutma: ordunun 60 günlük mühimmatı satılmaz", daily > 0 && Offer(world, ammunition) == 0);
+            _check("stok tutma: ordunun 90 günlük mühimmatı satılmaz", daily > 0 && Offer(world, ammunition) == 0);
 
             world.Stock[ammunition] += 400 * Unit;
             SkipToListingDay(world);
@@ -173,25 +173,29 @@ namespace GeoWar.Tests
             _check("stok tutma: yedeğin fazlası tank satılır", Offer(world, tank) == 4 * Unit);
         }
 
-        private static void WarTakesWeaponsOffTheMarket()
+        // Fazlası savaşta da satılır; satılmadan bekleyen mal birikince AI silah fabrikasını durdurur.
+        private static void WarDoublesTheArmyReserve()
         {
             WorldState world = MakeWorld();
             int tank = _economy.ResourceIndex("tank");
             int ammunition = _economy.Ammunition;
-            SetStock(world, tank, 500 * Unit);
-            SetStock(world, ammunition, 1000000000 * Unit);
+            long tanks = Tanks * Unit * _balance.MarketKeepEquipmentSets;
+            long shots = world.CountryUnits[Ai].Sum(unit => _military.AmmoMilliOf(unit)) * _balance.MarketKeepAmmoBattleDays;
+            SetStock(world, tank, 3 * tanks);
+            SetStock(world, ammunition, 3 * shots);
             NextDay(world);
-            bool sold = Offer(world, tank) > 0 && Offer(world, ammunition) > 0;
+            _check("stok tutma: barışta bir kat tutulur", world.Stock[tank] == tanks && world.Stock[ammunition] == shots);
 
             WarCommands.TryDeclare(world, Neighbor, Ai);
             SkipToListingDay(world);
             NextDay(world);
 
-            _check("stok tutma: savaş çıkınca silah teklifleri geri çekilir", sold && Offer(world, tank) == 0 && world.Stock[tank] == 500 * Unit);
-            _check("stok tutma: savaş çıkınca mühimmat teklifi geri çekilir", Offer(world, ammunition) == 0 && world.Stock[ammunition] == 1000000000 * Unit);
+            int factor = _balance.MarketWarKeepArmyFactor;
+            _check("stok tutma: savaşta iki kat silah tutulur, fazlası satılır", factor == 2 && world.Stock[tank] == factor * tanks && Offer(world, tank) == tanks);
+            _check("stok tutma: savaşta iki kat mühimmat tutulur, fazlası satılır", world.Stock[ammunition] == factor * shots && Offer(world, ammunition) == shots);
 
-            // Satıcısı kalmayan ürünün pazar toplamı da düşer.
-            _check("stok tutma: geri çekilen mal pazar toplamından düşer", world.MarketOfferTotal[tank] == 0);
+            // Geri çekilen malın pazar toplamı da düşer.
+            _check("stok tutma: geri çekilen mal pazar toplamından düşer", world.MarketOfferTotal[tank] == tanks);
         }
 
         private static void WarBuysForNinetyDays()
@@ -227,7 +231,7 @@ namespace GeoWar.Tests
         {
             _check("stok tutma: savaşta daha çok tutulur", _balance.MarketWarKeepSupplyDays > _balance.MarketKeepSupplyDays && _balance.MarketWarTargetDays > _balance.MarketTargetDays);
             _check("stok tutma: alım hedefi satış sınırını aşmaz", _balance.MarketTargetDays < _balance.MarketKeepDays && _balance.MarketWarTargetDays < _balance.MarketKeepDays);
-            _check("stok tutma: ordu yedeği veride", _balance.MarketKeepAmmoBattleDays > 0 && _balance.MarketKeepEquipmentSets > 0);
+            _check("stok tutma: ordu yedeği veride", _balance.MarketKeepAmmoBattleDays > 0 && _balance.MarketKeepEquipmentSets > 0 && _balance.MarketWarKeepArmyFactor > 1);
         }
 
         // AI ülkesinin bir sonraki liste günü (docs/AI.md 1.4).

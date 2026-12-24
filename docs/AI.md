@@ -2,11 +2,15 @@
    1. AI otomatik alıp satar, fiyat ve yol ücreti toplamı en düşük tekliften başlar; eşitlikte en yakını seçer.
    2. AI ülkesi yalnızca elinde tutacağından fazlasını satar; stoğu bunun altına inerse satılmamış malını geri çeker. Tuttuğu miktar:
       1. Gıda ve yakıt: barışta 1 yıllık, savaşta 2 yıllık tüketimi.
-      2. Mühimmat: barışta bütün ordusunun 60 günlük savaş sarfı; savaşta hiç satmaz.
-      3. Tüfek, teçhizat ve araçlar: barışta ordusunu bir kez baştan donatacak kadarı; savaşta hiç satmaz.
+      2. Mühimmat: barışta bütün ordusunun 90 günlük savaş sarfı; savaşta 180 günlük.
+      3. Tüfek, teçhizat ve araçlar: barışta ordusunu bir kez baştan donatacak kadarı; savaşta iki kez.
       4. Öbür ürünler: 9 aylık tüketimi.
-      5. İnşaat malzemeleri (çelik, çimento, makine): her malzemeden, onu en çok isteyen tesisi 2 kez kuracak kadarı; 4'teki miktar daha büyükse o.
-   3. AI ülkesi barışta 30, savaşta 90 günlük ihtiyacına kadar satın alır.
+      5. İnşaat malzemeleri (çelik, çimento, makine): her malzemeden, onu en çok isteyen tesisi 2 kez kuracak kadarı; 1.2.4'teki miktar daha büyükse o.
+   3. AI ülkesi barışta 30, savaşta 90 günlük ihtiyacına kadar satın alır. Askeri ürünler her gün harcanmadığı için onlarda ayrıca ordusunun yedeğini tamamlar:
+      1. Tüfek, teçhizat ve araçlar: ordusunu bir kez baştan donatacak kadarı.
+      2. Mühimmat: bütün ordusunun 10 günlük savaş sarfı. Mühimmat pahalı olduğu için satarken tuttuğu 90 günlük miktara kadar almaz.
+      3. Yedek alırken hazinede en az 90 günlük vergi geliri bırakır.
+      4. Yedek için bulamadığı mal, tesis kurdurmaz (2.5.1).
    4. AI satış listesini haftada bir günceller; ülkeler farklı günlere dağılır. O gün elinde tutacağından fazlasının tamamını satışa koyar, stoğu bunun altına inmişse satılmamış malını geri çeker. Satın alma her gün sürer.
    5. AI ülkesi piyasa fiyatının en fazla 1,5 katını öder, yol ücreti hariç. Daha pahalı teklif satılmadan bekler.
 2. Tesisler:
@@ -30,7 +34,7 @@
       6. Tesis en çok üreteceği şehre kurulur: yatağın yoğunluğu, entegre bağlantısı ve memnuniyet belirler.
       7. Bir kararda en çok 1 tesis kurulur.
    5. Pazar için üretim:
-      1. Yalnızca pazarda karşılanmayan talep varsa kurulur: son gün AI ülkelerinin isteyip alamadığı miktar. Fiyatın yüksek olması yetmez.
+      1. Yalnızca pazarda karşılanmayan talep varsa kurulur: son gün AI ülkelerinin isteyip alamadığı miktar. Ordunun yedeği (1.3) bir kez dolduğu için bu sayıya girmez. Fiyatın yüksek olması yetmez.
       2. Bu talepten, dünyada o kaynak için inşaatı süren tesislerin üretimi düşülür; kalan, yeni tesisin bir günlük üretimini karşılamalıdır.
       3. Adaylardan en kârlısı kurulur.
    6. Kurulu tesisler:

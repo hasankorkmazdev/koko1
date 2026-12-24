@@ -151,6 +151,9 @@ namespace GeoWar.Simulation
         public int MarketKeepAmmoBattleDays;
         public int MarketKeepEquipmentSets;
 
+        // Savaştaki ülke barışta tuttuğu askeri stoğun bu kadar katını tutar.
+        public int MarketWarKeepArmyFactor;
+
         // AI inşaat malzemesinin her birinden, onu en çok isteyen tesisi bu kadar kez kuracak miktarı elinde tutar.
         public int MarketKeepMaterialBuilds;
         // AI satış listesini bu kadar günde bir günceller: docs/AI.md 1.4.
