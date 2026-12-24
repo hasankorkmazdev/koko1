@@ -11,7 +11,7 @@ namespace GeoWar.Tests
     {
         private const string PopulationFile = "Assets/Data/Resources/population.json";
         private const string RegionFile = "Assets/Data/Resources/map_region.bytes";
-        private const int MapCityCount = 376;
+        private const int MapCityCount = 380;
 
         public static void Run(Action<string, bool> check, EconomyDefinition definition)
         {
@@ -82,6 +82,7 @@ namespace GeoWar.Tests
             check("toplam: İsrail", TotalOf(data, map, "IL") == 6289000);
             check("toplam: Filistin", TotalOf(data, map, "PS") == 2922153);
             check("toplam: Lübnan", TotalOf(data, map, "LB") == 4329340);
+            check("toplam: KKTC", TotalOf(data, map, "KKTC") == 221526);
             check("toplam: Kıbrıs ve KKTC adanın tamamıdır", TotalOf(data, map, "CY") + TotalOf(data, map, "KKTC") == 947667);
         }
 

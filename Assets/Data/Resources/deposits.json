@@ -16,7 +16,7 @@
     {
       "Building": "gas_well", "WorldCapacity": 350,
       "Countries": [
-        { "Country": "RU", "SharePermille": 280, "Provinces": [{ "Id": "RUS-2382", "Name": "Yamalo-Nenets", "SharePermille": 800 }, { "Id": "RUS-2391", "Name": "Orenburg", "SharePermille": 100 }, { "Id": "RUS-2388", "Name": "Astrahan", "SharePermille": 100 }] },
+        { "Country": "RU", "SharePermille": 260, "Provinces": [{ "Id": "RUS-2382", "Name": "Yamalo-Nenets", "SharePermille": 800 }, { "Id": "RUS-2391", "Name": "Orenburg", "SharePermille": 100 }, { "Id": "RUS-2388", "Name": "Astrahan", "SharePermille": 100 }] },
         { "Country": "IR", "SharePermille": 250, "Provinces": [{ "Id": "IRN-3210", "Name": "Buşehr", "SharePermille": 700 }, { "Id": "IRN-3219", "Name": "Huzistan", "SharePermille": 150 }, { "Id": "IRN-3245", "Name": "Razavi Horasan", "SharePermille": 150 }] },
         { "Country": "SA", "SharePermille": 140, "Provinces": [{ "Id": "SAU-1098", "Name": "Doğu Eyaleti", "SharePermille": 900 }, { "Id": "SAU-848", "Name": "Tebük", "SharePermille": 100 }] },
         { "Country": "EG", "SharePermille": 90, "Provinces": [{ "Id": "EGY-1538", "Name": "Port Said", "SharePermille": 700 }, { "Id": "EGY-1540", "Name": "Matruh", "SharePermille": 300 }] },
@@ -24,7 +24,9 @@
         { "Country": "AZ", "SharePermille": 70, "Provinces": [{ "Id": "AZE-1689", "Name": "Bakü", "SharePermille": 1000 }] },
         { "Country": "IL", "SharePermille": 40, "Provinces": [{ "Id": "ISR-3054", "Name": "Hayfa", "SharePermille": 1000 }] },
         { "Country": "TR", "SharePermille": 30, "Provinces": [{ "Id": "TR-67", "Name": "Zonguldak", "SharePermille": 700 }, { "Id": "TR-39", "Name": "Kırklareli", "SharePermille": 300 }] },
-        { "Country": "SY", "SharePermille": 20, "Provinces": [{ "Id": "SYR-139", "Name": "Humus", "SharePermille": 1000 }] }
+        { "Country": "SY", "SharePermille": 20, "Provinces": [{ "Id": "SYR-139", "Name": "Humus", "SharePermille": 1000 }] },
+        { "Country": "CY", "SharePermille": 10, "Provinces": [{ "Id": "CYP-3463", "Name": "Larnaka", "SharePermille": 1000 }] },
+        { "Country": "KKTC", "SharePermille": 10, "Provinces": [{ "Id": "CYN-IS", "Name": "İskele", "SharePermille": 1000 }] }
       ]
     },
     {
@@ -70,7 +72,7 @@
         { "Country": "LB", "SharePermille": 10, "Provinces": [{ "Id": "LBN-3023", "Name": "Kuzey Lübnan", "SharePermille": 1000 }] },
         { "Country": "CY", "SharePermille": 10, "Provinces": [{ "Id": "CYP-3463", "Name": "Larnaka", "SharePermille": 1000 }] },
         { "Country": "PS", "SharePermille": 10, "Provinces": [{ "Id": "WEB+00?", "Name": "Batı Şeria", "SharePermille": 1000 }] },
-        { "Country": "KKTC", "SharePermille": 10, "Provinces": [{ "Id": "CYN+00?", "Name": "Kuzey Kıbrıs", "SharePermille": 1000 }] }
+        { "Country": "KKTC", "SharePermille": 10, "Provinces": [{ "Id": "CYN-GI", "Name": "Girne", "SharePermille": 1000 }] }
       ]
     },
     {

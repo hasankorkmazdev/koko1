@@ -9,6 +9,7 @@ namespace GeoWar.Tools
 {
     // Natural Earth admin-1 GeoJSON dosyasından çizime hazır harita dosyası üretir.
     // Kullanım: dotnet run --project Tools/MapBuilder -c Release -- <geojson> <çıktı.bytes> region|world
+    // Kaynak dosya yokken hazır haritadaki ili bölmek için: <harita.bytes> <çıktı.bytes> split
     public static class Program
     {
         private const float LonScale = 30f;
@@ -151,18 +152,23 @@ namespace GeoWar.Tools
 
         public static int Main(string[] args)
         {
-            if (args.Length != 3 || (args[2] != "region" && args[2] != "world"))
+            if (args.Length != 3 || (args[2] != "region" && args[2] != "world" && args[2] != "split"))
             {
-                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world");
+                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world veya <harita.bytes> <çıktı.bytes> split");
                 return 2;
             }
 
             var clock = Stopwatch.StartNew();
             bool isRegion = args[2] == "region";
-            List<Province> provinces = LoadProvinces(args[0], isRegion);
+            bool isSplit = args[2] == "split";
+            List<Province> provinces = isSplit ? ReadBuiltMap(args[0]) : LoadProvinces(args[0], isRegion);
             Console.WriteLine("Okunan il: " + provinces.Count + " (" + clock.ElapsedMilliseconds + " ms)");
 
-            AssignTones(provinces);
+            if (!isSplit)
+            {
+                AssignTones(provinces);
+            }
+
             clock.Restart();
             MapData map = Build(provinces, out int failedRings);
             Console.WriteLine("Üçgenleme: " + clock.ElapsedMilliseconds + " ms, temiz kesilemeyen halka: " + failedRings);
@@ -182,6 +188,87 @@ namespace GeoWar.Tools
             Console.WriteLine("Kıyı kenarı: " + map.CoastLines.Length / 2);
             Console.WriteLine("Dosya: " + new FileInfo(args[1]).Length / 1024 + " KB");
             return 0;
+        }
+
+        // Hazır haritayı il listesine geri çevirir ve böler. Bölünmeyen iller, tonları dahil, aynen kalır.
+        private static List<Province> ReadBuiltMap(string path)
+        {
+            MapData map;
+            using (FileStream stream = File.OpenRead(path))
+            {
+                map = MapData.ReadFrom(stream);
+            }
+
+            var provinces = new List<Province>(map.ProvinceCount);
+            for (int index = 0; index < map.ProvinceCount; index++)
+            {
+                byte country = map.ProvinceCountry[index];
+                var province = new Province
+                {
+                    Id = map.ProvinceIds[index],
+                    Name = map.ProvinceNames[index],
+                    Country = country == MapData.NoCountry ? "" : map.Countries[country],
+                    CenterLon = (double)map.CenterX[index] / LonScale,
+                    CenterLat = (double)map.CenterY[index] / LatScale,
+                    Tone = map.ProvinceTone[index]
+                };
+
+                for (int ring = map.ProvinceRingStart[index]; ring < map.ProvinceRingStart[index + 1]; ring++)
+                {
+                    var points = new double[map.RingStart[ring + 1] - map.RingStart[ring]][];
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        int vertex = map.RingStart[ring] + i;
+                        points[i] = new[] { (double)map.VertexX[vertex] / LonScale, (double)map.VertexY[vertex] / LatScale };
+                    }
+
+                    province.Rings.Add(points);
+                }
+
+                provinces.Add(province);
+            }
+
+            SplitProvinces(provinces);
+            return provinces;
+        }
+
+        // Yeni il kaynağının hemen arkasına girer; sıra ülkeye göre kalır.
+        private static void SplitProvinces(List<Province> provinces)
+        {
+            var changed = new HashSet<string>();
+            foreach (ProvinceSplits.Cut cut in ProvinceSplits.Cuts)
+            {
+                int index = provinces.FindIndex(province => province.Id == cut.Source);
+                if (index < 0 || provinces.Exists(province => province.Id == cut.NewId))
+                {
+                    continue;
+                }
+
+                Province source = provinces[index];
+                (double[][] inside, double[][] rest) = ProvinceSplits.Split(source.Rings[0], cut.Line, cut.NewCenter);
+                source.Rings[0] = rest;
+                var added = new Province { Id = cut.NewId, Name = cut.NewName, Country = source.Country, CenterLon = cut.NewCenter[0], CenterLat = cut.NewCenter[1] };
+                added.Rings.Add(inside);
+                provinces.Insert(index + 1, added);
+                changed.Add(source.Country);
+                Console.WriteLine("Ayrılan il: " + cut.NewName);
+            }
+
+            foreach (KeyValuePair<string, ProvinceSplits.Rename> remainder in ProvinceSplits.Remainders)
+            {
+                Province province = provinces.Find(candidate => candidate.Id == remainder.Key);
+                if (province != null)
+                {
+                    province.Name = remainder.Value.Name;
+                    province.CenterLon = remainder.Value.Center[0];
+                    province.CenterLat = remainder.Value.Center[1];
+                }
+            }
+
+            foreach (string country in changed)
+            {
+                AssignCountryTones(provinces.FindAll(province => province.Country == country), NeighborTones);
+            }
         }
 
         // Üçgenlerin toplam alanı halkaların alanıyla eşleşmeli; fark varsa harita delikli veya taşkın çizilir.
@@ -291,6 +378,7 @@ namespace GeoWar.Tools
             MergeProvinces(provinces);
             DropPiecesInsideNeighbors(provinces);
             provinces.Sort((a, b) => string.CompareOrdinal(a.Country + a.Id, b.Country + b.Id));
+            SplitProvinces(provinces);
             Province background = BuildBackground(backgroundRings);
             if (background.Rings.Count > 0)
             {

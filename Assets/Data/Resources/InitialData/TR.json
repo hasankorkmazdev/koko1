@@ -63,7 +63,7 @@
     { "City": "TR-58", "Building": "iron_mine", "Level": 1, "Progress": 55 }, { "City": "TR-58", "Building": "coal_plant", "Level": 1, "Progress": 35 },
     { "City": "TR-59", "Building": "gas_plant", "Level": 1, "Progress": 10 }, { "City": "TR-59", "Building": "gas_plant", "Level": 1, "Progress": 5 }, { "City": "TR-59", "Building": "farm", "Level": 2, "Progress": 60 },
     { "City": "TR-63", "Building": "dam", "Level": 1, "Progress": 50 }, { "City": "TR-63", "Building": "farm", "Level": 2, "Progress": 30 },
-    { "City": "TR-67", "Building": "coal_mine", "Level": 1, "Progress": 85 }, { "City": "TR-67", "Building": "steel_factory", "Level": 2, "Progress": 70 }, { "City": "TR-67", "Building": "coal_plant", "Level": 1, "Progress": 65 },
+    { "City": "TR-67", "Building": "coal_mine", "Level": 1, "Progress": 85 }, { "City": "TR-67", "Building": "steel_factory", "Level": 2, "Progress": 70 }, { "City": "TR-67", "Building": "gas_well", "Level": 1, "Progress": 65 },
     { "City": "TR-68", "Building": "wheeled_vehicle_factory", "Recipe": "supplyTruck", "Level": 1, "Progress": 45 },
     { "City": "TR-71", "Building": "refinery", "Level": 1, "Progress": 40 }, { "City": "TR-71", "Building": "weapon_equipment_factory", "Level": 1, "Progress": 85 }, { "City": "TR-71", "Building": "weapon_equipment_factory", "Recipe": "ammunition", "Level": 1, "Progress": 80 },
     { "City": "TR-72", "Building": "oil_well", "Level": 2, "Progress": 80 },

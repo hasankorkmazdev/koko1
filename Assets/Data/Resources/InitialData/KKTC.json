@@ -1,7 +1,11 @@
 {
   "Facilities": [
-    { "City": "CYN+00?", "Building": "limestone_mine" },
-    { "City": "CYN+00?", "Building": "solar_plant", "Progress": 37 },
-    { "City": "CYN+00?", "Building": "farm", "Progress": 74 }
+    { "City": "CYN+00?", "Building": "airport" },
+    { "City": "CYN+00?", "Building": "medicine_factory", "Progress": 52 },
+    { "City": "CYN-GM", "Building": "port" },
+    { "City": "CYN-GI", "Building": "gas_plant", "Progress": 45 },
+    { "City": "CYN-GI", "Building": "limestone_mine" },
+    { "City": "CYN-GZ", "Building": "farm", "Progress": 28 },
+    { "City": "CYN-IS", "Building": "solar_plant", "Progress": 37 }
   ]
 }

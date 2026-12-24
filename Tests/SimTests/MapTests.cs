@@ -423,6 +423,8 @@ namespace GeoWar.Tests
             check("harita: Ramallah Filistin'de", CountryAt(map, 35.2f, 31.9f) == "PS");
             check("harita: Lefkoşa'nın güneyi Kıbrıs'ta", CountryAt(map, 33.365f, 35.16f) == "CY");
             check("harita: Lefkoşa'nın kuzeyi KKTC'de", CountryAt(map, 33.365f, 35.195f) == "KKTC");
+            check("harita: KKTC'nin beş şehri yerinde", NameAt(map, 33.365f, 35.195f) == "Kuzey Lefkoşa" && NameAt(map, 33.93f, 35.13f) == "Gazimağusa"
+                && NameAt(map, 33.32f, 35.33f) == "Girne" && NameAt(map, 32.99f, 35.2f) == "Güzelyurt" && NameAt(map, 32.85f, 35.11f) == "Güzelyurt" && NameAt(map, 34.38f, 35.59f) == "İskele");
             check("harita: Akrotiri Limasol'da", NameAt(map, 32.97f, 34.6f) == "Limasol");
             check("harita: Dhekelia Larnaka'da", NameAt(map, 33.75f, 35.0f) == "Larnaka");
             check("harita: Adıge Krasnodar'da", NameAt(map, 40.1f, 44.6f) == "Krasnodar");

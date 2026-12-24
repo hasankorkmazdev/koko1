@@ -108,7 +108,7 @@ namespace GeoWar.Tests
             int port = _economy.BuildingIndex("port");
             string[] withoutPort = Enumerable.Range(0, map.Countries.Length)
                 .Where(country => SlotsOf(world, country).All(slot => world.FacilityBuilding[slot] != port)).Select(country => map.Countries[country]).ToArray();
-            _check("başlangıç: limansız başlayanlar bilinen dört ülke", new HashSet<string>(withoutPort).SetEquals(new[] { "AM", "KKTC", "SY", "TR" }));
+            _check("başlangıç: limansız başlayanlar bilinen üç ülke", new HashSet<string>(withoutPort).SetEquals(new[] { "AM", "SY", "TR" }));
 
             int ammunition = _economy.RecipeIndex("ammunition");
             _check("başlangıç: KKTC dışında her ülke mühimmat üretir", Enumerable.Range(0, map.Countries.Length)

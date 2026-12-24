@@ -1,6 +1,7 @@
 {
   "Facilities": [
     { "City": "CYP-3463", "Building": "limestone_mine" },
+    { "City": "CYP-3463", "Building": "gas_well" },
     { "City": "CYP-3464", "Building": "refinery", "Progress": 37 },
     { "City": "CYP-3464", "Building": "medicine_factory", "Progress": 74 },
     { "City": "CYP-3489", "Building": "cement_factory", "Progress": 31 },

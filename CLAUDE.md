@@ -62,6 +62,7 @@ Tools/                      Ölçüm, harita üretimi, derleme kontrolü, telefo
 # Unity derleme kontrolü: dotnet build Tools/UnityCompileCheck -c Release
 # İkon üretimi:         powershell -ExecutionPolicy Bypass -File Tools/BuildIcons.ps1
 # Harita üretimi:       dotnet run --project Tools/MapBuilder -c Release -- <admin1.geojson> Assets/Data/Resources/map_region.bytes region
+# Haritada il bölme:   dotnet run --project Tools/MapBuilder -c Release -- <harita.bytes> <çıktı.bytes> split   (kaynak geojson gerekmez; bölünecekler ProvinceSplits.cs)
 # Wiki üretimi:         dotnet run --project Tools/WikiBuilder -c Release   (çıktı Build/Wiki/index.html; anlatım metinleri Tools/WikiBuilder/Pages)
 # Oyunu aç (Windows):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1
 # Oyunu aç (telefon):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1 -Phone

@@ -103,6 +103,7 @@ namespace GeoWar.Tests
             _check("yatak: Doğu Eyaleti petrolü aşağı yuvarlanır (×23)", densities[Index("SAU-1098", "oil_well")] == EasternProvinceOilPermille);
             _check("yatak: Hantı-Mansi petrolü yukarı yuvarlanır (×14)", densities[Index("RUS-2396", "oil_well")] == KhantyOilPermille);
             _check("yatak: küçük yatak en az ×1 olur", densities[Index("BGR-2237", "gold_mine")] == KardzhaliGoldPermille);
+            _check("yatak: adanın iki tarafında da ×1 doğalgaz var", densities[Index("CYP-3463", "gas_well")] == Permille && densities[Index("CYN-IS", "gas_well")] == Permille);
             _check("yatak: payı olmayan ilde yatak yok", densities[Index("TR-34", "oil_well")] == 0);
 
             bool whole = true;
