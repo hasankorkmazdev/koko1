@@ -1,0 +1,21 @@
+Başlangıç
+Amaç bütün ülkeleri ele geçirmek. Ülken düşerse oyun biter.
+<h2>İlk yapılacaklar</h2>
+<ol>
+<li><b>Oyunu durdur.</b> Durdurulmuşken istediğin kadar bakabilir ve emir verebilirsin.</li>
+<li><b>Enerjiye bak.</b> Üst bardaki Enerji, talebi ve üretimi gösterir. Enerji yetmezse fabrikalar yavaşlar, halkın memnuniyeti düşer. <a href="enerji.html">Enerji</a></li>
+<li><b>Stokların kaç gün yeteceğine bak.</b> Stok ekranı her kaynağın kalan süresini yazar. Önce halkın ihtiyaçları gelir: [[r:food]], [[r:medicine]], [[r:fuel]].</li>
+<li><b>Eksiği kapat.</b> Kaynak penceresindeki "Ne yapabilirsin" bölümü duran tesisleri, geliştirmeye hazır olanları ve kurulabilecek yeni tesisi önerir. Acilse pazardan al.</li>
+<li><b>Erken kur.</b> Her tesisin kurulumu {{BuildDays}} gün sürer; stok bitmeden başla.</li>
+<li><b>Orduyu donat.</b> Savaş açmadan önce [[r:ammunition]] ve yakıt biriktir. <a href="savas.html">Savaş</a></li>
+</ol>
+<h2>Zaman</h2>
+<p>Bir oyun günü 1x hızda {{SecondsPerDay}} saniyedir. Hız 1x, 2x veya 3x olur. Oyun kapalıyken zaman akmaz.</p>
+<h2>Bir ülke nasıl düşer</h2>
+<ul>
+<li>Nüfusunun {{CountryFallPermille%}} kadarı alınınca düşer; şehir sayısına bakılmaz. İsyanla kaybedilen şehirler de sayılır.</li>
+<li>Kalan şehirleri, hazinesi ve stoğu ülkeyi düşüren şehri alana geçer. Ordusu dağılır.</li>
+<li>Başkenti kaybetmek ülkeyi düşürmez; kalan en kalabalık şehir yeni başkent olur.</li>
+</ul>
+<h2>Şu an oyunda olmayanlar</h2>
+<p>Hava ve deniz birlikleri, ittifak kurma, ekonomik olaylar, demiryolu ve kayıt henüz yok. Diğer ülkeler de şimdilik savaş ilan etmiyor.</p>

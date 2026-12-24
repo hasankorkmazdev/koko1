@@ -1,0 +1,24 @@
+Barış
+Savaşı bitirmenin yolu savaş puanıdır. Puan, savaştaki iki ülke arasında -100 ile +100 arasında değişir.
+<h2>Savaş puanı</h2>
+<ul>
+<li><b>Şehir:</b> aldığın ve elinde tuttuğun şehirler, düşman nüfusundaki payı kadar puan getirir. Nüfusun %8'i 8 puandır.</li>
+<li><b>Birlik:</b> yenilen veya geri çekilen her düşman birliği {{WarPointsPerUnit}} puan, en çok {{WarUnitPointsMax}}.</li>
+<li><b>Başkent:</b> düşmanın savaş başındaki başkentini tutmak {{WarCapitalPoints}} puan.</li>
+</ul>
+<p>Karşı tarafın topladığı puan seninkinden düşülür.</p>
+<h2>Haraçla barış</h2>
+<ul>
+<li>En az {{TributeMinScore}} puan gerekir ve savaşın üstünden {{PeaceOfferWaitDays}} gün geçmiş olmalıdır.</li>
+<li>Yenilen {{TributeDays}} gün boyunca günlük vergi gelirinden, puan başına {{TributePermillePerPoint%}} öder: 20 puanda %10, 60 puanda %30.</li>
+<li>Şehirler o anda kimin elindeyse onda kalır. İki ülke yeniden savaşırsa haraç kesilir.</li>
+<li>Düşman öndeyse sen haraç ödeyip barış yapabilirsin.</li>
+</ul>
+<h2>Koşulsuz teslimiyet</h2>
+<ul>
+<li>{{SurrenderMinScore}} puandan itibaren istenir, beklemek gerekmez.</li>
+<li>Alacağın şehirleri haritada seçersin. Her şehir kendi toprağına veya seçtiğin başka bir şehre komşu olmalıdır; karadan ulaşılamayan yerlerde bu aranmaz.</li>
+<li>Seçimini kaldırdığın şehir geri verilir. Hepsini seçersen ülke düşer.</li>
+<li>Teslim olan ülkenin ordusu dağılır.</li>
+</ul>
+<p>Barıştan sonra {{TruceDays}} gün aynı ülkeye savaş ilan edilemez.</p>

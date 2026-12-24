@@ -51,6 +51,7 @@ Tools/                      Ölçüm, harita üretimi, derleme kontrolü, telefo
 - Platforma özel kod `#if UNITY_ANDROID` / `#if UNITY_IOS` ile sınırlandırılır.
 - Sınırlar ve tartışmalı bölgeler `docs/TECH_PLAN.md` 4.9'daki politikaya uyar.
 - Resim dosyalarını (simgeler, kaynak görselleri, png/jpg vb.) asla silme; içerik kaldırılsa bile resim kalır. Gerekirse taşınabilir; üzerine yazmak için önce kullanıcıdan izin al.
+- Oyun kuralı, reçete veya denge değeri eklendiğinde, değiştiğinde ya da kaldırıldığında aynı işte ilgili `docs/` dosyasını ve wikiyi de güncelle: anlatım metinlerini (`Tools/WikiBuilder/Pages`) düzelt, wikiyi yeniden üret.
 - İstenen işin dışında fark ettiğin sorunları o an düzeltme; `docs/ISSUES.md` dosyasına yeni madde olarak yaz: sorun, nerede olduğu, nasıl görüldüğü. Kullanıcı istemeden maddeleri işleme. Düzelen veya geçersiz kalan maddeyi sil. Dosya düz numaralı listedir, başlık ve bölüm içermez.
 
 ## Komutlar
@@ -61,6 +62,7 @@ Tools/                      Ölçüm, harita üretimi, derleme kontrolü, telefo
 # Unity derleme kontrolü: dotnet build Tools/UnityCompileCheck -c Release
 # İkon üretimi:         powershell -ExecutionPolicy Bypass -File Tools/BuildIcons.ps1
 # Harita üretimi:       dotnet run --project Tools/MapBuilder -c Release -- <admin1.geojson> Assets/Data/Resources/map_region.bytes region
+# Wiki üretimi:         dotnet run --project Tools/WikiBuilder -c Release   (çıktı Build/Wiki/index.html; anlatım metinleri Tools/WikiBuilder/Pages)
 # Oyunu aç (Windows):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1
 # Oyunu aç (telefon):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1 -Phone
 # Telefon bağlantısı:   powershell -ExecutionPolicy Bypass -File Tools/AdbWifi.ps1 [-Pair]

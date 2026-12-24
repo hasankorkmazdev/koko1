@@ -1,0 +1,33 @@
+Savaş
+Savaş ilanı için karşı tarafın onayı gerekmez; ilan ettiğin anda başlar.
+<h2>Şehre saldırma</h2>
+<ol>
+<li>Savaşta olduğun ülkenin, senin toprağına komşu bir şehrini hedef ver. Şehir atlanmaz.</li>
+<li>Birlik önce hedefe komşu kendi şehrine yürür, savaş orada başlar.</li>
+<li>Başka şehirlerinden gönderdiğin birlikler aynı savaşa katılır.</li>
+</ol>
+<h2>Savaş nasıl hesaplanır</h2>
+<p>Her gün iki taraf da karşı tarafın skorunun {{DailyDamagePermille%}} kadarı dayanıklılık kaybeder. Saldıran saldırı skoruyla, savunan savunma skoruyla vurur. Dayanıklılığı biten yenilir; ikisi aynı gün biterse şehir savunanda kalır.</p>
+<p>Savunmaya şehrin garnizonu ve oradaki birlikler katılır. Üstüne şu bonuslar eklenir:</p>
+{{tablo:bonuslar}}
+<p class="note">Mühimmatı veya yakıtı yetmeyen birlik karşılanan oranda güçle vurur. Savaş başladığında stokta hiç mühimmat yoksa ilk gün hiç vuramaz.</p>
+<h2>Kayıplar</h2>
+<ul>
+<li>Dayanıklılığı biten birlik askerinin {{DefeatLossPermille%}} kadarını kaybeder. Yarısı gittiyse kayıp da yarısıdır; kazanan da yıprandığı kadar kaybeder.</li>
+<li>Yıpranma ekipmanın ve taşınan mühimmatın en çok {{EquipmentWearPermille%}} kadarını yok eder. Yenilen ayrıca {{DefeatCapturePermille%}} kadarını yenene bırakır.</li>
+<li>Yenilen birlik yok olmaz, çekilir. Gidecek şehri kalmadıysa dağılır.</li>
+</ul>
+<h2>Geri çekilme</h2>
+<p>Toplam asker kaybı {{RetreatLossPermille%}} olur ve ekipmanın {{RetreatCapturePermille%}} kadarı karşı tarafa geçer; ama birlik kalan dayanıklılığını korur.</p>
+<h2>Dinlenme</h2>
+<p>Kendi şehrinde duran birlik günde {{RestPermillePerDay%}} dayanıklılık kazanır. Askerini şehrin nüfusundan, ekipmanını stoktan tamamlar.</p>
+<h2>Alınan şehir</h2>
+<ul>
+<li>Memnuniyeti {{HandoverSatisfactionPermille%}} olarak başlar, tesisleri {{HandoverStopDays}} gün durur. Tesisler seviyesini korur.</li>
+<li>Eski sahibinin stoğundan, şehrin üretimdeki payı kadarı düşer. Bunun {{CityLootPermille%}} kadarı sana geçer, kalanı yok olur.</li>
+<li>Savaş süren şehrin nüfusu her gün milyonda {{PopulationLossPerMillionPerDay}} azalır.</li>
+</ul>
+<h2>Haritadaki skor</h2>
+<p>Savaşın ortasındaki sayı 0 ile 100 arasındadır: 50 denk, yükseği senin önde olduğunu gösterir. Skora dokununca savaş penceresi ve Geri çek düğmesi açılır.</p>
+<h2>Savaşta başlayan ülkeler</h2>
+{{tablo:savaslar}}

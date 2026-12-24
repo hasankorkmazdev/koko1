@@ -1,0 +1,68 @@
+/* Renkler ve yazı tipleri oyunun arayüzünden gelir: Assets/Art/Resources/UI/GeoWar.uss */
+@font-face{font-family:Oswald;font-weight:600;src:url(yazi/Oswald-600.ttf)}
+@font-face{font-family:"Barlow SC";font-weight:500;src:url(yazi/BarlowSC-500.ttf)}
+@font-face{font-family:"Barlow SC";font-weight:700;src:url(yazi/BarlowSC-700.ttf)}
+@font-face{font-family:"Saira Stencil";src:url(yazi/SairaStencilOne-400.ttf)}
+:root{color-scheme:dark;--bg:#14130c;--panel:#1c1b13;--line:#3a392a;--ink:#e8e0c8;--dim:#b5ae92;--gold:#cfab52}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold);text-underline-offset:3px}a:hover{color:#f6ebc2}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top,nav,main,footer{padding-inline:max(16px,calc((100vw - 1180px)/2))}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding-block:12px;background:#0a0906}
+.brand{flex:none;font:26px/1 "Saira Stencil",Oswald,sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap}.brand span{color:var(--gold)}
+.search{position:relative;flex:0 1 340px}
+.search input{width:100%;height:44px;padding:0 14px;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+#results{position:absolute;z-index:5;right:0;top:48px;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--gold)}
+#results a,#results p{display:block;margin:0;padding:10px 14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+#results a:hover,#results a.on{background:#2c2b20}#results span{display:block;color:var(--dim);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:0 22px;background:#0a0906;border-bottom:1px solid var(--line)}
+nav a{padding:10px 0;color:var(--dim);text-decoration:none;font:500 18px/1.4 "Barlow SC",sans-serif;border-bottom:3px solid transparent}
+nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--gold);border-color:var(--gold)}
+main{padding-block:32px 64px}
+h1,h2{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);margin:0}h2{font-size:26px;margin:40px 0 12px}
+main>p,main>ul,main>ol,.title p{max-width:70ch}
+main>ul,main>ol{padding-left:24px}li{margin-block:6px}
+.title{display:flex;gap:20px;align-items:center;margin-bottom:24px}.title p{margin:8px 0 0;color:var(--dim)}
+.title img.hero{width:88px;height:88px;object-fit:contain;flex:none}.title svg.hero{width:96px;flex:none}
+.item{display:inline-flex;align-items:center;gap:6px;text-decoration:none}.item:hover{text-decoration:underline}
+.icon{width:26px;height:26px;object-fit:contain;flex:none}.flag{width:27px;height:18px;flex:none}
+.item{vertical-align:bottom}p .icon,li .icon{width:22px;height:22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--dim);font-weight:600;font-size:14px;vertical-align:bottom}
+th,td{padding:9px 18px 9px 0;border-bottom:1px solid var(--line)}td{vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+.recipe{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.arrow{color:var(--gold)}.days{color:var(--dim)}.days::before{content:"· "}
+.facts{display:flex;flex-wrap:wrap;gap:16px 48px;margin:0 0 24px}.facts dt{color:var(--dim);font-size:14px}.facts dd{margin:0;font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
+.tiles a{display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 8px;background:var(--panel);color:var(--ink);text-decoration:none}
+.tiles a:hover{background:#2c2b20}.tiles img{height:72px;object-fit:contain;margin-bottom:10px}.tiles b{line-height:1.3;margin-top:auto}.tiles span{color:var(--dim);font-size:14px}
+.note{padding:12px 16px;background:#2e0f09;color:#f0e9d2}
+.source,footer,figcaption{color:var(--dim);font-size:14px}footer{padding-block:20px;border-top:1px solid var(--line)}
+figure{margin:0}.map{display:block;width:100%;max-height:560px;background:#0a0906}
+.map path{stroke:#14130c;stroke-width:.6;vector-effect:non-scaling-stroke}.map .far{fill:#26251b}.map a:hover path,.map a:focus path,.map .city:hover{filter:brightness(1.3)}.map .capital{filter:brightness(1.5)}
+.over{position:relative}.map .city,.pin{cursor:pointer;-webkit-tap-highlight-color:transparent}.map .city:focus{outline:none}.map .city:focus-visible{filter:brightness(1.3)}
+.frame{position:relative;width:100%;aspect-ratio:var(--ratio);min-height:480px;max-height:560px;overflow:hidden;background:#0a0906;user-select:none}
+.stage{position:absolute;left:50%;top:50%;width:calc(min(100%,560px*var(--ratio))*var(--z,1));aspect-ratio:var(--ratio);transform:translate(calc(-50% + var(--x,0px)),calc(-50% + var(--y,0px)))}.stage .map{height:100%;max-height:none;background:none}
+.pin{position:absolute;transform:translate(-50%,-50%)}.pin span{display:block;position:relative;width:20px;height:20px}.pin img{display:block;width:100%;height:100%;object-fit:contain}
+.pin b{position:absolute;left:14px;bottom:-3px;font:700 11px/1 "Barlow SC",sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
+.zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:4px}.zoom button{width:44px;height:44px;font:24px/1 sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);cursor:pointer}.zoom button:hover{color:var(--gold)}
+.zoomed{cursor:grab;touch-action:none}
+.card{position:absolute;z-index:1;top:12px;left:12px;width:min(280px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:12px 14px;font-size:15px;background:var(--panel);border:1px solid var(--gold)}
+.card h3{font:600 22px/1.2 Oswald,sans-serif;margin:0 44px 0 0}.card h4{margin:10px 0 2px;color:var(--dim);font-size:14px}.card p{margin:0;color:var(--dim)}.card .facts{margin:8px 0 0;gap:8px 28px}
+.card ul{list-style:none;margin:0;padding:0}.card li{margin:0;padding:2px 0}.card li>span:not(.item){color:var(--dim);font-size:14px}
+.close{position:absolute;top:6px;right:6px;width:44px;height:44px;font:28px/1 sans-serif;color:var(--ink);background:none;border:0;cursor:pointer}.close:hover{color:var(--gold)}
+.stock{list-style:none;padding:0;max-width:none!important;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:4px 24px}.stock li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;margin:0}
+.home{padding-top:0}.opening{margin-inline:calc(50% - 50vw);position:relative}
+.opening .map{height:min(62vh,600px);max-height:none}
+.opening>div{padding:24px max(16px,calc((100vw - 1180px)/2)) 32px;background:var(--panel)}.opening p{max-width:60ch;margin:10px 0 0}
+.button{display:inline-block;margin-top:8px;padding:11px 20px;background:var(--gold);color:#14130c;font-weight:600;text-decoration:none}.button:hover{background:#f6ebc2;color:#14130c}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 32px;margin-top:28px}
+.doors a{padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--dim)}.doors b{display:block;font:600 22px/1.3 Oswald,sans-serif;color:var(--ink)}.doors a:hover b{color:var(--gold)}
+.rules p{display:flex;gap:12px;margin:6px 0;max-width:85ch}.rules .no{flex:none;color:var(--dim);text-decoration:none;font-size:14px;line-height:27px;min-width:28px}
+.rules span{overflow-wrap:anywhere}.rules .d1{margin-top:22px;font-weight:600}.rules .d2{margin-left:20px}.rules .d3{margin-left:44px}.rules .d4{margin-left:68px}.rules p:target{background:#2c2b20}
+code{font:.88em Consolas,monospace;color:#cfc6a6;overflow-wrap:anywhere}
+@media(max-width:600px){.frame{min-height:420px}.pin span{width:16px;height:16px}.pin b{left:11px;font-size:10px}body{font-size:16px}nav{flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}.brand span{display:none}.rules .d2{margin-left:8px}.rules .d3{margin-left:16px}.rules .d4{margin-left:24px}.title img.hero{width:64px;height:64px}.title svg.hero{width:64px}.opening .map{height:46vh}table{font-size:14px}th,td{padding-right:12px}}

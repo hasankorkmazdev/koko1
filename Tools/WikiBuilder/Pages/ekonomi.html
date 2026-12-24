@@ -1,0 +1,34 @@
+Ekonomi
+Para vergiden ve satıştan gelir. Üretimin tamamı ülkenin tek stoğuna gider, tesisler girdisini oradan alır.
+<h2>Vergi</h2>
+<ul>
+<li>Milyon kişi, her %1 vergi için günde {{TaxIncomePerMillionPerPercent/}} nakit öder.</li>
+<li>Oran şehir şehir veya toplu ayarlanır, {{TaxStepPercent}} puanlık adımlarla değişir.</li>
+<li>Kararın 1 Ocak'ta yürürlüğe girer. O güne kadar değiştirebilirsin.</li>
+<li>Yüksek vergi memnuniyeti düşürür: <a href="sehirler.html">Şehirler</a>.</li>
+</ul>
+<h2>Tesis geliştirme</h2>
+<ul>
+<li>Tesis çalıştıkça deneyim kazanır; yarı hızla çalışan yarı hızla kazanır, duran kazanmaz.</li>
+<li>Deneyim dolunca AR-GE başlatılabilir. AR-GE sürerken tesis üretmez.</li>
+<li>Her seviye hızı {{LevelBonusPermille%}} artırır; girdi ve enerji tüketimi de aynı oranda artar. En yüksek seviye {{MaxFacilityLevel}}'tir.</li>
+<li>Bedel ve süreler <a href="tesisler.html">tesislerin sayfalarındadır</a>.</li>
+</ul>
+<h2>Kombina</h2>
+<p>Bir fabrika, girdisini sağlayan fabrika, maden veya kuyuyla aynı şehirdeyse bağlantı başına {{KombinaPermillePerLink%}} fazla ürün verir; girdiyi sağlayan fabrika da aynı bonusu alır. Fabrikaların o an ürettiği ürüne bakılır: [[b:weapon_equipment_factory]] tüfek yaparken yedek parça üreten [[b:machine_factory]] ile bağlanır, mühimmat yaparken bağlanmaz. Örnek: petrol kuyusu olan şehirde [[b:refinery]]. Madenler ve santraller bu bonusu almaz.</p>
+<h2>Durdurma ve yıkma</h2>
+<ul>
+<li>Üretimi durdurup başlatmak bedelsizdir. Duran tesis girdi, enerji ve yedek parça harcamaz.</li>
+<li>Yıkım {{DemolishDays}} gün sürer. Harcanan para ve malzeme geri gelmez; seviye silinir.</li>
+</ul>
+<h2>Pazar</h2>
+<ul>
+<li>Ülkeler ortak pazarda sınırlı miktarda teklif açar; en çok teklifteki kadarını alırsın.</li>
+<li>Sattığın mal stoğundan çıkar ve senin teklifin olur. Para alıcı çıkınca gelir; satılmayan malı geri çekebilirsin.</li>
+<li>Fiyat günde en çok {{PriceMaxStepPermille%}} oynar ve zamanla taban fiyata döner. Tabanın {{PriceFloorDivisor}}'te birinin altına inmez, {{PriceCeilingMultiplier}} katının üstüne çıkmaz.</li>
+<li>Savaşta olduğun ülkeyle ticaret yapılmaz.</li>
+</ul>
+<h2 id="sevkiyat">Sevkiyat</h2>
+<p>Para baştan ödenir, mal yolda geçen süre sonunda gelir. Ücret ve süre iki başkentin arasındaki mesafeye göredir. Bir sefere sığmayan mal sonraki günlerde gelir. Yol düşman ülkeden geçemez; oyun açık olan en ucuz yolu seçer.</p>
+{{tablo:ulasim}}
+<p>Makine, silah ve araç gibi tane ile sayılan mallarda sefer başına miktar tablodakinin 1/{{QuantityBase}} kadarıdır.</p>

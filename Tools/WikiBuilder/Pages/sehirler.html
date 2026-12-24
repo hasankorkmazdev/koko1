@@ -1,0 +1,22 @@
+Şehirler
+Tesisler şehirlere kurulur, vergi şehirlerden gelir, isyan şehirlerde çıkar.
+<h2>Bina yeri</h2>
+<p>Her şehirde {{MinCitySlots}} yer vardır; her {{PopulationPerSlot}} kişi bir yer daha ekler, en çok {{MaxCitySlots}} olur. Yer sayısı oyun başında belirlenir. Hangi şehirde kaç yer olduğunu <a href="ulkeler.html">ülke sayfalarında</a> bulursun.</p>
+<h2>Memnuniyet</h2>
+<p>Memnuniyet bir hedefe doğru yavaşça ilerler: her gün aradaki farkın {{SatisfactionStepDivisor}}'da biri kadar. Her ihtiyaç karşılanıyorsa ve vergi yoksa hedef {{BaseSatisfactionPermille%}}'tir. Hedefi şunlar düşürür:</p>
+<ul>
+<li><b>Vergi:</b> her %1 vergi için {{TaxSatisfactionPenaltyPerPercent#}} puan.</li>
+<li><b>Gıda eksiği:</b> hiç gıda yoksa 50 puan; yarısı varsa 25.</li>
+<li><b>İlaç ve yakıt eksiği:</b> ikisi de hiç yoksa 25 puan.</li>
+<li><b>Halkın enerji eksiği:</b> hiç enerji yoksa 25 puan.</li>
+<li><b>İsyan eden komşu şehir:</b> her biri için {{RebellionNeighborPenaltyPermille#}} puan.</li>
+</ul>
+<p>Memnuniyet {{LowSatisfactionPermille%}} altına inince şehirdeki üretim yavaşlar ve şehrin rengi kararmaya başlar. {{RebellionThresholdPermille%}} altında <a href="isyan.html">isyan</a> çıkabilir.</p>
+<h2>Nüfus</h2>
+<ul>
+<li>Gıda yetiyorsa nüfus her gün milyonda {{GrowthPerMillionPerDay}} artar, yetmiyorsa milyonda {{StarvationPerMillionPerDay}} azalır.</li>
+<li>Kurduğun birliklerin askerleri şehrin nüfusundan düşer; terhis edince kalanlar geri döner.</li>
+<li>Nüfus arttıkça vergi geliri ve tüketim de artar.</li>
+</ul>
+<h2>Kaynak arama</h2>
+<p>Arama {{SurveyMoney}} nakit tutar ve {{SurveyDays}} gün sürer. Bir şehirde en çok {{MaxCityDeposits}} kaynak olabilir. Gizli yataklar henüz oyuna eklenmediği için arama şimdilik kaynak bulmaz; paranı harcama.</p>
