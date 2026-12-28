@@ -11,8 +11,7 @@ namespace GeoWar.Game
         private const string TreeResource = "map_trees";
         private const string ShaderName = "GeoWarTrees";
         private const string ConiferTextureName = "Icons/Map/trees_conifer_group";
-        // Geniş yapraklı grubun görseli gelene kadar iğne yapraklı durur.
-        private const string BroadleafTextureName = ConiferTextureName;
+        private const string BroadleafTextureName = "Icons/Map/trees_broadleaf_group";
         private const int CornersPerGroup = 4;
         private const int IndicesPerGroup = 6;
 
