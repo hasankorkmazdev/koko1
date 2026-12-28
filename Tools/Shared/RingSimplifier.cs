@@ -28,6 +28,15 @@ namespace GeoWar.Tools
             return result;
         }
 
+        // Açık çizgi (nehir): iki ucu yerinde kalır.
+        public static double[][] SimplifyLine(double[][] line, double tolerance, double xScale)
+        {
+            var kept = new List<double[]>();
+            AppendSimplified(line, kept, tolerance, xScale);
+            kept.Add(line[line.Length - 1]);
+            return kept.ToArray();
+        }
+
         private static Dictionary<(double, double), PointInfo> FindNodes(IList<double[][]> rings, HashSet<(double, double)> fixedPoints)
         {
             var points = new Dictionary<(double, double), PointInfo>();

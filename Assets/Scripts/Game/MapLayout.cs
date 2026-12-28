@@ -27,6 +27,10 @@ namespace GeoWar.Game
         // Haritanın kaydırılabildiği alan, harita biriminde: boylam 15-192 (Çukotka 191'e uzanır), enlem 14-84.
         public static readonly Rect PanBounds = Rect.MinMaxRect(450f, 540.4f, 5760f, 3242.4f);
 
+        // Arazi gölgesi görselinin kapladığı alan, harita biriminde: boylam 4-192, enlem 7-83; çizilen bütün karaları içine alır.
+        // Kaynak: Natural Earth 10m Shaded Relief (SR_HR, kamu malı); bu alana kırpıldı, düz arazi orta griye çekildi.
+        public static readonly Rect ReliefBounds = Rect.MinMaxRect(120f, 270.2f, 5760f, 3203.8f);
+
         public static float UiScale
         {
             get { return Mathf.Min(Screen.width / DesignWidth, Screen.height / DesignHeight); }

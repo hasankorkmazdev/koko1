@@ -20,9 +20,26 @@ namespace GeoWar.Game
         public const float GridWidth = 1f;
         public const float SelectedLineWidth = 2.5f;
 
+        // Arazi gölgesinin gücü: uzakta belirgin, yakında görsel bulanıklaştığı için hafif.
+        private const float ReliefFarStrength = 0.7f;
+        private const float ReliefNearStrength = 0.3f;
+        private const float ReliefFadeStartZoom = 1.5f;
+
+        public const float LakeShoreWidth = 1.2f;
+
+        // Su kademeleri: 0 ana nehirler ve büyük göller. Sonrakiler bu zoomda belirmeye başlar.
+        private const float WaterFadeZoom = 0.3f;
+
+        // Rengin veya simgenin bilgi verdiği görünümlerde su soluklaşır.
+        private const float FaintWaterOpacity = 0.35f;
+        private static readonly float[] WaterStartZooms = { 0f, 0.9f, 1.6f };
+        private static readonly float[] RiverWidths = { 1.8f, 1.3f, 0.9f };
+
         public static readonly Color32 Sea = new Color32(0x2B, 0x40, 0x45, 255);
         public static readonly Color32 Land = new Color32(0x4E, 0x4A, 0x38, 255);
         public static readonly Color32 CoastGlow = new Color32(0x3F, 0x5A, 0x5C, 255);
+        public static readonly Color32 LakeShore = new Color32(0x1B, 0x2B, 0x30, 255);
+        public static readonly Color32 River = new Color32(0x2F, 0x5F, 0x74, 255);
         public static readonly Color32 Grid = new Color32(255, 255, 255, 13);
         public static readonly Color32 CountryLine = new Color32(0x0A, 0x09, 0x06, 255);
 
@@ -46,6 +63,21 @@ namespace GeoWar.Game
 
         // Siyah şehirlerin arasında koyu çizgi görünmez.
         public static readonly Color32 RebelProvinceLine = new Color32(0x4A, 0x47, 0x42, 255);
+
+        public static float RiverWidth(int tier)
+        {
+            return RiverWidths[tier];
+        }
+
+        public static float WaterOpacity(int tier, float zoom, bool isTerrainShown)
+        {
+            return Mathf.Clamp01((zoom - WaterStartZooms[tier]) / WaterFadeZoom) * (isTerrainShown ? 1f : FaintWaterOpacity);
+        }
+
+        public static float ReliefStrength(float zoom)
+        {
+            return Mathf.Lerp(ReliefFarStrength, ReliefNearStrength, Mathf.InverseLerp(ReliefFadeStartZoom, MapLayout.MaxZoom, zoom));
+        }
 
         public static Color32 Fill(Color32 country, int tone)
         {

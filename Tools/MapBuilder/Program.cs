@@ -10,6 +10,7 @@ namespace GeoWar.Tools
     // Natural Earth admin-1 GeoJSON dosyasından çizime hazır harita dosyası üretir.
     // Kullanım: dotnet run --project Tools/MapBuilder -c Release -- <geojson> <çıktı.bytes> region|world
     // Kaynak dosya yokken hazır haritadaki ili bölmek için: <harita.bytes> <çıktı.bytes> split
+    // Göl ve nehirler için: <kaynak klasörü> <çıktı.bytes> water <harita.bytes>
     public static class Program
     {
         private const float LonScale = 30f;
@@ -152,9 +153,15 @@ namespace GeoWar.Tools
 
         public static int Main(string[] args)
         {
+            if (args.Length == 4 && args[2] == "water")
+            {
+                WaterBuilder.Build(args[0], args[3], args[1]);
+                return 0;
+            }
+
             if (args.Length != 3 || (args[2] != "region" && args[2] != "world" && args[2] != "split"))
             {
-                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world veya <harita.bytes> <çıktı.bytes> split");
+                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world veya <harita.bytes> <çıktı.bytes> split veya <kaynak klasörü> <çıktı.bytes> water <harita.bytes>");
                 return 2;
             }
 

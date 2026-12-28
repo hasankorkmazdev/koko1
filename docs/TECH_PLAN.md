@@ -7,6 +7,9 @@
    4. İl seçimi noktanın hangi ilde olduğunu hesaplayarak yapılır.
    5. Sınır politikası: tek kaynak Natural Earth, fiili kontrol geçerlidir. Kırım Rusya'da, Golan'ın çoğu ve Kudüs'ün tamamı İsrail'de, Kuzey Kıbrıs ayrı ülkedir (KKTC); kaynak onu tek il saydığı için 2000'deki beş ilçesine içeriden bölünür, iç sınırlar yaklaşıktır. Akrotiri ve Dhekelia Kıbrıs'ın illerine katılır. İsrail'in başkenti Tel Aviv'dir.
    6. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Hiçbir iki ülkenin rengi birbirine yakın olmaz, testler denetler. Haritadaki bütün adlar soluk gri ve yarı saydamdır. Oyuncunun savaştığı ülkenin çevresi, kıyısı dahil soluk kiremit renkli bantla çizilir. İttifakın rengi henüz belirlenmedi.
+   7. Arazi gölgesi hazır bir görselden okunur (Natural Earth SR_HR), yakınlaştıkça hafifler. Ekonomi ve Kaynak görünümlerinde kapanır.
+   8. Göl ve nehirler ayrı dosyadadır (`map_water.bytes`, Natural Earth) ve yalnızca görüntüdür. Üç kademedir: uzakta büyük göller ve ana nehirler, yakınlaştıkça küçükler. Ekonomi ve Kaynak görünümlerinde soluklaşır. Göllerdeki adalar çizilmez.
+   9. Yapılacak: orman.
 3. Arayüz (UI Toolkit, ölçüler onaylanan ekran tasarımından):
    1. Üst bar, hız kutusu, isyan düğmesi, alt şerit, renk açıklaması ve olay akışı: hazır.
       1. Harita görünümleri: Ekonomi ve Kaynak hazır. Siyasi, askeri, tedarik ve isyan görünümleri sonra eklenir.

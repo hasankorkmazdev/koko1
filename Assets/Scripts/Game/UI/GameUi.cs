@@ -337,6 +337,7 @@ namespace GeoWar.Game
 
         private void OnMapViewChanged()
         {
+            _mapView.ShowTerrain(_mapViews.Active != MapViewButtons.Economy && _mapViews.Active != MapViewButtons.Resources);
             _deposits.SetOn(_mapViews.Active == MapViewButtons.Resources, _camera.Center, _camera.Zoom);
             bool isEconomy = _mapViews.Active == MapViewButtons.Economy;
             if (isEconomy)
@@ -365,6 +366,7 @@ namespace GeoWar.Game
         // Kamera oynayınca haritanın üstündeki her şey onunla kayar.
         private void UpdateMapLayers()
         {
+            _mapView.SetZoom(_camera.Zoom);
             _labels.UpdatePositions(_camera.Center, _camera.Zoom);
             _deposits.UpdatePositions(_camera.Center, _camera.Zoom);
             _marchLines.UpdateView(_camera.Center, _camera.Zoom);

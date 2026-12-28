@@ -11,6 +11,7 @@ namespace GeoWar.Tests
     public static class MapTests
     {
         private const string RegionFile = "Assets/Data/Resources/map_region.bytes";
+        private const string WaterFile = "Assets/Data/Resources/map_water.bytes";
         private const string UiFile = "Assets/Data/Resources/ui.json";
         private const float LonScale = 30f;
         private const float LatScale = 38.6f;
@@ -29,6 +30,86 @@ namespace GeoWar.Tests
             CountryNameCrossesOnlyItsOwnSea(check);
             SimplifiedNeighborsKeepTheirSharedBorder(check);
             RegionFileFindsKnownPlaces(check);
+            WaterFileHasKnownWaters(check);
+            SimplifiedLineKeepsItsEnds(check);
+        }
+
+        private static void SimplifiedLineKeepsItsEnds(Action<string, bool> check)
+        {
+            var line = new[] { new double[] { 0, 0 }, new[] { 1, 0.001 }, new double[] { 2, 0 }, new double[] { 2, 2 } };
+            double[][] simplified = RingSimplifier.SimplifyLine(line, 0.01, 1);
+            check("nehir sadeleşince uçları ve köşesi kalır", simplified.Length == 3 && simplified[0] == line[0] && simplified[1] == line[2] && simplified[2] == line[3]);
+        }
+
+        private static void WaterFileHasKnownWaters(Action<string, bool> check)
+        {
+            WaterData water;
+            using (FileStream stream = File.OpenRead(WaterFile))
+            {
+                water = WaterData.ReadFrom(stream);
+            }
+
+            check("su: üç kademe var", water.Tiers.Length == 3);
+            check("su: Van Gölü ilk kademede", IsLake(water.Tiers[0], 42.9f, 38.6f));
+            check("su: Tuz Gölü ilk kademede", IsLake(water.Tiers[0], 33.4f, 38.8f));
+            check("su: Hazar göl olarak çizilmez", !IsLake(water.Tiers[0], 51f, 40f));
+            check("su: Ankara göl değil", !Array.Exists(water.Tiers, tier => IsLake(tier, 32.85f, 39.93f)));
+            check("su: Fırat ilk kademede Birecik'ten geçer", RiverPasses(water.Tiers[0], 37.98f, 37.03f));
+            check("su: Nil ilk kademede Kahire'den geçer", RiverPasses(water.Tiers[0], 31.23f, 30.04f));
+
+            bool isValid = true;
+            foreach (WaterTier tier in water.Tiers)
+            {
+                isValid &= tier.LakeX.Length == tier.LakeY.Length && tier.LakeStart[tier.LakeStart.Length - 1] == tier.LakeX.Length;
+                isValid &= tier.RiverX.Length == tier.RiverY.Length && tier.RiverStart[tier.RiverStart.Length - 1] == tier.RiverX.Length;
+                isValid &= tier.LakeTriangles.Length % 3 == 0 && Array.TrueForAll(tier.LakeTriangles, index => index >= 0 && index < tier.LakeX.Length);
+            }
+
+            check("su: dizinler tutarlı", isValid);
+
+            using (var copy = new MemoryStream())
+            {
+                water.WriteTo(copy);
+                check("su: yazılan dosya aynı okunur", copy.ToArray().AsSpan().SequenceEqual(File.ReadAllBytes(WaterFile)));
+            }
+        }
+
+        private static bool IsLake(WaterTier tier, float lon, float lat)
+        {
+            float x = lon * LonScale;
+            float y = lat * LatScale;
+            for (int i = 0; i < tier.LakeTriangles.Length; i += 3)
+            {
+                float ab = Side(tier, tier.LakeTriangles[i], tier.LakeTriangles[i + 1], x, y);
+                float bc = Side(tier, tier.LakeTriangles[i + 1], tier.LakeTriangles[i + 2], x, y);
+                float ca = Side(tier, tier.LakeTriangles[i + 2], tier.LakeTriangles[i], x, y);
+                if ((ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static float Side(WaterTier tier, int a, int b, float x, float y)
+        {
+            return (tier.LakeX[b] - tier.LakeX[a]) * (y - tier.LakeY[a]) - (tier.LakeY[b] - tier.LakeY[a]) * (x - tier.LakeX[a]);
+        }
+
+        // Nehrin bir köşesi noktanın yaklaşık 30 km yakınında mı?
+        private static bool RiverPasses(WaterTier tier, float lon, float lat)
+        {
+            const float Reach = 10f;
+            for (int i = 0; i < tier.RiverX.Length; i++)
+            {
+                if (Math.Abs(tier.RiverX[i] - lon * LonScale) < Reach && Math.Abs(tier.RiverY[i] - lat * LatScale) < Reach)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void RingUnionKeepsOnlyTheOuterBorder(Action<string, bool> check)

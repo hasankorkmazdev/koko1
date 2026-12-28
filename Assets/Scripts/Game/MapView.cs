@@ -7,22 +7,29 @@ using UnityEngine.Rendering;
 
 namespace GeoWar.Game
 {
-    // Haritayı katmanlar halinde çizer: ızgara, kıyı parıltısı, dolgu, il sınırları, düşman çevresi, ülke sınırları, seçim.
+    // Haritayı katmanlar halinde çizer: ızgara, kıyı parıltısı, dolgu, il sınırları, nehirler, göller, düşman çevresi, ülke sınırları, seçim.
     // Kaydırma ve yakınlaştırma sadece kamerayı oynatır; çizgi kalınlığını gölgelendirici sabit tutar.
     public sealed class MapView : MonoBehaviour
     {
         private const string FillShaderName = "GeoWarVertexColor";
         private const string LineShaderName = "GeoWarScreenLine";
+        private const string ReliefTextureName = "Relief/terrain_relief";
         private const string LineScaleProperty = "_GeoWarLineScale";
         private const string ProvinceLinesName = "ProvinceLines";
+
+        private static readonly int ReliefTextureId = Shader.PropertyToID("_ReliefTex");
+        private static readonly int ReliefStrengthId = Shader.PropertyToID("_ReliefStrength");
 
         private const int GridOrder = 0;
         private const int CoastOrder = 1;
         private const int FillOrder = 2;
         private const int ProvinceLineOrder = 3;
-        private const int WarBorderOrder = 4;
-        private const int CountryLineOrder = 5;
-        private const int SelectionOrder = 6;
+        private const int RiverOrder = 4;
+        private const int LakeOrder = 5;
+        private const int LakeShoreOrder = 6;
+        private const int WarBorderOrder = 7;
+        private const int CountryLineOrder = 8;
+        private const int SelectionOrder = 9;
 
         private const int NoGroup = -1;
 
@@ -58,6 +65,10 @@ namespace GeoWar.Game
         private bool[] _chosen;
         private int _offeredBy;
 
+        private WaterLayers _water;
+        private float _zoom = MapLayout.StartZoom;
+        private bool _isTerrainShown = true;
+
         public int VertexCount { get; private set; }
         public int TriangleCount { get; private set; }
 
@@ -79,11 +90,17 @@ namespace GeoWar.Game
             _fillMaterial = new Material(Resources.Load<Shader>(FillShaderName));
             _lineMaterial = new Material(Resources.Load<Shader>(LineShaderName));
 
+            SetUpRelief();
             BuildFill(_fillMaterial);
             AddLineLayer("Grid", BuildGrid(), GridOrder);
             AddLineLayer("CoastGlow", BuildLines(map.CoastLines, MapPalette.CoastGlow, MapPalette.CoastGlowWidth), CoastOrder);
             _provinceLines = AddLineLayer(ProvinceLinesName, BuildProvinceLines(), ProvinceLineOrder);
             AddLineLayer("CountryLines", BuildLines(map.CountryBorderLines, MapPalette.CountryLine, MapPalette.CountryLineWidth), CountryLineOrder);
+
+            _water = new WaterLayers(transform, RiverOrder, LakeOrder, LakeShoreOrder);
+            VertexCount += _water.VertexCount;
+            TriangleCount += _water.TriangleCount;
+            ApplyTerrain();
 
             _rebelBorderMesh = new Mesh { name = "RebelBorders", indexFormat = IndexFormat.UInt32 };
             AddRenderer("RebelBorders", _rebelBorderMesh, _lineMaterial, CountryLineOrder);
@@ -98,9 +115,40 @@ namespace GeoWar.Game
             AddRenderer("Selection", _selectionMesh, _lineMaterial, SelectionOrder);
         }
 
+        // Gölge görseli harita alanına bir kez yerleştirilir; köşenin harita konumu görseldeki yerini verir.
+        private void SetUpRelief()
+        {
+            Rect bounds = MapLayout.ReliefBounds;
+            var scale = new Vector2(1f / bounds.width, 1f / bounds.height);
+            _fillMaterial.SetTexture(ReliefTextureId, Resources.Load<Texture2D>(ReliefTextureName));
+            _fillMaterial.SetTextureScale(ReliefTextureId, scale);
+            _fillMaterial.SetTextureOffset(ReliefTextureId, new Vector2(-bounds.xMin * scale.x, -bounds.yMin * scale.y));
+        }
+
+        // Yakınlaştıkça arazi gölgesi hafifler, küçük göller ve nehir kolları belirir.
+        public void SetZoom(float zoom)
+        {
+            _zoom = zoom;
+            ApplyTerrain();
+        }
+
+        // Rengin veya simgenin bilgi verdiği görünümlerde gölge kapanır, su soluklaşır.
+        public void ShowTerrain(bool isShown)
+        {
+            _isTerrainShown = isShown;
+            ApplyTerrain();
+        }
+
+        private void ApplyTerrain()
+        {
+            _fillMaterial.SetFloat(ReliefStrengthId, _isTerrainShown ? MapPalette.ReliefStrength(_zoom) : 0f);
+            _water.SetView(_zoom, _isTerrainShown);
+        }
+
         // Kodla kurulan mesh ve malzemeler nesneyle birlikte silinmez; yeni oyuna geçerken eskileri bellekte kalmasın diye tek tek silinir.
         public void Remove()
         {
+            _water.Remove();
             foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
             {
                 Destroy(filter.sharedMesh);

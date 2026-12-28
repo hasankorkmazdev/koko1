@@ -3,6 +3,11 @@
 // TEXCOORD0: xy kenarın normali, z tasarım pikseli cinsinden kalınlık, w şeridin hangi yanı (+1 veya -1).
 Shader "GeoWar/ScreenLine"
 {
+    Properties
+    {
+        _Opacity ("Opacity", Float) = 1
+    }
+
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
@@ -20,6 +25,7 @@ Shader "GeoWar/ScreenLine"
 
             // Bir tasarım pikselinin kaç ekran pikseli ettiği; MapView ayarlar.
             float _GeoWarLineScale;
+            half _Opacity;
 
             struct appdata
             {
@@ -47,6 +53,7 @@ Shader "GeoWar/ScreenLine"
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.color = v.color;
+                o.color.a *= _Opacity;
                 o.across = v.side.w;
                 o.halfPixels = halfPixels;
                 return o;
