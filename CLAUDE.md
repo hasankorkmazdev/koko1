@@ -64,6 +64,8 @@ Tools/                      Ölçüm, harita üretimi, derleme kontrolü, telefo
 # Harita üretimi:       dotnet run --project Tools/MapBuilder -c Release -- <admin1.geojson> Assets/Data/Resources/map_region.bytes region
 # Haritada il bölme:   dotnet run --project Tools/MapBuilder -c Release -- <harita.bytes> <çıktı.bytes> split   (kaynak geojson gerekmez; bölünecekler ProvinceSplits.cs)
 # Göl ve nehir üretimi: dotnet run --project Tools/MapBuilder -c Release -- <Natural Earth geojson klasörü> Assets/Data/Resources/map_water.bytes water Assets/Data/Resources/map_region.bytes
+# Ağaç üretimi:        dotnet run --project Tools/MapBuilder -c Release -- Assets/Art/Resources/Relief Assets/Data/Resources/map_trees.bytes trees Assets/Data/Resources/map_region.bytes Assets/Data/Resources/map_water.bytes
+# Deniz bölgeleri:    dotnet run --project Tools/MapBuilder -c Release -- Assets/Data/Resources/map_region.bytes Assets/Data/Resources/map_sea.bytes sea
 # Wiki üretimi:         dotnet run --project Tools/WikiBuilder -c Release   (çıktı Build/Wiki/index.html; anlatım metinleri Tools/WikiBuilder/Pages)
 # Oyunu aç (Windows):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1
 # Oyunu aç (telefon):   powershell -ExecutionPolicy Bypass -File Tools/Run.ps1 -Phone

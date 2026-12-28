@@ -136,6 +136,7 @@ namespace GeoWar.Game
             vignette.AddToClassList("gw-layer");
             root.Add(vignette);
 
+            RefreshDams();
             _marchLines = new MarchLinesView(root, session);
             _labels = new MapLabelsView(root, session);
             _deposits = new DepositIconsView(root, session, _labels);
@@ -571,6 +572,7 @@ namespace GeoWar.Game
             }
 
             _mapView.RefreshUnrest();
+            RefreshDams();
             RefreshMapViewColors();
             _hud.Refresh();
             foreach (WindowBase window in _windows)
@@ -589,6 +591,14 @@ namespace GeoWar.Game
             }
 
             _eventFeed.Refresh();
+        }
+
+        private void RefreshDams()
+        {
+            if (_session.RefreshDams())
+            {
+                _mapView.ShowDams(_session.DamPoints, _session.IsDamBuilt);
+            }
         }
 
         // Yeni oyun kurulmadan önce çağrılır: paneli ve üstündeki bütün ekranları siler.

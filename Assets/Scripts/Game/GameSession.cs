@@ -17,6 +17,7 @@ namespace GeoWar.Game
         private const string UiResource = "ui";
         private const string PopulationResource = "population";
         private const string DepositResource = "deposits";
+        private const string DamSiteResource = "map_dams";
         private const string MilitaryResource = "military";
         private const string InitialDataFolder = "InitialData";
         private const int PercentDivisor = 10;
@@ -45,6 +46,12 @@ namespace GeoWar.Game
         // Oyuncunun isyan eden şehirleri, süresi en az kalandan başlayarak.
         public readonly List<int> RebellionCities = new List<int>();
         public readonly BuildingViewData[] BuildingViews;
+
+        // Akarsulu şehirlerde barajın haritadaki yeri ve orada yapımı bitmiş baraj olup olmadığı.
+        public readonly Vector2[] DamPoints;
+        public readonly bool[] IsDamBuilt;
+        private readonly int _damBuilding;
+        private readonly int[] _damCities;
         public readonly ResourceViewData[] ResourceViews;
         public readonly UnitTypeViewData[] UnitTypeViews;
         public readonly UnitPartViewData[] UnitPartViews;
@@ -79,7 +86,7 @@ namespace GeoWar.Game
             get { return _clock.DayProgress(World); }
         }
 
-        private GameSession(MapData map, EconomyDefinition definition, MilitaryDefinition military, UiData ui, PopulationData population, DepositData deposits, Dictionary<string, InitialCountryData> initialFiles)
+        private GameSession(MapData map, EconomyDefinition definition, MilitaryDefinition military, UiData ui, PopulationData population, DepositData deposits, DamSiteData damSites, Dictionary<string, InitialCountryData> initialFiles)
         {
             Map = map;
             Definition = definition;
@@ -91,6 +98,10 @@ namespace GeoWar.Game
             Player = Array.IndexOf(map.Countries, ui.PlayerCountry);
             ProvinceOwner = StartingOwners(map);
             CitySpans = BuildCitySpans(map);
+            _damBuilding = definition.BuildingIndex(damSites.Building);
+            _damCities = DamSites.Cities(damSites, map.ProvinceIds);
+            DamPoints = Array.ConvertAll(damSites.Dams.ToArray(), site => MapLayout.ToWorld(site.Lon, site.Lat));
+            IsDamBuilt = new bool[_damCities.Length];
             ProvinceAlarm = new bool[map.ProvinceCount];
             ProvinceRebellion = new bool[map.ProvinceCount];
             ProvinceUnrest = new int[map.ProvinceCount];
@@ -137,8 +148,9 @@ namespace GeoWar.Game
             var definition = EconomyDefinition.Build(JsonUtility.FromJson<EconomyData>(Resources.Load<TextAsset>(EconomyResource).text));
             var population = JsonUtility.FromJson<PopulationData>(Resources.Load<TextAsset>(PopulationResource).text);
             var deposits = JsonUtility.FromJson<DepositData>(Resources.Load<TextAsset>(DepositResource).text);
+            var damSites = JsonUtility.FromJson<DamSiteData>(Resources.Load<TextAsset>(DamSiteResource).text);
             var military = new MilitaryDefinition(JsonUtility.FromJson<MilitaryData>(Resources.Load<TextAsset>(MilitaryResource).text), definition);
-            return new GameSession(map, definition, military, LoadUi(), population, deposits, LoadInitialFiles());
+            return new GameSession(map, definition, military, LoadUi(), population, deposits, damSites, LoadInitialFiles());
         }
 
         // Yazılmayan alan ilk değerinde kalsın diye hazır nesnenin üstüne okunur; FromJson eksik alanı sıfırlayabilir.
@@ -685,6 +697,12 @@ namespace GeoWar.Game
             int answered = Rebellions.TryAnswerAll(Definition, World, Player, response);
             RefreshDerived();
             return answered;
+        }
+
+        // Görünüm sorar: baraj kurulduysa veya yıkıldıysa haritayı yeniler.
+        public bool RefreshDams()
+        {
+            return DamSites.Refresh(World, _damBuilding, _damCities, IsDamBuilt);
         }
 
         // Görünüm sorar: şehir el değiştirdiyse haritayı yeniler.

@@ -7,29 +7,47 @@ using UnityEngine.Rendering;
 
 namespace GeoWar.Game
 {
-    // Haritayı katmanlar halinde çizer: ızgara, kıyı parıltısı, dolgu, il sınırları, nehirler, göller, düşman çevresi, ülke sınırları, seçim.
+    // Haritayı katmanlar halinde çizer: ızgara, deniz bölgeleri, kıyı parıltısı, dolgu, il sınırları, nehirler, göller, ağaçlar, barajlar, düşman çevresi, ülke sınırları, seçim.
     // Kaydırma ve yakınlaştırma sadece kamerayı oynatır; çizgi kalınlığını gölgelendirici sabit tutar.
     public sealed class MapView : MonoBehaviour
     {
         private const string FillShaderName = "GeoWarVertexColor";
         private const string LineShaderName = "GeoWarScreenLine";
         private const string ReliefTextureName = "Relief/terrain_relief";
+        private const string ForestTextureName = "Relief/forest_density";
         private const string LineScaleProperty = "_GeoWarLineScale";
         private const string ProvinceLinesName = "ProvinceLines";
 
         private static readonly int ReliefTextureId = Shader.PropertyToID("_ReliefTex");
         private static readonly int ReliefStrengthId = Shader.PropertyToID("_ReliefStrength");
+        private static readonly int GroundColorId = Shader.PropertyToID("_GroundColor");
+        private static readonly int RebelColorId = Shader.PropertyToID("_RebelColor");
+        private static readonly int CountryMixId = Shader.PropertyToID("_CountryMix");
+        private static readonly int BorderTextureId = Shader.PropertyToID("_BorderTex");
+        private static readonly int BandWidthId = Shader.PropertyToID("_BandWidth");
+        private static readonly int BandStrengthId = Shader.PropertyToID("_BandStrength");
+        private static readonly int ForestTextureId = Shader.PropertyToID("_ForestTex");
+        private static readonly int ForestColorId = Shader.PropertyToID("_ForestColor");
+        private static readonly int ForestStrengthId = Shader.PropertyToID("_ForestStrength");
+
+        // Sınıra uzaklık görselinin boyutu; bant yumuşak olduğu için kaba görsel yeter.
+        private const int BorderTextureWidth = 2048;
+        private const int BorderTextureHeight = 1024;
 
         private const int GridOrder = 0;
-        private const int CoastOrder = 1;
-        private const int FillOrder = 2;
-        private const int ProvinceLineOrder = 3;
-        private const int RiverOrder = 4;
-        private const int LakeOrder = 5;
-        private const int LakeShoreOrder = 6;
-        private const int WarBorderOrder = 7;
-        private const int CountryLineOrder = 8;
-        private const int SelectionOrder = 9;
+        private const int SeaZoneOrder = 1;
+        private const int SeaZoneLineOrder = 2;
+        private const int CoastOrder = 3;
+        private const int FillOrder = 4;
+        private const int ProvinceLineOrder = 5;
+        private const int RiverOrder = 6;
+        private const int LakeOrder = 7;
+        private const int LakeShoreOrder = 8;
+        private const int TreeOrder = 9;
+        private const int DamOrder = 10;
+        private const int WarBorderOrder = 11;
+        private const int CountryLineOrder = 12;
+        private const int SelectionOrder = 13;
 
         private const int NoGroup = -1;
 
@@ -66,6 +84,12 @@ namespace GeoWar.Game
         private int _offeredBy;
 
         private WaterLayers _water;
+        private TreeLayer _trees;
+        private DamLayer _dams;
+        private SeaZoneLayer _seaZones;
+        private BorderDistance _borderDistance;
+        private byte[] _borderPixels;
+        private Texture2D _borderTexture;
         private float _zoom = MapLayout.StartZoom;
         private bool _isTerrainShown = true;
 
@@ -98,8 +122,12 @@ namespace GeoWar.Game
             AddLineLayer("CountryLines", BuildLines(map.CountryBorderLines, MapPalette.CountryLine, MapPalette.CountryLineWidth), CountryLineOrder);
 
             _water = new WaterLayers(transform, RiverOrder, LakeOrder, LakeShoreOrder);
-            VertexCount += _water.VertexCount;
-            TriangleCount += _water.TriangleCount;
+            _trees = new TreeLayer(transform, TreeOrder);
+            _dams = new DamLayer(transform, DamOrder);
+            _seaZones = new SeaZoneLayer(transform, _countryColors, SeaZoneOrder, SeaZoneLineOrder);
+            _seaZones.Refresh(_provinceOwner);
+            VertexCount += _water.VertexCount + _trees.VertexCount;
+            TriangleCount += _water.TriangleCount + _trees.TriangleCount;
             ApplyTerrain();
 
             _rebelBorderMesh = new Mesh { name = "RebelBorders", indexFormat = IndexFormat.UInt32 };
@@ -115,7 +143,7 @@ namespace GeoWar.Game
             AddRenderer("Selection", _selectionMesh, _lineMaterial, SelectionOrder);
         }
 
-        // Gölge görseli harita alanına bir kez yerleştirilir; köşenin harita konumu görseldeki yerini verir.
+        // Gölge ve orman görselleri aynı alanı kaplar ve oraya bir kez yerleştirilir; köşenin harita konumu görseldeki yerini verir.
         private void SetUpRelief()
         {
             Rect bounds = MapLayout.ReliefBounds;
@@ -123,16 +151,35 @@ namespace GeoWar.Game
             _fillMaterial.SetTexture(ReliefTextureId, Resources.Load<Texture2D>(ReliefTextureName));
             _fillMaterial.SetTextureScale(ReliefTextureId, scale);
             _fillMaterial.SetTextureOffset(ReliefTextureId, new Vector2(-bounds.xMin * scale.x, -bounds.yMin * scale.y));
+            _fillMaterial.SetTexture(ForestTextureId, Resources.Load<Texture2D>(ForestTextureName));
+            _fillMaterial.SetColor(ForestColorId, MapPalette.Forest);
+            _fillMaterial.SetColor(GroundColorId, MapPalette.Ground);
+            _fillMaterial.SetColor(RebelColorId, _countryColors.Rebel);
+            _fillMaterial.SetFloat(BandStrengthId, MapPalette.BandStrength);
+
+            _borderDistance = new BorderDistance(_map, bounds.xMin, bounds.yMin, bounds.xMax, bounds.yMax, BorderTextureWidth, BorderTextureHeight);
+            _borderPixels = new byte[BorderTextureWidth * BorderTextureHeight];
+            _borderTexture = new Texture2D(BorderTextureWidth, BorderTextureHeight, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp };
+            _fillMaterial.SetTexture(BorderTextureId, _borderTexture);
+            RefreshBands();
         }
 
-        // Yakınlaştıkça arazi gölgesi hafifler, küçük göller ve nehir kolları belirir.
+        // Ülke renkli bant sınırı izler; şehir el değiştirince yeniden hesaplanır.
+        private void RefreshBands()
+        {
+            _borderDistance.Compute(_provinceOwner, MapPalette.MaxBandDistance, _borderPixels);
+            _borderTexture.LoadRawTextureData(_borderPixels);
+            _borderTexture.Apply(false);
+        }
+
+        // Yakınlaştıkça arazi gölgesi hafifler, küçük göller, nehir kolları, ağaçlar ve barajlar belirir.
         public void SetZoom(float zoom)
         {
             _zoom = zoom;
             ApplyTerrain();
         }
 
-        // Rengin veya simgenin bilgi verdiği görünümlerde gölge kapanır, su soluklaşır.
+        // Rengin veya simgenin bilgi verdiği görünümlerde gölge, orman, ağaçlar, barajlar ve deniz bölgeleri kapanır, su soluklaşır.
         public void ShowTerrain(bool isShown)
         {
             _isTerrainShown = isShown;
@@ -141,19 +188,35 @@ namespace GeoWar.Game
 
         private void ApplyTerrain()
         {
+            _fillMaterial.SetFloat(CountryMixId, _isTerrainShown ? MapPalette.CountryMix(_zoom) : 1f);
+            _fillMaterial.SetFloat(BandWidthId, MapPalette.BandWidth(_zoom) / MapPalette.MaxBandDistance);
             _fillMaterial.SetFloat(ReliefStrengthId, _isTerrainShown ? MapPalette.ReliefStrength(_zoom) : 0f);
+            _fillMaterial.SetFloat(ForestStrengthId, _isTerrainShown ? MapPalette.ForestStrength : 0f);
             _water.SetView(_zoom, _isTerrainShown);
+            _trees.SetView(_zoom, _isTerrainShown);
+            _dams.SetView(_zoom, _isTerrainShown);
+            _seaZones.SetView(_zoom, _isTerrainShown);
+        }
+
+        // Baraj kurulunca veya yıkılınca çağrılır.
+        public void ShowDams(Vector2[] points, bool[] isBuilt)
+        {
+            _dams.Show(points, isBuilt);
         }
 
         // Kodla kurulan mesh ve malzemeler nesneyle birlikte silinmez; yeni oyuna geçerken eskileri bellekte kalmasın diye tek tek silinir.
         public void Remove()
         {
             _water.Remove();
+            _trees.Remove();
+            _dams.Remove();
+            _seaZones.Remove();
             foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
             {
                 Destroy(filter.sharedMesh);
             }
 
+            Destroy(_borderTexture);
             Destroy(_fillMaterial);
             Destroy(_lineMaterial);
             Destroy(gameObject);
@@ -252,6 +315,8 @@ namespace GeoWar.Game
         {
             BuildRebelBorders().WriteTo(_rebelBorderMesh);
             RefreshWarBorders();
+            RefreshBands();
+            _seaZones.Refresh(_provinceOwner);
             Repaint();
         }
 
@@ -491,9 +556,15 @@ namespace GeoWar.Game
             }
 
             Color32 fill = MapPalette.Fill(_countryColors.Of(country), _map.ProvinceTone[province]);
+            // Kaybedilmiş şehrin siyahı her zoomda dolu kalır.
+            if (_countryColors.IsRebel(country))
+            {
+                return fill;
+            }
+
             return _relations[country] == CountryRelation.Own
-                ? MapPalette.Unrest(fill, _countryColors.Rebel, _provinceUnrest[province], UnrestLevel.Max)
-                : fill;
+                ? MapPalette.Unrest(fill, _provinceUnrest[province], UnrestLevel.Max)
+                : MapPalette.Unrest(fill, 0, UnrestLevel.Max);
         }
 
         private LineMeshBuilder BuildGrid()

@@ -258,7 +258,7 @@ namespace GeoWar.Game
                     anchor,
                     _map.ProvinceNames[province],
                     "gw-province-label",
-                    "gw-f-600",
+                    "gw-f-700",
                     "gw-map-label");
             }
         }

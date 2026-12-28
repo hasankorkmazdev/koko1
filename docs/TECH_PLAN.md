@@ -6,10 +6,12 @@
    3. Uzakta ülkeler, yakında iller görünür.
    4. İl seçimi noktanın hangi ilde olduğunu hesaplayarak yapılır.
    5. Sınır politikası: tek kaynak Natural Earth, fiili kontrol geçerlidir. Kırım Rusya'da, Golan'ın çoğu ve Kudüs'ün tamamı İsrail'de, Kuzey Kıbrıs ayrı ülkedir (KKTC); kaynak onu tek il saydığı için 2000'deki beş ilçesine içeriden bölünür, iç sınırlar yaklaşıktır. Akrotiri ve Dhekelia Kıbrıs'ın illerine katılır. İsrail'in başkenti Tel Aviv'dir.
-   6. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Hiçbir iki ülkenin rengi birbirine yakın olmaz, testler denetler. Haritadaki bütün adlar soluk gri ve yarı saydamdır. Oyuncunun savaştığı ülkenin çevresi, kıyısı dahil soluk kiremit renkli bantla çizilir. İttifakın rengi henüz belirlenmedi.
+   6. Her ülkenin harita rengi bayrağının soluk tonudur (`ui.json`, `MapColor`). Hiçbir iki ülkenin rengi birbirine yakın olmaz, testler denetler. Haritadaki ülke adları soluk gri ve yarı saydamdır; şehir adları açık zeminde okunsun diye dolu açık renkte ve koyu kenarlıdır. Oyuncunun savaştığı ülkenin çevresi, kıyısı dahil soluk kiremit renkli bantla çizilir. İttifakın rengi henüz belirlenmedi. Yaklaşınca bütün ülkeler ortak toprak rengine döner; ülke rengi sınırın iç tarafında bant olarak kalır, şehir el değiştirince bant yeniden hesaplanır. Ekonomi ve Kaynak görünümlerinde renk her zoomda doludur.
    7. Arazi gölgesi hazır bir görselden okunur (Natural Earth SR_HR), yakınlaştıkça hafifler. Ekonomi ve Kaynak görünümlerinde kapanır.
-   8. Göl ve nehirler ayrı dosyadadır (`map_water.bytes`, Natural Earth) ve yalnızca görüntüdür. Üç kademedir: uzakta büyük göller ve ana nehirler, yakınlaştıkça küçükler. Ekonomi ve Kaynak görünümlerinde soluklaşır. Göllerdeki adalar çizilmez.
-   9. Yapılacak: orman.
+   8. Göl ve nehirler ayrı dosyadadır (`map_water.bytes`, Natural Earth) ve yalnızca görüntüdür. Üç kademedir: uzakta büyük göller ve ana nehirler, yakınlaştıkça küçükler. Ekonomi ve Kaynak görünümlerinde soluklaşır. Göllerdeki adalar çizilmez. Kaynakta olmayan üç baraj nehri (Manavgat, Arahthos, Enguri) elle eklidir (`ExtraRivers.cs`).
+   9. Ormanlar hazır bir yoğunluk görselinden okunur (Natural Earth I) ve ülke rengine hafif koyu yeşil karışır. Yakınlaşınca ormanlara ağaç grupları serpilir (`map_trees.bytes`); türü enleme ve engebeye göre yaklaşıktır. Yalnızca görüntüdür. Ekonomi ve Kaynak görünümlerinde kapanır.
+   10. Yapımı biten her baraj, yakınlaşınca nehrin üstünde çizilir; yıkılınca kalkar. Yerleri `map_dams.json` dosyasındadır: gerçek barajın, şehrin içinde çizili en yakın suya oturtulmuş hali.
+   11. Deniz bölgeleri (kural: `MECHANICS.md` 23) `map_sea.bytes` dosyasındadır: denizin hangi ile bağlı olduğu bir kez hesaplanır (`SeaBuilder.cs`), şehir el değiştirince yalnızca renkler ve çizgiler yenilenir. İtalya anakaraya harita dışından bağlandığı için elle anakara sayılır.
 3. Arayüz (UI Toolkit, ölçüler onaylanan ekran tasarımından):
    1. Üst bar, hız kutusu, isyan düğmesi, alt şerit, renk açıklaması ve olay akışı: hazır.
       1. Harita görünümleri: Ekonomi ve Kaynak hazır. Siyasi, askeri, tedarik ve isyan görünümleri sonra eklenir.

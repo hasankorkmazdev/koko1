@@ -16,6 +16,9 @@ namespace GeoWar.Game
         private readonly List<Vector4> _sides = new List<Vector4>();
         private readonly List<int> _triangles = new List<int>();
 
+        // Yalnızca kesik çizgide doludur: köşenin çizginin başına uzaklığı, harita biriminde.
+        private readonly List<Vector2> _along = new List<Vector2>();
+
         public int VertexCount
         {
             get { return _vertices.Count; }
@@ -53,11 +56,30 @@ namespace GeoWar.Game
             _triangles.Add(first);
         }
 
+        // Kesik çizginin bir parçası; kesikler köşede kopmasın diye parçanın sonundaki uzaklığı döndürür. Aynı mesh'te düz çizgiyle karışmaz.
+        public float AddDashed(float ax, float ay, float bx, float by, Color32 color, float width, float along)
+        {
+            int before = _vertices.Count;
+            Add(ax, ay, bx, by, color, width);
+            if (_vertices.Count == before)
+            {
+                return along;
+            }
+
+            float end = along + Mathf.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            _along.Add(new Vector2(along, 0f));
+            _along.Add(new Vector2(along, 0f));
+            _along.Add(new Vector2(end, 0f));
+            _along.Add(new Vector2(end, 0f));
+            return end;
+        }
+
         public void Clear()
         {
             _vertices.Clear();
             _colors.Clear();
             _sides.Clear();
+            _along.Clear();
             _triangles.Clear();
         }
 
@@ -77,6 +99,11 @@ namespace GeoWar.Game
             mesh.SetVertices(_vertices);
             mesh.SetColors(_colors);
             mesh.SetUVs(0, _sides);
+            if (_along.Count > 0)
+            {
+                mesh.SetUVs(1, _along);
+            }
+
             mesh.SetTriangles(_triangles, 0);
         }
 

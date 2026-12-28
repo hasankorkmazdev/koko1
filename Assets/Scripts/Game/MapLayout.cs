@@ -16,8 +16,8 @@ namespace GeoWar.Game
         public const float StartZoom = 0.5f;
 
         // Şehir adının bir harfinin yaklaşık genişliği ve yazının yüksekliği, tasarım biriminde.
-        public const float CityCharWidth = 4.6f;
-        public const float CityTextHeight = 12f;
+        public const float CityCharWidth = 5.2f;
+        public const float CityTextHeight = 13f;
         public const float CountryCenterLon = 34.8f;
         public const float CountryCenterLat = 39f;
 
@@ -29,6 +29,7 @@ namespace GeoWar.Game
 
         // Arazi gölgesi görselinin kapladığı alan, harita biriminde: boylam 4-192, enlem 7-83; çizilen bütün karaları içine alır.
         // Kaynak: Natural Earth 10m Shaded Relief (SR_HR, kamu malı); bu alana kırpıldı, düz arazi orta griye çekildi.
+        // Orman yoğunluğu aynı alandadır. Kaynak: Natural Earth I (NE1_HR_LC, uydu arazi örtüsü, kamu malı); yeşili kırmızısından 6 fazla olan yerde başlar, 22 fazlada tamdır.
         public static readonly Rect ReliefBounds = Rect.MinMaxRect(120f, 270.2f, 5760f, 3203.8f);
 
         public static float UiScale

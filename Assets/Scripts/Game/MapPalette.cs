@@ -25,6 +25,43 @@ namespace GeoWar.Game
         private const float ReliefNearStrength = 0.3f;
         private const float ReliefFadeStartZoom = 1.5f;
 
+        // Ortak zemine geçiş, ağaçların belirdiği yakınlıkta biter.
+        private const float GroundStartZoom = 0.7f;
+        private const float GroundFullZoom = 1.2f;
+        private const float NearCountryMix = 0.15f;
+
+        // Ülke bandının genişliği tasarım birimindedir.
+        private const float BandFarWidth = 12f;
+        private const float BandNearWidth = 26f;
+        public const float BandStrength = 0.9f;
+        public const float MaxBandDistance = 40f;
+
+        // Ormanın zemine karışma payı.
+        public const float ForestStrength = 0.4f;
+
+        // Ağaç grupları bu zoomda belirmeye başlar. Boyları tasarım birimindedir ve yakınlaştıkça haritadan yavaş büyür.
+        private const float TreeStartZoom = 1f;
+        private const float TreeFadeZoom = 0.3f;
+        private const float TreeFarSize = 14f;
+        private const float TreeNearSize = 40f;
+
+        // Tam örtmez: altındaki ülke rengi hafifçe geçer, ağaç haritaya yapıştırılmış durmaz.
+        private const float TreeMaxOpacity = 0.88f;
+        public const float MaxTreeWorldSize = TreeFarSize / TreeStartZoom;
+
+        // Barajlar küçük nehirlerle birlikte belirir; daha önce çıkarsa nehirsiz durur. Boyları tasarım birimindedir.
+        private const float DamStartZoom = 1.6f;
+        private const float DamFadeZoom = 0.3f;
+        private const float DamFarSize = 30f;
+        private const float DamNearSize = 60f;
+        public const float MaxDamWorldSize = DamFarSize / DamStartZoom;
+
+        // Deniz bölgesinin ülke tonu: bütün bölgede hafif, kıyıda biraz daha belirgin. Kesik çizginin boyu tasarım birimindedir.
+        private const float SeaZoneOpacity = 0.09f;
+        private const float SeaZoneShoreOpacity = 0.3f;
+        private const float SeaZoneDashLength = 9f;
+        public const float SeaZoneLineWidth = 1.3f;
+
         public const float LakeShoreWidth = 1.2f;
 
         // Su kademeleri: 0 ana nehirler ve büyük göller. Sonrakiler bu zoomda belirmeye başlar.
@@ -38,6 +75,9 @@ namespace GeoWar.Game
         public static readonly Color32 Sea = new Color32(0x2B, 0x40, 0x45, 255);
         public static readonly Color32 Land = new Color32(0x4E, 0x4A, 0x38, 255);
         public static readonly Color32 CoastGlow = new Color32(0x3F, 0x5A, 0x5C, 255);
+        public static readonly Color32 Ground = new Color32(0x8F, 0x87, 0x66, 255);
+        public static readonly Color32 Forest = new Color32(0x1F, 0x3D, 0x22, 255);
+        public static readonly Color32 SeaZoneLine = new Color32(0xB9, 0xC9, 0xC4, 150);
         public static readonly Color32 LakeShore = new Color32(0x1B, 0x2B, 0x30, 255);
         public static readonly Color32 River = new Color32(0x2F, 0x5F, 0x74, 255);
         public static readonly Color32 Grid = new Color32(255, 255, 255, 13);
@@ -74,6 +114,39 @@ namespace GeoWar.Game
             return Mathf.Clamp01((zoom - WaterStartZooms[tier]) / WaterFadeZoom) * (isTerrainShown ? 1f : FaintWaterOpacity);
         }
 
+        public static float TreeOpacity(float zoom)
+        {
+            return Mathf.Clamp01((zoom - TreeStartZoom) / TreeFadeZoom) * TreeMaxOpacity;
+        }
+
+        public static float TreeSize(float zoom)
+        {
+            return Mathf.Lerp(TreeFarSize, TreeNearSize, Mathf.InverseLerp(TreeStartZoom, MapLayout.MaxZoom, zoom));
+        }
+
+        // Alfayla çarpılmış renk; yakınlık kıyıda 255'tir.
+        public static Color32 SeaZone(Color32 country, byte nearness)
+        {
+            float opacity = Mathf.Lerp(SeaZoneOpacity, SeaZoneShoreOpacity, nearness / (float)byte.MaxValue);
+            return new Color32((byte)(country.r * opacity), (byte)(country.g * opacity), (byte)(country.b * opacity), (byte)(byte.MaxValue * opacity));
+        }
+
+        // Harita biriminde. Zoom ikiye katlandıkça yarıya iner; arada değişmez ki yakınlaşırken kesikler kaymasın.
+        public static float SeaZoneDash(float zoom)
+        {
+            return SeaZoneDashLength / Mathf.Pow(2f, Mathf.Floor(Mathf.Log(zoom, 2f)));
+        }
+
+        public static float DamOpacity(float zoom)
+        {
+            return Mathf.Clamp01((zoom - DamStartZoom) / DamFadeZoom);
+        }
+
+        public static float DamSize(float zoom)
+        {
+            return Mathf.Lerp(DamFarSize, DamNearSize, Mathf.InverseLerp(DamStartZoom, MapLayout.MaxZoom, zoom));
+        }
+
         public static float ReliefStrength(float zoom)
         {
             return Mathf.Lerp(ReliefFarStrength, ReliefNearStrength, Mathf.InverseLerp(ReliefFadeStartZoom, MapLayout.MaxZoom, zoom));
@@ -84,10 +157,23 @@ namespace GeoWar.Game
             return Shade(country, Shades[tone % Shades.Length]);
         }
 
-        // Oyuncunun şehri huzursuzluk arttıkça isyancı devletin rengine doğru kararır.
-        public static Color32 Unrest(Color32 fill, Color32 rebel, int unrest, int maxUnrest)
+        // Oyuncunun şehri huzursuzluk arttıkça isyancı devletin rengine doğru kararır. Karışma payı rengin alfasındadır, karıştırmayı gölgelendirici yapar.
+        public static Color32 Unrest(Color32 fill, int unrest, int maxUnrest)
         {
-            return Color32.Lerp(fill, rebel, UnrestMaxMix * unrest / maxUnrest);
+            fill.a = (byte)(byte.MaxValue * UnrestMaxMix * unrest / maxUnrest);
+            return fill;
+        }
+
+        // Uzakta ülkenin rengi doludur; yakınlaştıkça ortak toprak rengine çekilir, geriye hafif bir ton kalır.
+        public static float CountryMix(float zoom)
+        {
+            return Mathf.Lerp(1f, NearCountryMix, Mathf.InverseLerp(GroundStartZoom, GroundFullZoom, zoom));
+        }
+
+        // Harita biriminde.
+        public static float BandWidth(float zoom)
+        {
+            return Mathf.Min(Mathf.Lerp(BandFarWidth, BandNearWidth, Mathf.InverseLerp(GroundFullZoom, MapLayout.MaxZoom, zoom)) / zoom, MaxBandDistance);
         }
 
         // 0. sıra yeşil, son sıra kırmızı; aradakiler eşit adımlarla sarıdan geçer.

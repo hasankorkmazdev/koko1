@@ -1,12 +1,13 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 
 namespace GeoWar.EditorTools
 {
-    // Arazi gölgesi görselinin içe aktarma ayarları: renk değil sayı olarak okunur, telefonda küçük yer tutar.
+    // Arazi gölgesi ve orman görsellerinin içe aktarma ayarları: renk değil sayı olarak okunurlar, telefonda küçük yer tutar.
     public sealed class ReliefImportRules : AssetPostprocessor
     {
-        private const string ReliefPath = "Assets/Art/Resources/Relief/terrain_relief.png";
+        private const string ReliefRoot = "Assets/Art/Resources/Relief/";
         private const string AndroidPlatform = "Android";
         private const string IosPlatform = "iPhone";
         private const int MaxSize = 8192;
@@ -20,7 +21,7 @@ namespace GeoWar.EditorTools
 
         private void OnPreprocessTexture()
         {
-            if (assetPath != ReliefPath)
+            if (!assetPath.StartsWith(ReliefRoot, StringComparison.Ordinal))
             {
                 return;
             }

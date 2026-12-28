@@ -11,6 +11,8 @@ namespace GeoWar.Tools
     // Kullanım: dotnet run --project Tools/MapBuilder -c Release -- <geojson> <çıktı.bytes> region|world
     // Kaynak dosya yokken hazır haritadaki ili bölmek için: <harita.bytes> <çıktı.bytes> split
     // Göl ve nehirler için: <kaynak klasörü> <çıktı.bytes> water <harita.bytes>
+    // Ağaçlar için: <arazi görselleri klasörü> <çıktı.bytes> trees <harita.bytes> <su.bytes>
+    // Deniz bölgeleri için: <harita.bytes> <çıktı.bytes> sea
     public static class Program
     {
         private const float LonScale = 30f;
@@ -159,9 +161,21 @@ namespace GeoWar.Tools
                 return 0;
             }
 
+            if (args.Length == 5 && args[2] == "trees")
+            {
+                TreeBuilder.Build(args[0], args[3], args[4], args[1]);
+                return 0;
+            }
+
+            if (args.Length == 3 && args[2] == "sea")
+            {
+                SeaBuilder.Build(args[0], args[1]);
+                return 0;
+            }
+
             if (args.Length != 3 || (args[2] != "region" && args[2] != "world" && args[2] != "split"))
             {
-                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world veya <harita.bytes> <çıktı.bytes> split veya <kaynak klasörü> <çıktı.bytes> water <harita.bytes>");
+                Console.WriteLine("Kullanım: <geojson> <çıktı.bytes> region|world veya <harita.bytes> <çıktı.bytes> split veya <kaynak klasörü> <çıktı.bytes> water <harita.bytes> veya <arazi görselleri klasörü> <çıktı.bytes> trees <harita.bytes> <su.bytes> veya <harita.bytes> <çıktı.bytes> sea");
                 return 2;
             }
 

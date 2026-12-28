@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 using GeoWar.Game;
 using GeoWar.Map;
 using GeoWar.Simulation;
@@ -12,6 +13,9 @@ namespace GeoWar.Tests
     {
         private const string RegionFile = "Assets/Data/Resources/map_region.bytes";
         private const string WaterFile = "Assets/Data/Resources/map_water.bytes";
+        private const string TreeFile = "Assets/Data/Resources/map_trees.bytes";
+        private const string SeaFile = "Assets/Data/Resources/map_sea.bytes";
+        private const string DamFile = "Assets/Data/Resources/map_dams.json";
         private const string UiFile = "Assets/Data/Resources/ui.json";
         private const float LonScale = 30f;
         private const float LatScale = 38.6f;
@@ -31,6 +35,12 @@ namespace GeoWar.Tests
             SimplifiedNeighborsKeepTheirSharedBorder(check);
             RegionFileFindsKnownPlaces(check);
             WaterFileHasKnownWaters(check);
+            TreesGrowInRealForests(check);
+            BorderDistanceFollowsTheOwners(check);
+            DamsStandOnDrawnWater(check);
+            OnlyFinishedDamsAreShown(check);
+            SeaIsSharedByTheRule(check);
+            SeaFileHasKnownZones(check);
             SimplifiedLineKeepsItsEnds(check);
         }
 
@@ -72,6 +82,245 @@ namespace GeoWar.Tests
                 water.WriteTo(copy);
                 check("su: yazılan dosya aynı okunur", copy.ToArray().AsSpan().SequenceEqual(File.ReadAllBytes(WaterFile)));
             }
+        }
+
+        private static void SeaIsSharedByTheRule(Action<string, bool> check)
+        {
+            check("deniz payı: 100 km aralıkta 74. kilometre anakaranın", SeaShare.Of(74, 26) == SeaShare.Side.Mainland);
+            check("deniz payı: 100 km aralıkta 76. kilometre adanın", SeaShare.Of(76, 24) == SeaShare.Side.Island);
+            check("deniz payı: 200 milden uzak kıyı hak iddia edemez", SeaShare.Of(371, 300) == SeaShare.Side.Island && SeaShare.Of(300, 371) == SeaShare.Side.Mainland);
+            check("deniz payı: ikisi de uzaksa açık deniz", SeaShare.Of(371, 371) == SeaShare.Side.None);
+        }
+
+        private static void SeaFileHasKnownZones(Action<string, bool> check)
+        {
+            SeaData sea;
+            MapData map;
+            using (FileStream stream = File.OpenRead(SeaFile))
+            {
+                sea = SeaData.ReadFrom(stream);
+            }
+
+            using (FileStream stream = File.OpenRead(RegionFile))
+            {
+                map = MapData.ReadFrom(stream);
+            }
+
+            check("deniz: Antalya Körfezi Türkiye'nin", SeaOwner(sea, map, 30.9f, 36.4f) == "TR");
+            check("deniz: Sinop açığı Türkiye'nin", SeaOwner(sea, map, 35.2f, 42.6f) == "TR");
+            check("deniz: Girit'in güneyi Yunanistan'ın", SeaOwner(sea, map, 25f, 34.5f) == "GR");
+            check("deniz: Soçi açığı Rusya'nın", SeaOwner(sea, map, 39f, 43.4f) == "RU");
+            check("deniz: İskenderiye açığı Mısır'ın", SeaOwner(sea, map, 29.8f, 31.8f) == "EG");
+            check("deniz: Larnaka açığı Kıbrıs'ın", SeaOwner(sea, map, 33.8f, 34.7f) == "CY");
+            check("deniz: Girne açığı KKTC'nin", SeaOwner(sea, map, 33.3f, 35.45f) == "KKTC");
+
+            bool isValid = sea.LineStart[sea.LineStart.Length - 1] == sea.LineX.Length && sea.LineSideA.Length == sea.LineStart.Length - 1;
+            for (int line = 0; line < sea.LineSideA.Length; line++)
+            {
+                isValid &= sea.LineSideA[line] != sea.LineSideB[line] && sea.LineStart[line + 1] - sea.LineStart[line] >= 2;
+                isValid &= IsProvinceOrNone(sea.LineSideA[line], map) && IsProvinceOrNone(sea.LineSideB[line], map);
+            }
+
+            check("deniz: sınırların iki yanı ayrı ve geçerli", isValid && Array.TrueForAll(sea.Province, province => IsProvinceOrNone(province, map)));
+
+            using (var copy = new MemoryStream())
+            {
+                sea.WriteTo(copy);
+                check("deniz: dosya aynen yazılıp okunur", System.Linq.Enumerable.SequenceEqual(copy.ToArray(), File.ReadAllBytes(SeaFile)));
+            }
+        }
+
+        private static bool IsProvinceOrNone(ushort province, MapData map)
+        {
+            return province == SeaData.NoProvince || province < map.ProvinceCount;
+        }
+
+        private static string SeaOwner(SeaData sea, MapData map, float lon, float lat)
+        {
+            ushort province = sea.ProvinceAt(lon * LonScale, lat * LatScale);
+            return province == SeaData.NoProvince || map.ProvinceCountry[province] == MapData.NoCountry ? "" : map.Countries[map.ProvinceCountry[province]];
+        }
+
+        // Akarsulu her şehrin bir baraj yeri vardır; yer o şehrin içinde ve çizili bir nehrin veya gölün üstündedir.
+        private static void DamsStandOnDrawnWater(Action<string, bool> check)
+        {
+            const float MaxDistance = 0.1f;
+            DamSiteData data = JsonSerializer.Deserialize<DamSiteData>(File.ReadAllText(DamFile), new JsonSerializerOptions { IncludeFields = true });
+            MapData map;
+            WaterData water;
+            using (FileStream stream = File.OpenRead(RegionFile))
+            {
+                map = MapData.ReadFrom(stream);
+            }
+
+            using (FileStream stream = File.OpenRead(WaterFile))
+            {
+                water = WaterData.ReadFrom(stream);
+            }
+
+            var siteCities = new HashSet<string>();
+            foreach (DamSite dam in data.Dams)
+            {
+                siteCities.Add(dam.Id);
+                float x = dam.Lon * LonScale;
+                float y = dam.Lat * LatScale;
+                int city = MapHitTest.FindProvince(map, x, y);
+                check("baraj yeri kendi şehrinde: " + dam.Name, city != MapHitTest.NotFound && map.ProvinceIds[city] == dam.Id && map.ProvinceNames[city] == dam.Name);
+                check("baraj çizili suyun üstünde: " + dam.Name, Array.Exists(water.Tiers, tier =>
+                    LineDistance(tier.RiverX, tier.RiverY, tier.RiverStart, x, y, false) < MaxDistance || LineDistance(tier.LakeX, tier.LakeY, tier.LakeStart, x, y, true) < MaxDistance));
+            }
+
+            var riverCities = new HashSet<string>();
+            foreach (DepositCountryData country in DepositTests.LoadData().Resources.Find(resource => resource.Building == data.Building).Countries)
+            {
+                foreach (DepositProvinceData province in country.Provinces)
+                {
+                    riverCities.Add(province.Id);
+                }
+            }
+
+            check("baraj: akarsulu her şehrin tek yeri var", siteCities.Count == data.Dams.Count && siteCities.SetEquals(riverCities));
+        }
+
+        private static double LineDistance(float[] lineX, float[] lineY, int[] starts, float x, float y, bool isRing)
+        {
+            double best = double.MaxValue;
+            for (int line = 0; line + 1 < starts.Length; line++)
+            {
+                int start = starts[line];
+                int end = starts[line + 1];
+                for (int i = isRing ? start : start + 1; i < end; i++)
+                {
+                    int j = i == start ? end - 1 : i - 1;
+                    double dx = lineX[i] - lineX[j];
+                    double dy = lineY[i] - lineY[j];
+                    double length = dx * dx + dy * dy;
+                    double t = length == 0 ? 0 : Math.Clamp(((x - lineX[j]) * dx + (y - lineY[j]) * dy) / length, 0, 1);
+                    double ex = x - lineX[j] - t * dx;
+                    double ey = y - lineY[j] - t * dy;
+                    best = Math.Min(best, Math.Sqrt(ex * ex + ey * ey));
+                }
+            }
+
+            return best;
+        }
+
+        private static void OnlyFinishedDamsAreShown(Action<string, bool> check)
+        {
+            const int Dam = 3;
+            var world = new WorldState(1, 2, 4, 1);
+            world.CitySlotStart[1] = 2;
+            world.CitySlotStart[2] = 4;
+            Array.Fill(world.FacilityBuilding, WorldState.NoBuilding);
+            var cities = new[] { 0, 1 };
+            var isBuilt = new bool[2];
+            check("baraj: boş dünyada değişiklik yok", !DamSites.Refresh(world, Dam, cities, isBuilt));
+
+            world.FacilityBuilding[3] = Dam;
+            world.FacilityBuildDays[3] = 5;
+            check("baraj: yapımı sürerken çizilmez", !DamSites.Refresh(world, Dam, cities, isBuilt) && !isBuilt[1]);
+
+            world.FacilityBuildDays[3] = 0;
+            check("baraj: bitince kendi şehrinde çizilir", DamSites.Refresh(world, Dam, cities, isBuilt) && isBuilt[1] && !isBuilt[0]);
+
+            world.FacilityBuilding[3] = WorldState.NoBuilding;
+            check("baraj: yıkılınca kalkar", DamSites.Refresh(world, Dam, cities, isBuilt) && !isBuilt[1]);
+        }
+
+        private static void BorderDistanceFollowsTheOwners(Action<string, bool> check)
+        {
+            // Yan yana iki 10 birimlik kare; harita 20x10, çevresi deniz sayılmaz çünkü görselin dışıdır.
+            MapData map = Shapes(new float[] { 0, 0, 10, 0, 10, 10, 0, 10 }, new float[] { 10, 0, 20, 0, 20, 10, 10, 10 });
+            var borders = new BorderDistance(map, 0, 0, 20, 10, 20, 10);
+            var pixels = new byte[200];
+            borders.Compute(new[] { 0, 1 }, 10, pixels);
+            int row = 5 * 20;
+            check("ülke bandı: sınırda en küçük", pixels[row + 9] < 20 && pixels[row + 10] < 20);
+            check("ülke bandı: içeri doğru artar", pixels[row + 4] > pixels[row + 7] && pixels[row + 15] > pixels[row + 12]);
+
+            borders.Compute(new[] { 0, 0 }, 10, pixels);
+            check("ülke bandı: şehir alınınca aradaki sınır kalkar", Array.TrueForAll(pixels, value => value == byte.MaxValue));
+        }
+
+        private static void TreesGrowInRealForests(Action<string, bool> check)
+        {
+            TreeData trees;
+            using (FileStream stream = File.OpenRead(TreeFile))
+            {
+                trees = TreeData.ReadFrom(stream);
+            }
+
+            check("ağaç: Bolu ormanlık", TreesNear(trees, 31.6f, 40.9f) > 0);
+            check("ağaç: Komi taygası ormanlık", TreesNear(trees, 55f, 62f) > 0);
+            check("ağaç: Konya ovası boş", TreesNear(trees, 33f, 38f) == 0);
+            check("ağaç: Mısır çölü boş", TreesNear(trees, 28f, 27f) == 0);
+            check("ağaç: iki tür de var", Array.IndexOf(trees.Kind, TreeData.Conifer) >= 0 && Array.IndexOf(trees.Kind, TreeData.Broadleaf) >= 0);
+
+            bool isSorted = trees.ChunkStart[0] == 0 && trees.ChunkStart[trees.ChunkStart.Length - 1] == trees.X.Length;
+            for (int chunk = 0; chunk + 1 < trees.ChunkStart.Length; chunk++)
+            {
+                for (int i = trees.ChunkStart[chunk] + 1; i < trees.ChunkStart[chunk + 1]; i++)
+                {
+                    isSorted &= trees.Y[i] <= trees.Y[i - 1];
+                }
+            }
+
+            check("ağaç: her bölge kuzeyden güneye sıralı", isSorted);
+            check("ağaç: Karadeniz kıyısında grup denize taşmaz", GroupsStayOnLand(trees, 27f, 42f, 40.5f, 43f));
+            check("ağaç: Doğu Karadeniz ormanlık", TreesNear(trees, 40f, 40.7f) > 0);
+        }
+
+        // Grubun görseli noktanın üstüne uzanır; en büyük halinin köşeleri de karada olmalıdır.
+        private static bool GroupsStayOnLand(TreeData trees, float minLon, float maxLon, float minLat, float maxLat)
+        {
+            const float GroupSize = 14f;
+            MapData map;
+            using (FileStream stream = File.OpenRead(RegionFile))
+            {
+                map = MapData.ReadFrom(stream);
+            }
+
+            for (int i = 0; i < trees.X.Length; i++)
+            {
+                float x = trees.X[i];
+                float y = trees.Y[i];
+                if (x < minLon * LonScale || x > maxLon * LonScale || y < minLat * LatScale || y > maxLat * LatScale)
+                {
+                    continue;
+                }
+
+                if (!IsLand(map, x - GroupSize / 2f, y) || !IsLand(map, x + GroupSize / 2f, y) || !IsLand(map, x - GroupSize / 2f, y + GroupSize)
+                    || !IsLand(map, x, y + GroupSize) || !IsLand(map, x + GroupSize / 2f, y + GroupSize))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // İllerin arasındaki ince boşluk deniz sayılmaz.
+        private static bool IsLand(MapData map, float x, float y)
+        {
+            const float GapReach = 0.5f;
+            return MapHitTest.FindProvince(map, x, y) != MapHitTest.NotFound
+                || MapHitTest.FindProvince(map, x - GapReach, y) != MapHitTest.NotFound
+                || MapHitTest.FindProvince(map, x + GapReach, y) != MapHitTest.NotFound
+                || MapHitTest.FindProvince(map, x, y - GapReach) != MapHitTest.NotFound
+                || MapHitTest.FindProvince(map, x, y + GapReach) != MapHitTest.NotFound;
+        }
+
+        // Yaklaşık yarım derece içindeki ağaç sayısı.
+        private static int TreesNear(TreeData trees, float lon, float lat)
+        {
+            const float Reach = 15f;
+            int count = 0;
+            for (int i = 0; i < trees.X.Length; i++)
+            {
+                count += Math.Abs(trees.X[i] - lon * LonScale) < Reach && Math.Abs(trees.Y[i] - lat * LatScale) < Reach ? 1 : 0;
+            }
+
+            return count;
         }
 
         private static bool IsLake(WaterTier tier, float lon, float lat)

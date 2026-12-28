@@ -2310,10 +2310,10 @@
 
 .gw-province-label {
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 11px;
 }
 
-/* Haritadaki bütün adlar soluk gri ve yarı saydamdır; ince koyu kenar onları açık renkli ülkede de okutur. */
+/* Haritadaki ülke adları soluk gri ve yarı saydamdır; ince koyu kenar onları açık renkli ülkede de okutur. */
 .gw-map-label {
     color: #DEDDD5;
     opacity: 0.85;
@@ -2322,7 +2322,16 @@
     text-shadow: 0 0 2px rgba(10, 9, 6, 0.7);
 }
 
-.gw-label-selected {
+/* Şehir adı yakında açık toprak zeminin üstündedir: dolu açık renk, koyu kenar ve gölge. Seçili adın kuralı bundan sonra gelmelidir. */
+.gw-province-label.gw-map-label {
+    color: #F6F3E6;
+    opacity: 1;
+    -unity-text-outline-width: 0.35px;
+    -unity-text-outline-color: #14120C;
+    text-shadow: 0 1px 3px rgba(10, 9, 6, 0.95);
+}
+
+.gw-province-label.gw-label-selected {
     color: #1B1405;
     opacity: 1;
     -unity-text-outline-width: 0;

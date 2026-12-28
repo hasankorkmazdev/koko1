@@ -108,3 +108,9 @@
 20. Denge: [BALANCE.md](BALANCE.md)
 21. Ordu: [MILITARY.md](MILITARY.md)
 22. AI: [AI.md](AI.md)
+23. Deniz bölgesi:
+    1. Denizin her yeri bir kıyı şehrine bağlıdır ve o şehrin sahibinindir; şehir el değiştirince denizi de geçer.
+    2. Deniz en yakın kıyıya düşer. Anakara ile ada karşı karşıyaysa aradaki deniz 75'e 25 bölünür: anakara daha çok alır. İki taraf aynı türdense sınır tam ortadadır.
+    3. Ada, haritanın büyük kara parçasına bağlı olmayan her karadır; ada ülkesi olan Kıbrıs ve KKTC de adadır.
+    4. Kıyıdan 200 deniz milinden uzağı açık denizdir. Oyunda olmayan ülkelerin denizi sahipsizdir.
+    5. Şimdilik yalnızca haritada görünür; ekonomiye ve savaşa etkisi yoktur.

@@ -17,8 +17,6 @@ namespace GeoWar.Tools
         // Enlem derecesi cinsinden en büyük sapma; en yakın zoomda birkaç pikseldir.
         private const double Tolerance = 0.01;
 
-        // İller arasındaki en uzun boşluk 0,42 harita birimi; nehir oradan geçerken kopmasın.
-        private const double GapReach = 0.5;
         private const int ShoreSteps = 12;
         private const int MinLakePoints = 3;
 
@@ -33,19 +31,9 @@ namespace GeoWar.Tools
         private static readonly double[] LakeTierRanks = { 4, 7 };
         private static readonly double[] RiverTierRanks = { 4, 8 };
 
-        private sealed class Land
-        {
-            public double[] X;
-            public double[] Y;
-            public double MinX = double.MaxValue;
-            public double MinY = double.MaxValue;
-            public double MaxX = double.MinValue;
-            public double MaxY = double.MinValue;
-        }
-
         public static void Build(string sourceFolder, string mapPath, string outputPath)
         {
-            List<Land> lands = ReadLands(mapPath);
+            LandMask lands = LandMask.Read(mapPath);
             int tierCount = LakeTierRanks.Length + 1;
             var lakes = new List<double[][]>[tierCount];
             var rivers = new List<double[][]>[tierCount];
@@ -60,7 +48,7 @@ namespace GeoWar.Tools
                 foreach ((double[][] ring, double rank) in ReadLines(Path.Combine(sourceFolder, file)))
                 {
                     double[][] lake = Array.ConvertAll(RingSimplifier.Simplify(new[] { ring }, Tolerance, MapXScale, null)[0], ToMap);
-                    if (lake.Length >= MinLakePoints && Array.Exists(lake, point => IsLand(lands, point)))
+                    if (lake.Length >= MinLakePoints && Array.Exists(lake, point => lands.Contains(point)))
                     {
                         lakes[TierOf(rank, LakeTierRanks)].Add(lake);
                     }
@@ -71,9 +59,19 @@ namespace GeoWar.Tools
             {
                 foreach ((double[][] line, double rank) in ReadLines(Path.Combine(sourceFolder, file)))
                 {
-                    double[][] river = Array.ConvertAll(RingSimplifier.SimplifyLine(line, Tolerance, MapXScale), ToMap);
-                    rivers[TierOf(rank, RiverTierRanks)].AddRange(KeepOnLand(river, lands));
+                    AddRiver(line, rank);
                 }
+            }
+
+            foreach (double[][] line in ExtraRivers.Lines)
+            {
+                AddRiver(line, ExtraRivers.Rank);
+            }
+
+            void AddRiver(double[][] line, double rank)
+            {
+                double[][] river = Array.ConvertAll(RingSimplifier.SimplifyLine(line, Tolerance, MapXScale), ToMap);
+                rivers[TierOf(rank, RiverTierRanks)].AddRange(KeepOnLand(river, lands));
             }
 
             var water = new WaterData { Tiers = new WaterTier[tierCount] };
@@ -208,7 +206,7 @@ namespace GeoWar.Tools
             return new[] { point[0] * LonScale, point[1] * LatScale };
         }
 
-        private static List<double[][]> KeepOnLand(double[][] line, List<Land> lands)
+        private static List<double[][]> KeepOnLand(double[][] line, LandMask lands)
         {
             var parts = new List<double[][]>();
             var part = new List<double[]>();
@@ -216,7 +214,7 @@ namespace GeoWar.Tools
             bool wasLand = false;
             foreach (double[] point in line)
             {
-                bool isLand = IsLand(lands, point);
+                bool isLand = lands.Contains(point);
                 if (previous != null && isLand != wasLand)
                 {
                     part.Add(isLand ? ShorePoint(lands, point, previous) : ShorePoint(lands, previous, point));
@@ -249,12 +247,12 @@ namespace GeoWar.Tools
             part.Clear();
         }
 
-        private static double[] ShorePoint(List<Land> lands, double[] land, double[] sea)
+        private static double[] ShorePoint(LandMask lands, double[] land, double[] sea)
         {
             for (int i = 0; i < ShoreSteps; i++)
             {
                 var middle = new[] { (land[0] + sea[0]) / 2, (land[1] + sea[1]) / 2 };
-                if (IsLand(lands, middle))
+                if (lands.Contains(middle))
                 {
                     land = middle;
                 }
@@ -265,72 +263,6 @@ namespace GeoWar.Tools
             }
 
             return land;
-        }
-
-        private static bool IsLand(List<Land> lands, double[] point)
-        {
-            return Contains(lands, point[0], point[1])
-                || Contains(lands, point[0] - GapReach, point[1])
-                || Contains(lands, point[0] + GapReach, point[1])
-                || Contains(lands, point[0], point[1] - GapReach)
-                || Contains(lands, point[0], point[1] + GapReach);
-        }
-
-        private static bool Contains(List<Land> lands, double x, double y)
-        {
-            foreach (Land land in lands)
-            {
-                if (x < land.MinX || x > land.MaxX || y < land.MinY || y > land.MaxY)
-                {
-                    continue;
-                }
-
-                bool isInside = false;
-                for (int i = 0, j = land.X.Length - 1; i < land.X.Length; j = i, i++)
-                {
-                    if (land.Y[i] > y != land.Y[j] > y && x < (land.X[j] - land.X[i]) * (y - land.Y[i]) / (land.Y[j] - land.Y[i]) + land.X[i])
-                    {
-                        isInside = !isInside;
-                    }
-                }
-
-                if (isInside)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static List<Land> ReadLands(string mapPath)
-        {
-            MapData map;
-            using (FileStream stream = File.OpenRead(mapPath))
-            {
-                map = MapData.ReadFrom(stream);
-            }
-
-            var lands = new List<Land>();
-            for (int ring = 0; ring + 1 < map.RingStart.Length; ring++)
-            {
-                int start = map.RingStart[ring];
-                int count = map.RingStart[ring + 1] - start;
-                var land = new Land { X = new double[count], Y = new double[count] };
-                for (int i = 0; i < count; i++)
-                {
-                    land.X[i] = map.VertexX[start + i];
-                    land.Y[i] = map.VertexY[start + i];
-                    land.MinX = Math.Min(land.MinX, land.X[i]);
-                    land.MinY = Math.Min(land.MinY, land.Y[i]);
-                    land.MaxX = Math.Max(land.MaxX, land.X[i]);
-                    land.MaxY = Math.Max(land.MaxY, land.Y[i]);
-                }
-
-                lands.Add(land);
-            }
-
-            return lands;
         }
     }
 }
